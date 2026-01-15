@@ -1,0 +1,28 @@
+# Cloudflare Worker Configuration
+# Deploy this worker to handle custom hostname origin requests
+
+name = "e-comets-origin-proxy"
+main = "origin-proxy.js"
+compatibility_date = "2024-01-01"
+
+# The worker will be available at:
+# https://e-comets-origin-proxy.<your-subdomain>.workers.dev
+# 
+# After deploying, you have two options:
+#
+# OPTION A: Use Workers Route (recommended)
+# Add a route in your Cloudflare dashboard:
+# Route: *fallback.e-comets.com/*
+# Worker: e-comets-origin-proxy
+#
+# OPTION B: Use Custom Domain for Worker
+# Add a custom domain to the worker: origin-proxy.e-comets.com
+# Then update the fallback origin in the edge function to use this domain
+
+[vars]
+ENVIRONMENT = "production"
+
+# If you need to bind KV, D1, or other services, add them here:
+# [[kv_namespaces]]
+# binding = "MY_KV"
+# id = "your-kv-namespace-id"
