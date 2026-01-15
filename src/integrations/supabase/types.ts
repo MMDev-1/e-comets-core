@@ -10,15 +10,15 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "13.0.5"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
       admin_notifications: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
-          is_read: boolean
+          is_read: boolean | null
           message: string
           metadata: Json | null
           store_id: string | null
@@ -26,9 +26,9 @@ export type Database = {
           type: string
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
-          is_read?: boolean
+          is_read?: boolean | null
           message: string
           metadata?: Json | null
           store_id?: string | null
@@ -36,9 +36,9 @@ export type Database = {
           type: string
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
-          is_read?: boolean
+          is_read?: boolean | null
           message?: string
           metadata?: Json | null
           store_id?: string | null
@@ -57,31 +57,31 @@ export type Database = {
       }
       ai_usage: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
           month_year: string
-          requests_limit: number
-          requests_used: number
+          requests_limit: number | null
+          requests_used: number | null
           store_id: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           month_year: string
-          requests_limit?: number
-          requests_used?: number
+          requests_limit?: number | null
+          requests_used?: number | null
           store_id: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           month_year?: string
-          requests_limit?: number
-          requests_used?: number
+          requests_limit?: number | null
+          requests_used?: number | null
           store_id?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -97,56 +97,56 @@ export type Database = {
         Row: {
           applies_to: string
           category_ids: string[] | null
-          created_at: string
+          created_at: string | null
           description: string | null
           discount_type: string
           discount_value: number
           ends_at: string | null
           id: string
-          is_active: boolean
+          is_active: boolean | null
           min_quantity: number | null
           name: string
-          priority: number
+          priority: number | null
           product_ids: string[] | null
           starts_at: string | null
           store_id: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
           applies_to: string
           category_ids?: string[] | null
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           discount_type: string
           discount_value: number
           ends_at?: string | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           min_quantity?: number | null
           name: string
-          priority?: number
+          priority?: number | null
           product_ids?: string[] | null
           starts_at?: string | null
           store_id: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           applies_to?: string
           category_ids?: string[] | null
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           discount_type?: string
           discount_value?: number
           ends_at?: string | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           min_quantity?: number | null
           name?: string
-          priority?: number
+          priority?: number | null
           product_ids?: string[] | null
           starts_at?: string | null
           store_id?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -160,57 +160,57 @@ export type Database = {
       }
       categories: {
         Row: {
-          created_at: string
+          created_at: string | null
           description: string | null
           icon: string | null
           id: string
           image_url: string | null
-          is_active: boolean
+          is_active: boolean | null
           meta_description: string | null
           meta_title: string | null
           name: string
           parent_id: string | null
-          show_in_mega_menu: boolean
+          show_in_mega_menu: boolean | null
           slug: string
           sort_order: number | null
           store_id: string
-          updated_at: string
+          updated_at: string | null
           wallpaper_url: string | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           icon?: string | null
           id?: string
           image_url?: string | null
-          is_active?: boolean
+          is_active?: boolean | null
           meta_description?: string | null
           meta_title?: string | null
           name: string
           parent_id?: string | null
-          show_in_mega_menu?: boolean
+          show_in_mega_menu?: boolean | null
           slug: string
           sort_order?: number | null
           store_id: string
-          updated_at?: string
+          updated_at?: string | null
           wallpaper_url?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           icon?: string | null
           id?: string
           image_url?: string | null
-          is_active?: boolean
+          is_active?: boolean | null
           meta_description?: string | null
           meta_title?: string | null
           name?: string
           parent_id?: string | null
-          show_in_mega_menu?: boolean
+          show_in_mega_menu?: boolean | null
           slug?: string
           sort_order?: number | null
           store_id?: string
-          updated_at?: string
+          updated_at?: string | null
           wallpaper_url?: string | null
         }
         Relationships: [
@@ -233,48 +233,48 @@ export type Database = {
       cms_pages: {
         Row: {
           content: string | null
-          created_at: string
+          created_at: string | null
           footer_section: string | null
           id: string
-          is_published: boolean
+          is_published: boolean | null
           meta_description: string | null
           meta_title: string | null
-          show_in_footer: boolean
+          show_in_footer: boolean | null
           slug: string
           sort_order: number | null
           store_id: string
           title: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
           content?: string | null
-          created_at?: string
+          created_at?: string | null
           footer_section?: string | null
           id?: string
-          is_published?: boolean
+          is_published?: boolean | null
           meta_description?: string | null
           meta_title?: string | null
-          show_in_footer?: boolean
+          show_in_footer?: boolean | null
           slug: string
           sort_order?: number | null
           store_id: string
           title: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           content?: string | null
-          created_at?: string
+          created_at?: string | null
           footer_section?: string | null
           id?: string
-          is_published?: boolean
+          is_published?: boolean | null
           meta_description?: string | null
           meta_title?: string | null
-          show_in_footer?: boolean
+          show_in_footer?: boolean | null
           slug?: string
           sort_order?: number | null
           store_id?: string
           title?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -289,7 +289,7 @@ export type Database = {
       customer_activities: {
         Row: {
           activity_type: string
-          created_at: string
+          created_at: string | null
           created_by: string | null
           customer_id: string
           description: string | null
@@ -300,7 +300,7 @@ export type Database = {
         }
         Insert: {
           activity_type: string
-          created_at?: string
+          created_at?: string | null
           created_by?: string | null
           customer_id: string
           description?: string | null
@@ -311,7 +311,7 @@ export type Database = {
         }
         Update: {
           activity_type?: string
-          created_at?: string
+          created_at?: string | null
           created_by?: string | null
           customer_id?: string
           description?: string | null
@@ -342,52 +342,52 @@ export type Database = {
           address_line1: string
           address_line2: string | null
           city: string
-          country: string
-          created_at: string
+          country: string | null
+          created_at: string | null
           customer_id: string
           first_name: string
           id: string
-          is_default: boolean
+          is_default: boolean | null
           label: string | null
           last_name: string
           phone: string | null
           postal_code: string
           state: string | null
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
           address_line1: string
           address_line2?: string | null
           city: string
-          country?: string
-          created_at?: string
+          country?: string | null
+          created_at?: string | null
           customer_id: string
           first_name: string
           id?: string
-          is_default?: boolean
+          is_default?: boolean | null
           label?: string | null
           last_name: string
           phone?: string | null
           postal_code: string
           state?: string | null
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           address_line1?: string
           address_line2?: string | null
           city?: string
-          country?: string
-          created_at?: string
+          country?: string | null
+          created_at?: string | null
           customer_id?: string
           first_name?: string
           id?: string
-          is_default?: boolean
+          is_default?: boolean | null
           label?: string | null
           last_name?: string
           phone?: string | null
           postal_code?: string
           state?: string | null
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -401,19 +401,19 @@ export type Database = {
       }
       customer_segment_assignments: {
         Row: {
-          assigned_at: string
+          assigned_at: string | null
           customer_id: string
           id: string
           segment_id: string
         }
         Insert: {
-          assigned_at?: string
+          assigned_at?: string | null
           customer_id: string
           id?: string
           segment_id: string
         }
         Update: {
-          assigned_at?: string
+          assigned_at?: string | null
           customer_id?: string
           id?: string
           segment_id?: string
@@ -437,40 +437,40 @@ export type Database = {
       }
       customer_segments: {
         Row: {
-          color: string
+          color: string | null
           conditions: Json | null
-          created_at: string
-          customer_count: number
+          created_at: string | null
+          customer_count: number | null
           description: string | null
           id: string
-          is_auto: boolean
+          is_auto: boolean | null
           name: string
           store_id: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
-          color?: string
+          color?: string | null
           conditions?: Json | null
-          created_at?: string
-          customer_count?: number
+          created_at?: string | null
+          customer_count?: number | null
           description?: string | null
           id?: string
-          is_auto?: boolean
+          is_auto?: boolean | null
           name: string
           store_id: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
-          color?: string
+          color?: string | null
           conditions?: Json | null
-          created_at?: string
-          customer_count?: number
+          created_at?: string | null
+          customer_count?: number | null
           description?: string | null
           id?: string
-          is_auto?: boolean
+          is_auto?: boolean | null
           name?: string
           store_id?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -484,8 +484,8 @@ export type Database = {
       }
       customers: {
         Row: {
-          accepts_marketing: boolean
-          created_at: string
+          accepts_marketing: boolean | null
+          created_at: string | null
           email: string
           first_name: string | null
           id: string
@@ -494,14 +494,14 @@ export type Database = {
           phone: string | null
           store_id: string
           tags: string[] | null
-          total_orders: number
-          total_spent: number
-          updated_at: string
+          total_orders: number | null
+          total_spent: number | null
+          updated_at: string | null
           user_id: string | null
         }
         Insert: {
-          accepts_marketing?: boolean
-          created_at?: string
+          accepts_marketing?: boolean | null
+          created_at?: string | null
           email: string
           first_name?: string | null
           id?: string
@@ -510,14 +510,14 @@ export type Database = {
           phone?: string | null
           store_id: string
           tags?: string[] | null
-          total_orders?: number
-          total_spent?: number
-          updated_at?: string
+          total_orders?: number | null
+          total_spent?: number | null
+          updated_at?: string | null
           user_id?: string | null
         }
         Update: {
-          accepts_marketing?: boolean
-          created_at?: string
+          accepts_marketing?: boolean | null
+          created_at?: string | null
           email?: string
           first_name?: string | null
           id?: string
@@ -526,9 +526,9 @@ export type Database = {
           phone?: string | null
           store_id?: string
           tags?: string[] | null
-          total_orders?: number
-          total_spent?: number
-          updated_at?: string
+          total_orders?: number | null
+          total_spent?: number | null
+          updated_at?: string | null
           user_id?: string | null
         }
         Relationships: [
@@ -544,51 +544,51 @@ export type Database = {
       discount_codes: {
         Row: {
           code: string
-          created_at: string
+          created_at: string | null
           description: string | null
           discount_type: string
           discount_value: number
           ends_at: string | null
           id: string
-          is_active: boolean
+          is_active: boolean | null
           max_uses: number | null
           minimum_order: number | null
           starts_at: string | null
           store_id: string
-          updated_at: string
-          used_count: number
+          updated_at: string | null
+          used_count: number | null
         }
         Insert: {
           code: string
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           discount_type: string
           discount_value: number
           ends_at?: string | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           max_uses?: number | null
           minimum_order?: number | null
           starts_at?: string | null
           store_id: string
-          updated_at?: string
-          used_count?: number
+          updated_at?: string | null
+          used_count?: number | null
         }
         Update: {
           code?: string
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           discount_type?: string
           discount_value?: number
           ends_at?: string | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           max_uses?: number | null
           minimum_order?: number | null
           starts_at?: string | null
           store_id?: string
-          updated_at?: string
-          used_count?: number
+          updated_at?: string | null
+          used_count?: number | null
         }
         Relationships: [
           {
@@ -603,54 +603,54 @@ export type Database = {
       import_history: {
         Row: {
           completed_at: string | null
-          created_at: string
-          failed: number
+          created_at: string | null
+          failed: number | null
           file_name: string | null
           id: string
-          imported: number
-          invalid_rows: number
+          imported: number | null
+          invalid_rows: number | null
           options: Json | null
           product_ids: string[] | null
-          skipped: number
-          started_at: string
-          status: string
+          skipped: number | null
+          started_at: string | null
+          status: string | null
           store_id: string
-          total_products: number
-          updated: number
+          total_products: number | null
+          updated: number | null
         }
         Insert: {
           completed_at?: string | null
-          created_at?: string
-          failed?: number
+          created_at?: string | null
+          failed?: number | null
           file_name?: string | null
           id?: string
-          imported?: number
-          invalid_rows?: number
+          imported?: number | null
+          invalid_rows?: number | null
           options?: Json | null
           product_ids?: string[] | null
-          skipped?: number
-          started_at?: string
-          status?: string
+          skipped?: number | null
+          started_at?: string | null
+          status?: string | null
           store_id: string
-          total_products?: number
-          updated?: number
+          total_products?: number | null
+          updated?: number | null
         }
         Update: {
           completed_at?: string | null
-          created_at?: string
-          failed?: number
+          created_at?: string | null
+          failed?: number | null
           file_name?: string | null
           id?: string
-          imported?: number
-          invalid_rows?: number
+          imported?: number | null
+          invalid_rows?: number | null
           options?: Json | null
           product_ids?: string[] | null
-          skipped?: number
-          started_at?: string
-          status?: string
+          skipped?: number | null
+          started_at?: string | null
+          status?: string | null
           store_id?: string
-          total_products?: number
-          updated?: number
+          total_products?: number | null
+          updated?: number | null
         }
         Relationships: [
           {
@@ -664,7 +664,7 @@ export type Database = {
       }
       inventory_movements: {
         Row: {
-          created_at: string
+          created_at: string | null
           created_by: string | null
           id: string
           item_name: string
@@ -681,7 +681,7 @@ export type Database = {
           variant_id: string | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           created_by?: string | null
           id?: string
           item_name: string
@@ -698,7 +698,7 @@ export type Database = {
           variant_id?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           created_by?: string | null
           id?: string
           item_name?: string
@@ -740,30 +740,30 @@ export type Database = {
       }
       newsletter_subscribers: {
         Row: {
-          created_at: string
+          created_at: string | null
           email: string
           id: string
-          is_active: boolean
+          is_active: boolean | null
           store_id: string
-          subscribed_at: string
+          subscribed_at: string | null
           unsubscribed_at: string | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           email: string
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           store_id: string
-          subscribed_at?: string
+          subscribed_at?: string | null
           unsubscribed_at?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           email?: string
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           store_id?: string
-          subscribed_at?: string
+          subscribed_at?: string | null
           unsubscribed_at?: string | null
         }
         Relationships: [
@@ -778,7 +778,7 @@ export type Database = {
       }
       order_items: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
           name: string
           order_id: string
@@ -790,7 +790,7 @@ export type Database = {
           variant_id: string | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           name: string
           order_id: string
@@ -802,7 +802,7 @@ export type Database = {
           variant_id?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           name?: string
           order_id?: string
@@ -839,7 +839,7 @@ export type Database = {
       }
       order_status_history: {
         Row: {
-          created_at: string
+          created_at: string | null
           created_by: string | null
           id: string
           notes: string | null
@@ -847,7 +847,7 @@ export type Database = {
           status: string
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           created_by?: string | null
           id?: string
           notes?: string | null
@@ -855,7 +855,7 @@ export type Database = {
           status: string
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           created_by?: string | null
           id?: string
           notes?: string | null
@@ -876,11 +876,11 @@ export type Database = {
         Row: {
           billing_address: Json | null
           canceled_at: string | null
-          created_at: string
-          currency: string
+          created_at: string | null
+          currency: string | null
           customer_id: string | null
           delivered_at: string | null
-          discount_amount: number
+          discount_amount: number | null
           id: string
           notes: string | null
           order_number: string
@@ -892,24 +892,24 @@ export type Database = {
           refunded_at: string | null
           shipped_at: string | null
           shipping_address: Json | null
-          shipping_amount: number
+          shipping_amount: number | null
           shipping_method_id: string | null
-          status: Database["public"]["Enums"]["order_status"]
+          status: Database["public"]["Enums"]["order_status"] | null
           store_id: string
           stripe_payment_intent_id: string | null
           subtotal: number
-          tax_amount: number
+          tax_amount: number | null
           total: number
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
           billing_address?: Json | null
           canceled_at?: string | null
-          created_at?: string
-          currency?: string
+          created_at?: string | null
+          currency?: string | null
           customer_id?: string | null
           delivered_at?: string | null
-          discount_amount?: number
+          discount_amount?: number | null
           id?: string
           notes?: string | null
           order_number: string
@@ -921,24 +921,24 @@ export type Database = {
           refunded_at?: string | null
           shipped_at?: string | null
           shipping_address?: Json | null
-          shipping_amount?: number
+          shipping_amount?: number | null
           shipping_method_id?: string | null
-          status?: Database["public"]["Enums"]["order_status"]
+          status?: Database["public"]["Enums"]["order_status"] | null
           store_id: string
           stripe_payment_intent_id?: string | null
           subtotal: number
-          tax_amount?: number
+          tax_amount?: number | null
           total: number
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           billing_address?: Json | null
           canceled_at?: string | null
-          created_at?: string
-          currency?: string
+          created_at?: string | null
+          currency?: string | null
           customer_id?: string | null
           delivered_at?: string | null
-          discount_amount?: number
+          discount_amount?: number | null
           id?: string
           notes?: string | null
           order_number?: string
@@ -950,15 +950,15 @@ export type Database = {
           refunded_at?: string | null
           shipped_at?: string | null
           shipping_address?: Json | null
-          shipping_amount?: number
+          shipping_amount?: number | null
           shipping_method_id?: string | null
-          status?: Database["public"]["Enums"]["order_status"]
+          status?: Database["public"]["Enums"]["order_status"] | null
           store_id?: string
           stripe_payment_intent_id?: string | null
           subtotal?: number
-          tax_amount?: number
+          tax_amount?: number | null
           total?: number
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -986,37 +986,37 @@ export type Database = {
       }
       payment_methods: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
           instructions: string | null
-          is_active: boolean
+          is_active: boolean | null
           name: string
           sort_order: number | null
           store_id: string
           type: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           instructions?: string | null
-          is_active?: boolean
+          is_active?: boolean | null
           name: string
           sort_order?: number | null
           store_id: string
           type: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           instructions?: string | null
-          is_active?: boolean
+          is_active?: boolean | null
           name?: string
           sort_order?: number | null
           store_id?: string
           type?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -1031,19 +1031,19 @@ export type Database = {
       product_categories: {
         Row: {
           category_id: string
-          created_at: string
+          created_at: string | null
           id: string
           product_id: string
         }
         Insert: {
           category_id: string
-          created_at?: string
+          created_at?: string | null
           id?: string
           product_id: string
         }
         Update: {
           category_id?: string
-          created_at?: string
+          created_at?: string | null
           id?: string
           product_id?: string
         }
@@ -1066,19 +1066,19 @@ export type Database = {
       }
       product_label_assignments: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
           label_id: string
           product_id: string
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           label_id: string
           product_id: string
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           label_id?: string
           product_id?: string
@@ -1102,40 +1102,40 @@ export type Database = {
       }
       product_labels: {
         Row: {
-          background_color: string
-          color: string
-          created_at: string
+          background_color: string | null
+          color: string | null
+          created_at: string | null
           id: string
           image_url: string | null
-          is_active: boolean
-          label_type: string
+          is_active: boolean | null
+          label_type: string | null
           name: string
           store_id: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
-          background_color?: string
-          color?: string
-          created_at?: string
+          background_color?: string | null
+          color?: string | null
+          created_at?: string | null
           id?: string
           image_url?: string | null
-          is_active?: boolean
-          label_type?: string
+          is_active?: boolean | null
+          label_type?: string | null
           name: string
           store_id: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
-          background_color?: string
-          color?: string
-          created_at?: string
+          background_color?: string | null
+          color?: string | null
+          created_at?: string | null
           id?: string
           image_url?: string | null
-          is_active?: boolean
-          label_type?: string
+          is_active?: boolean | null
+          label_type?: string | null
           name?: string
           store_id?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -1150,48 +1150,48 @@ export type Database = {
       product_variants: {
         Row: {
           compare_at_price: number | null
-          created_at: string
+          created_at: string | null
           id: string
           image_url: string | null
           images: Json | null
-          is_active: boolean
+          is_active: boolean | null
           name: string
           options: Json | null
           price: number | null
           product_id: string
-          quantity: number
+          quantity: number | null
           sku: string | null
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
           compare_at_price?: number | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           image_url?: string | null
           images?: Json | null
-          is_active?: boolean
+          is_active?: boolean | null
           name: string
           options?: Json | null
           price?: number | null
           product_id: string
-          quantity?: number
+          quantity?: number | null
           sku?: string | null
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           compare_at_price?: number | null
-          created_at?: string
+          created_at?: string | null
           id?: string
           image_url?: string | null
           images?: Json | null
-          is_active?: boolean
+          is_active?: boolean | null
           name?: string
           options?: Json | null
           price?: number | null
           product_id?: string
-          quantity?: number
+          quantity?: number | null
           sku?: string | null
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -1205,93 +1205,93 @@ export type Database = {
       }
       products: {
         Row: {
-          allow_backorder: boolean
+          allow_backorder: boolean | null
           barcode: string | null
           category_id: string | null
           compare_at_price: number | null
           cost_price: number | null
           countdown_ends_at: string | null
           countdown_text: string | null
-          created_at: string
+          created_at: string | null
           description: string | null
           id: string
           images: Json | null
           info_sections: Json | null
-          is_active: boolean
-          is_featured: boolean
+          is_active: boolean | null
+          is_featured: boolean | null
           meta_description: string | null
           meta_title: string | null
           name: string
           price: number
-          quantity: number
+          quantity: number | null
           seo_keywords: string[] | null
           short_description: string | null
           sku: string | null
           slug: string
           store_id: string
           tags: string[] | null
-          track_quantity: boolean
-          updated_at: string
+          track_quantity: boolean | null
+          updated_at: string | null
           weight: number | null
         }
         Insert: {
-          allow_backorder?: boolean
+          allow_backorder?: boolean | null
           barcode?: string | null
           category_id?: string | null
           compare_at_price?: number | null
           cost_price?: number | null
           countdown_ends_at?: string | null
           countdown_text?: string | null
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           id?: string
           images?: Json | null
           info_sections?: Json | null
-          is_active?: boolean
-          is_featured?: boolean
+          is_active?: boolean | null
+          is_featured?: boolean | null
           meta_description?: string | null
           meta_title?: string | null
           name: string
           price: number
-          quantity?: number
+          quantity?: number | null
           seo_keywords?: string[] | null
           short_description?: string | null
           sku?: string | null
           slug: string
           store_id: string
           tags?: string[] | null
-          track_quantity?: boolean
-          updated_at?: string
+          track_quantity?: boolean | null
+          updated_at?: string | null
           weight?: number | null
         }
         Update: {
-          allow_backorder?: boolean
+          allow_backorder?: boolean | null
           barcode?: string | null
           category_id?: string | null
           compare_at_price?: number | null
           cost_price?: number | null
           countdown_ends_at?: string | null
           countdown_text?: string | null
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           id?: string
           images?: Json | null
           info_sections?: Json | null
-          is_active?: boolean
-          is_featured?: boolean
+          is_active?: boolean | null
+          is_featured?: boolean | null
           meta_description?: string | null
           meta_title?: string | null
           name?: string
           price?: number
-          quantity?: number
+          quantity?: number | null
           seo_keywords?: string[] | null
           short_description?: string | null
           sku?: string | null
           slug?: string
           store_id?: string
           tags?: string[] | null
-          track_quantity?: boolean
-          updated_at?: string
+          track_quantity?: boolean | null
+          updated_at?: string | null
           weight?: number | null
         }
         Relationships: [
@@ -1314,32 +1314,32 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
-          created_at: string
+          created_at: string | null
           email: string
           full_name: string | null
           id: string
           phone: string | null
-          updated_at: string
+          updated_at: string | null
           user_id: string
         }
         Insert: {
           avatar_url?: string | null
-          created_at?: string
+          created_at?: string | null
           email: string
           full_name?: string | null
           id?: string
           phone?: string | null
-          updated_at?: string
+          updated_at?: string | null
           user_id: string
         }
         Update: {
           avatar_url?: string | null
-          created_at?: string
+          created_at?: string | null
           email?: string
           full_name?: string | null
           id?: string
           phone?: string | null
-          updated_at?: string
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: []
@@ -1347,11 +1347,11 @@ export type Database = {
       promo_banners: {
         Row: {
           background_color: string | null
-          created_at: string
+          created_at: string | null
           ends_at: string | null
           id: string
           image_url: string | null
-          is_active: boolean
+          is_active: boolean | null
           link_text: string | null
           link_url: string | null
           sort_order: number | null
@@ -1360,15 +1360,15 @@ export type Database = {
           subtitle: string | null
           text_color: string | null
           title: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
           background_color?: string | null
-          created_at?: string
+          created_at?: string | null
           ends_at?: string | null
           id?: string
           image_url?: string | null
-          is_active?: boolean
+          is_active?: boolean | null
           link_text?: string | null
           link_url?: string | null
           sort_order?: number | null
@@ -1377,15 +1377,15 @@ export type Database = {
           subtitle?: string | null
           text_color?: string | null
           title: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           background_color?: string | null
-          created_at?: string
+          created_at?: string | null
           ends_at?: string | null
           id?: string
           image_url?: string | null
-          is_active?: boolean
+          is_active?: boolean | null
           link_text?: string | null
           link_url?: string | null
           sort_order?: number | null
@@ -1394,7 +1394,7 @@ export type Database = {
           subtitle?: string | null
           text_color?: string | null
           title?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -1408,27 +1408,27 @@ export type Database = {
       }
       related_products: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
           product_id: string
           related_product_id: string
-          relation_type: string
+          relation_type: string | null
           sort_order: number | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           product_id: string
           related_product_id: string
-          relation_type?: string
+          relation_type?: string | null
           sort_order?: number | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           product_id?: string
           related_product_id?: string
-          relation_type?: string
+          relation_type?: string | null
           sort_order?: number | null
         }
         Relationships: [
@@ -1451,7 +1451,7 @@ export type Database = {
       shipping_labels: {
         Row: {
           carrier: string
-          created_at: string
+          created_at: string | null
           dimensions: Json | null
           id: string
           label_url: string | null
@@ -1461,7 +1461,7 @@ export type Database = {
         }
         Insert: {
           carrier: string
-          created_at?: string
+          created_at?: string | null
           dimensions?: Json | null
           id?: string
           label_url?: string | null
@@ -1471,7 +1471,7 @@ export type Database = {
         }
         Update: {
           carrier?: string
-          created_at?: string
+          created_at?: string | null
           dimensions?: Json | null
           id?: string
           label_url?: string | null
@@ -1491,43 +1491,43 @@ export type Database = {
       }
       shipping_methods: {
         Row: {
-          created_at: string
+          created_at: string | null
           description: string | null
           estimated_days_max: number | null
           estimated_days_min: number | null
           id: string
-          is_active: boolean
+          is_active: boolean | null
           name: string
-          price: number
+          price: number | null
           sort_order: number | null
           store_id: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           estimated_days_max?: number | null
           estimated_days_min?: number | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           name: string
-          price?: number
+          price?: number | null
           sort_order?: number | null
           store_id: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           estimated_days_max?: number | null
           estimated_days_min?: number | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           name?: string
-          price?: number
+          price?: number | null
           sort_order?: number | null
           store_id?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -1542,48 +1542,48 @@ export type Database = {
       store_domains: {
         Row: {
           cloudflare_hostname_id: string | null
-          created_at: string
+          created_at: string | null
           domain: string
           id: string
           primary_domain: boolean | null
           redirect_enabled: boolean | null
           ssl_provisioned: boolean | null
           ssl_status: string | null
-          status: string
+          status: string | null
           store_id: string
-          updated_at: string
+          updated_at: string | null
           verification_txt_name: string | null
           verification_txt_value: string | null
           verified_at: string | null
         }
         Insert: {
           cloudflare_hostname_id?: string | null
-          created_at?: string
+          created_at?: string | null
           domain: string
           id?: string
           primary_domain?: boolean | null
           redirect_enabled?: boolean | null
           ssl_provisioned?: boolean | null
           ssl_status?: string | null
-          status?: string
+          status?: string | null
           store_id: string
-          updated_at?: string
+          updated_at?: string | null
           verification_txt_name?: string | null
           verification_txt_value?: string | null
           verified_at?: string | null
         }
         Update: {
           cloudflare_hostname_id?: string | null
-          created_at?: string
+          created_at?: string | null
           domain?: string
           id?: string
           primary_domain?: boolean | null
           redirect_enabled?: boolean | null
           ssl_provisioned?: boolean | null
           ssl_status?: string | null
-          status?: string
+          status?: string | null
           store_id?: string
-          updated_at?: string
+          updated_at?: string | null
           verification_txt_name?: string | null
           verification_txt_value?: string | null
           verified_at?: string | null
@@ -1601,12 +1601,12 @@ export type Database = {
       stores: {
         Row: {
           banner_url: string | null
-          created_at: string
+          created_at: string | null
           custom_domain: string | null
           description: string | null
           domain_verified: boolean | null
           id: string
-          is_active: boolean
+          is_active: boolean | null
           logo_url: string | null
           name: string
           owner_id: string
@@ -1617,20 +1617,24 @@ export type Database = {
           stripe_account_id: string | null
           stripe_subscription_id: string | null
           subdomain: string | null
-          subscription_plan: Database["public"]["Enums"]["subscription_plan"]
-          subscription_status: Database["public"]["Enums"]["subscription_status"]
-          theme: Database["public"]["Enums"]["store_theme"]
+          subscription_plan:
+            | Database["public"]["Enums"]["subscription_plan"]
+            | null
+          subscription_status:
+            | Database["public"]["Enums"]["subscription_status"]
+            | null
+          theme: Database["public"]["Enums"]["store_theme"] | null
           trial_ends_at: string | null
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
           banner_url?: string | null
-          created_at?: string
+          created_at?: string | null
           custom_domain?: string | null
           description?: string | null
           domain_verified?: boolean | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           logo_url?: string | null
           name: string
           owner_id: string
@@ -1641,20 +1645,24 @@ export type Database = {
           stripe_account_id?: string | null
           stripe_subscription_id?: string | null
           subdomain?: string | null
-          subscription_plan?: Database["public"]["Enums"]["subscription_plan"]
-          subscription_status?: Database["public"]["Enums"]["subscription_status"]
-          theme?: Database["public"]["Enums"]["store_theme"]
+          subscription_plan?:
+            | Database["public"]["Enums"]["subscription_plan"]
+            | null
+          subscription_status?:
+            | Database["public"]["Enums"]["subscription_status"]
+            | null
+          theme?: Database["public"]["Enums"]["store_theme"] | null
           trial_ends_at?: string | null
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           banner_url?: string | null
-          created_at?: string
+          created_at?: string | null
           custom_domain?: string | null
           description?: string | null
           domain_verified?: boolean | null
           id?: string
-          is_active?: boolean
+          is_active?: boolean | null
           logo_url?: string | null
           name?: string
           owner_id?: string
@@ -1665,19 +1673,23 @@ export type Database = {
           stripe_account_id?: string | null
           stripe_subscription_id?: string | null
           subdomain?: string | null
-          subscription_plan?: Database["public"]["Enums"]["subscription_plan"]
-          subscription_status?: Database["public"]["Enums"]["subscription_status"]
-          theme?: Database["public"]["Enums"]["store_theme"]
+          subscription_plan?:
+            | Database["public"]["Enums"]["subscription_plan"]
+            | null
+          subscription_status?:
+            | Database["public"]["Enums"]["subscription_status"]
+            | null
+          theme?: Database["public"]["Enums"]["store_theme"] | null
           trial_ends_at?: string | null
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
       subscription_invoices: {
         Row: {
-          amount: number
-          created_at: string
-          currency: string
+          amount: number | null
+          created_at: string | null
+          currency: string | null
           due_date: string
           id: string
           invoice_number: string
@@ -1687,14 +1699,14 @@ export type Database = {
           payment_reference: string | null
           period_end: string
           period_start: string
-          status: string
+          status: string | null
           store_id: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
-          amount?: number
-          created_at?: string
-          currency?: string
+          amount?: number | null
+          created_at?: string | null
+          currency?: string | null
           due_date: string
           id?: string
           invoice_number: string
@@ -1704,14 +1716,14 @@ export type Database = {
           payment_reference?: string | null
           period_end: string
           period_start: string
-          status?: string
+          status?: string | null
           store_id: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
-          amount?: number
-          created_at?: string
-          currency?: string
+          amount?: number | null
+          created_at?: string | null
+          currency?: string | null
           due_date?: string
           id?: string
           invoice_number?: string
@@ -1721,9 +1733,9 @@ export type Database = {
           payment_reference?: string | null
           period_end?: string
           period_start?: string
-          status?: string
+          status?: string | null
           store_id?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -1737,28 +1749,28 @@ export type Database = {
       }
       subscription_settings: {
         Row: {
-          created_at: string
+          created_at: string | null
           description: string | null
           id: string
           setting_key: string
           setting_value: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           id?: string
           setting_key: string
           setting_value: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           description?: string | null
           id?: string
           setting_key?: string
           setting_value?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -1768,54 +1780,54 @@ export type Database = {
           author_store_id: string | null
           average_rating: number | null
           config: Json
-          created_at: string
+          created_at: string | null
           description: string | null
-          downloads_count: number
+          downloads_count: number | null
           id: string
           industry: string
-          is_approved: boolean
-          is_featured: boolean
+          is_approved: boolean | null
+          is_featured: boolean | null
           name: string
           preview_image_url: string | null
           reviews_count: number | null
           tags: string[] | null
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
           author_name?: string | null
           author_store_id?: string | null
           average_rating?: number | null
           config: Json
-          created_at?: string
+          created_at?: string | null
           description?: string | null
-          downloads_count?: number
+          downloads_count?: number | null
           id?: string
           industry: string
-          is_approved?: boolean
-          is_featured?: boolean
+          is_approved?: boolean | null
+          is_featured?: boolean | null
           name: string
           preview_image_url?: string | null
           reviews_count?: number | null
           tags?: string[] | null
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
           author_name?: string | null
           author_store_id?: string | null
           average_rating?: number | null
           config?: Json
-          created_at?: string
+          created_at?: string | null
           description?: string | null
-          downloads_count?: number
+          downloads_count?: number | null
           id?: string
           industry?: string
-          is_approved?: boolean
-          is_featured?: boolean
+          is_approved?: boolean | null
+          is_featured?: boolean | null
           name?: string
           preview_image_url?: string | null
           reviews_count?: number | null
           tags?: string[] | null
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -1829,31 +1841,31 @@ export type Database = {
       }
       theme_reviews: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
           rating: number
           review: string | null
           store_id: string
           theme_id: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           rating: number
           review?: string | null
           store_id: string
           theme_id: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           rating?: number
           review?: string | null
           store_id?: string
           theme_id?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -1875,33 +1887,33 @@ export type Database = {
       theme_versions: {
         Row: {
           config: Json
-          created_at: string
+          created_at: string | null
           id: string
           name: string | null
           notes: string | null
-          published_at: string
+          published_at: string | null
           published_by: string | null
           store_id: string
           version_number: number
         }
         Insert: {
           config: Json
-          created_at?: string
+          created_at?: string | null
           id?: string
           name?: string | null
           notes?: string | null
-          published_at?: string
+          published_at?: string | null
           published_by?: string | null
           store_id: string
           version_number: number
         }
         Update: {
           config?: Json
-          created_at?: string
+          created_at?: string | null
           id?: string
           name?: string | null
           notes?: string | null
-          published_at?: string
+          published_at?: string | null
           published_by?: string | null
           store_id?: string
           version_number?: number
@@ -1918,19 +1930,19 @@ export type Database = {
       }
       user_roles: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
@@ -1939,21 +1951,21 @@ export type Database = {
       }
       wishlists: {
         Row: {
-          created_at: string
+          created_at: string | null
           customer_id: string
           id: string
           product_id: string
           store_id: string
         }
         Insert: {
-          created_at?: string
+          created_at?: string | null
           customer_id: string
           id?: string
           product_id: string
           store_id: string
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           customer_id?: string
           id?: string
           product_id?: string
