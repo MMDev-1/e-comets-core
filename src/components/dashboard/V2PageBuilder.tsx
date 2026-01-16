@@ -262,7 +262,7 @@ function AddSectionPanel({
 // Main Page Builder Component
 export function V2PageBuilder() {
   const { store, setStore } = useStore();
-  const { plan } = useSubscription();
+  const subscription = useSubscription(store);
   const { toast } = useToast();
 
   // State

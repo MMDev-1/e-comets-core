@@ -23,25 +23,6 @@ export type V2SectionType =
   | 'v2-flash-deals'
   | 'v2-featured-collection'
   | 'v2-breadcrumbs';
-  | 'v2-footer'
-  | 'v2-top-bar'
-  | 'v2-hero-fullscreen'
-  | 'v2-hero-split'
-  | 'v2-hero-carousel'
-  | 'v2-product-grid'
-  | 'v2-product-carousel'
-  | 'v2-category-grid'
-  | 'v2-category-carousel'
-  | 'v2-text-block'
-  | 'v2-image-gallery'
-  | 'v2-video-embed'
-  | 'v2-testimonials'
-  | 'v2-newsletter'
-  | 'v2-trust-badges'
-  | 'v2-promo-banner'
-  | 'v2-flash-deals'
-  | 'v2-featured-collection'
-  | 'v2-breadcrumbs';
 
 // Setting field types
 export type SettingFieldType = 
@@ -117,7 +98,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Rotating announcements with language and currency selectors',
     icon: '📢',
     category: 'layout',
-    component: V2TopBar as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2TopBar',
     defaultSettings: {
       announcements: [{ id: '1', text: '🎉 Free shipping on orders over $50!' }],
       autoRotate: true,
@@ -143,7 +124,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Full-height hero with video/image background and overlay',
     icon: '🖼️',
     category: 'hero',
-    component: V2HeroFullscreen as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2HeroFullscreen',
     defaultSettings: {
       title: 'Welcome to Our Store',
       subtitle: 'Discover Amazing Products',
@@ -194,7 +175,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: '50/50 layout with image and content side by side',
     icon: '🔲',
     category: 'hero',
-    component: V2HeroSplit as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2HeroSplit',
     defaultSettings: {
       title: 'New Collection',
       subtitle: 'Just Arrived',
@@ -223,7 +204,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Multi-slide hero with autoplay and navigation',
     icon: '🎠',
     category: 'hero',
-    component: V2HeroCarousel as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2HeroCarousel',
     defaultSettings: {
       slides: [
         { id: '1', title: 'Summer Collection', subtitle: 'Shop Now', image: '' },
@@ -254,7 +235,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Responsive grid of product cards with lazy loading',
     icon: '🛍️',
     category: 'products',
-    component: V2ProductGrid as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2ProductGrid',
     defaultSettings: {
       title: 'Featured Products',
       columns: 4,
@@ -291,7 +272,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Horizontal scrolling product slider with navigation',
     icon: '🎯',
     category: 'products',
-    component: V2ProductCarousel as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2ProductCarousel',
     defaultSettings: {
       title: 'You May Also Like',
       subtitle: 'Based on your browsing',
@@ -320,7 +301,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Grid of category cards with images and hover effects',
     icon: '📁',
     category: 'categories',
-    component: V2CategoryGrid as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2CategoryGrid',
     defaultSettings: {
       title: 'Shop by Category',
       subtitle: 'Explore our collections',
@@ -356,7 +337,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Horizontal scrolling category tiles',
     icon: '🔄',
     category: 'categories',
-    component: V2CategoryCarousel as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2CategoryCarousel',
     defaultSettings: {
       title: 'Browse Categories',
       style: 'card',
@@ -379,7 +360,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Rich text content with headings, body, and CTAs',
     icon: '📝',
     category: 'content',
-    component: V2TextBlock as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2TextBlock',
     defaultSettings: {
       heading: 'Our Story',
       subheading: 'About Us',
@@ -414,7 +395,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Masonry or grid photo gallery with lightbox',
     icon: '🖼️',
     category: 'content',
-    component: V2ImageGallery as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2ImageGallery',
     defaultSettings: {
       title: 'Gallery',
       layout: 'grid',
@@ -442,7 +423,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Embed YouTube, Vimeo, or custom video',
     icon: '🎬',
     category: 'content',
-    component: V2VideoEmbed as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2VideoEmbed',
     defaultSettings: {
       title: 'Watch Our Story',
       subtitle: '',
@@ -472,7 +453,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Customer reviews carousel or grid',
     icon: '💬',
     category: 'content',
-    component: V2Testimonials as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2Testimonials',
     defaultSettings: {
       title: 'What Our Customers Say',
       subtitle: 'Real reviews from real customers',
@@ -501,7 +482,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Email subscription section with validation',
     icon: '📧',
     category: 'content',
-    component: V2Newsletter as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2Newsletter',
     defaultSettings: {
       title: 'Stay in the Loop',
       subtitle: 'Subscribe for exclusive offers and updates',
@@ -532,7 +513,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Shipping, security, and guarantee icons',
     icon: '🛡️',
     category: 'content',
-    component: V2TrustBadges as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2TrustBadges',
     defaultSettings: {
       layout: 'inline',
       showDescriptions: true,
@@ -557,7 +538,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Full-width promotional banner with countdown',
     icon: '🏷️',
     category: 'promo',
-    component: V2PromoBanner as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2PromoBanner',
     defaultSettings: {
       title: 'Summer Sale',
       subtitle: 'Up to 50% off selected items',
@@ -591,7 +572,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Countdown timer with sale products',
     icon: '⚡',
     category: 'promo',
-    component: V2FlashDeals as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2FlashDeals',
     defaultSettings: {
       title: '⚡ Flash Deals',
       subtitle: 'Limited time offers',
@@ -620,7 +601,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Curated product set with badge and CTA',
     icon: '⭐',
     category: 'products',
-    component: V2FeaturedCollection as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2FeaturedCollection',
     defaultSettings: {
       title: 'Best Sellers',
       subtitle: 'Our most popular products',
@@ -655,7 +636,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Site footer with links, newsletter, and social',
     icon: '📍',
     category: 'footer',
-    component: V2Footer as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2Footer',
     defaultSettings: {
       showNewsletter: true,
       showPaymentIcons: true,
@@ -675,7 +656,7 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     description: 'Navigation breadcrumbs with structured data',
     icon: '🔗',
     category: 'layout',
-    component: V2Breadcrumbs as React.ComponentType<Record<string, unknown>>,
+    componentName: 'V2Breadcrumbs',
     defaultSettings: {
       showHome: true,
       separator: 'chevron',
