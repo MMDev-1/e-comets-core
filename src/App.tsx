@@ -21,6 +21,7 @@ import Wishlist from "./pages/Wishlist";
 import CMSPage from "./pages/CMSPage";
 import CustomerAccountPage from "./pages/CustomerAccountPage";
 import InstagramLanding from "./pages/InstagramLanding";
+import V2StorefrontDemo from "./pages/V2StorefrontDemo";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -53,6 +54,7 @@ const App = () => (
               <Route path="/store/:storeSlug/page/:pageSlug" element={<CMSPage />} />
               <Route path="/store/:storeSlug/order-confirmation/:orderId" element={<OrderConfirmation />} />
               <Route path="/instagram-to-website" element={<InstagramLanding />} />
+              <Route path="/v2-demo" element={<V2StorefrontDemo />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
