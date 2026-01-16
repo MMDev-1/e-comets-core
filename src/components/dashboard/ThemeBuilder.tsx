@@ -73,11 +73,11 @@ function LivePreview({
   
   return (
     <div className={cn(
-      'bg-muted rounded-lg overflow-hidden border shadow-inner transition-all duration-300 mx-auto',
+      'bg-muted rounded-lg overflow-hidden border shadow-inner transition-all duration-300 mx-auto h-full flex flex-col',
       viewMode === 'mobile' ? 'w-[375px]' : viewMode === 'tablet' ? 'w-[768px]' : 'w-full'
     )}>
       {/* Browser Chrome */}
-      <div className="bg-background border-b px-3 py-2 flex items-center gap-2">
+      <div className="bg-background border-b px-3 py-2 flex items-center gap-2 shrink-0">
         <div className="flex gap-1.5">
           <div className="h-3 w-3 rounded-full bg-red-400" />
           <div className="h-3 w-3 rounded-full bg-yellow-400" />
@@ -90,9 +90,9 @@ function LivePreview({
         </div>
       </div>
       
-      {/* Preview Content */}
+      {/* Preview Content - Scrollable */}
       <div 
-        className="h-full overflow-auto"
+        className="flex-1 overflow-y-auto"
         style={{
           '--primary': branding.colors.primary,
           '--primary-foreground': branding.colors.primaryForeground,
