@@ -47,7 +47,7 @@ export function ThemePreviewDialog({
   currentTheme,
   onSelectTheme,
 }: ThemePreviewDialogProps) {
-  const [selectedTheme, setSelectedTheme] = useState<BusinessTheme>(currentTheme || 'fashion');
+  const [selectedTheme, setSelectedTheme] = useState<BusinessTheme>(currentTheme || 'clothing-accessories');
   const [viewMode, setViewMode] = useState<ViewMode>('desktop');
   const [previewPage, setPreviewPage] = useState<'home' | 'product' | 'cart'>('home');
 
