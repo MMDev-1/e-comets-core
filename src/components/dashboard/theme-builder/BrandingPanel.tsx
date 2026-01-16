@@ -5,14 +5,64 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown } from 'lucide-react';
-import { BrandingConfig, ThemeColors, ThemeTypography, ThemeLayout } from '@/lib/themeBuilder';
+import { ChevronDown, Palette, Type, Layout, RotateCcw } from 'lucide-react';
+import { BrandingConfig, ThemeColors, ThemeTypography, ThemeLayout, businessThemes, BusinessTheme } from '@/lib/themeBuilder';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 interface BrandingPanelProps {
   branding: BrandingConfig;
   onChange: (branding: BrandingConfig) => void;
+  themeId?: BusinessTheme;
 }
+
+// Comprehensive font options - organized by style
+const fontOptions = {
+  'Display & Serif': [
+    'Playfair Display',
+    'Cormorant Garamond',
+    'DM Serif Display',
+    'Cinzel',
+    'Libre Baskerville',
+    'Merriweather',
+    'Lora',
+    'Crimson Pro',
+    'Source Serif Pro',
+    'EB Garamond',
+  ],
+  'Sans-Serif Modern': [
+    'Inter',
+    'Poppins',
+    'Montserrat',
+    'Raleway',
+    'Work Sans',
+    'Nunito',
+    'Lato',
+    'Open Sans',
+    'Roboto',
+    'DM Sans',
+    'Plus Jakarta Sans',
+    'Outfit',
+  ],
+  'Playful & Creative': [
+    'Fredoka One',
+    'Pacifico',
+    'Comfortaa',
+    'Quicksand',
+    'Patrick Hand',
+    'Caveat',
+  ],
+  'Technical & Clean': [
+    'Source Sans Pro',
+    'IBM Plex Sans',
+    'Fira Sans',
+    'Barlow',
+    'Rubik',
+    'Josefin Sans',
+  ],
+};
+
+const allFonts = Object.values(fontOptions).flat();
 
 // Color input with preview
 function ColorInput({ 
@@ -77,13 +127,19 @@ function ColorInput({
 
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs font-medium">{label}</Label>
+      <div className="flex items-center justify-between">
+        <Label className="text-xs font-medium">{label}</Label>
+        <div 
+          className="h-5 w-5 rounded border shadow-sm" 
+          style={{ backgroundColor: `hsl(${value})` }}
+        />
+      </div>
       <div className="flex gap-2">
         <input
           type="color"
           value={hslToHex(value)}
           onChange={(e) => onChange(hexToHsl(e.target.value))}
-          className="h-8 w-10 rounded border border-input cursor-pointer"
+          className="h-8 w-12 rounded border border-input cursor-pointer"
         />
         <Input
           value={value}
@@ -99,10 +155,12 @@ function ColorInput({
 
 function CollapsibleSection({ 
   title, 
+  icon: Icon,
   children, 
   defaultOpen = true 
 }: { 
   title: string; 
+  icon?: React.ElementType;
   children: React.ReactNode;
   defaultOpen?: boolean;
 }) {
@@ -110,18 +168,21 @@ function CollapsibleSection({
   
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex items-center justify-between w-full py-2 text-sm font-medium hover:text-primary transition-colors">
-        {title}
-        <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
+      <CollapsibleTrigger className="flex items-center justify-between w-full py-2.5 text-sm font-medium hover:text-primary transition-colors">
+        <div className="flex items-center gap-2">
+          {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
+          {title}
+        </div>
+        <ChevronDown className={cn('h-4 w-4 transition-transform text-muted-foreground', open && 'rotate-180')} />
       </CollapsibleTrigger>
-      <CollapsibleContent className="space-y-3 pt-2">
+      <CollapsibleContent className="space-y-3 pt-2 pb-4">
         {children}
       </CollapsibleContent>
     </Collapsible>
   );
 }
 
-export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
+export function BrandingPanel({ branding, onChange, themeId }: BrandingPanelProps) {
   const updateColors = (key: keyof ThemeColors, value: string) => {
     onChange({
       ...branding,
@@ -143,34 +204,54 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
     });
   };
 
-  const fontOptions = [
-    'Inter', 'Playfair Display', 'Poppins', 'Roboto', 'Lato', 'Open Sans', 
-    'Montserrat', 'Raleway', 'Nunito', 'Work Sans', 'DM Serif Display',
-    'Cormorant Garamond', 'Cinzel', 'Source Sans Pro'
-  ];
+  const resetToThemeDefaults = () => {
+    if (themeId && businessThemes[themeId]) {
+      const theme = businessThemes[themeId];
+      onChange({
+        colors: { ...theme.colors },
+        typography: { ...theme.typography },
+        layout: { ...theme.layout },
+      });
+    }
+  };
 
   return (
     <ScrollArea className="h-[calc(100vh-280px)]">
-      <div className="space-y-4 pr-4">
+      <div className="space-y-2 pr-4">
+        {/* Reset Button */}
+        {themeId && (
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="w-full text-xs mb-4 gap-2"
+            onClick={resetToThemeDefaults}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset to {businessThemes[themeId]?.name} Defaults
+          </Button>
+        )}
+        
         {/* Colors Section */}
-        <CollapsibleSection title="🎨 Colors">
-          <div className="grid gap-3">
-            <ColorInput 
-              label="Primary" 
-              value={branding.colors.primary} 
-              onChange={(v) => updateColors('primary', v)}
-              description="Main brand color"
-            />
-            <ColorInput 
-              label="Accent" 
-              value={branding.colors.accent} 
-              onChange={(v) => updateColors('accent', v)}
-              description="Secondary highlight color"
-            />
+        <CollapsibleSection title="Colors" icon={Palette}>
+          <div className="grid gap-4">
+            <div className="grid grid-cols-2 gap-3">
+              <ColorInput 
+                label="Primary" 
+                value={branding.colors.primary} 
+                onChange={(v) => updateColors('primary', v)}
+              />
+              <ColorInput 
+                label="Accent" 
+                value={branding.colors.accent} 
+                onChange={(v) => updateColors('accent', v)}
+              />
+            </div>
+            <Separator />
             <ColorInput 
               label="Background" 
               value={branding.colors.background} 
               onChange={(v) => updateColors('background', v)}
+              description="Page background color"
             />
             <ColorInput 
               label="Foreground" 
@@ -178,16 +259,18 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
               onChange={(v) => updateColors('foreground', v)}
               description="Main text color"
             />
-            <ColorInput 
-              label="Card" 
-              value={branding.colors.card} 
-              onChange={(v) => updateColors('card', v)}
-            />
-            <ColorInput 
-              label="Muted" 
-              value={branding.colors.muted} 
-              onChange={(v) => updateColors('muted', v)}
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <ColorInput 
+                label="Card" 
+                value={branding.colors.card} 
+                onChange={(v) => updateColors('card', v)}
+              />
+              <ColorInput 
+                label="Muted" 
+                value={branding.colors.muted} 
+                onChange={(v) => updateColors('muted', v)}
+              />
+            </div>
             <ColorInput 
               label="Border" 
               value={branding.colors.border} 
@@ -199,65 +282,113 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
         <Separator />
 
         {/* Typography Section */}
-        <CollapsibleSection title="🔤 Typography">
-          <div className="space-y-3">
+        <CollapsibleSection title="Typography" icon={Type}>
+          <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label className="text-xs">Display Font</Label>
+              <Label className="text-xs">Display Font (Headlines)</Label>
               <Select value={branding.typography.displayFont} onValueChange={(v) => updateTypography('displayFont', v)}>
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  {fontOptions.map(font => (
-                    <SelectItem key={font} value={font} className="text-xs">{font}</SelectItem>
+                <SelectContent className="max-h-80">
+                  {Object.entries(fontOptions).map(([group, fonts]) => (
+                    <div key={group}>
+                      <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                        {group}
+                      </div>
+                      {fonts.map(font => (
+                        <SelectItem 
+                          key={font} 
+                          value={font} 
+                          className="text-xs"
+                          style={{ fontFamily: font }}
+                        >
+                          {font}
+                        </SelectItem>
+                      ))}
+                    </div>
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-[10px] text-muted-foreground">Used for headings and titles</p>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">Body Font</Label>
+              <Label className="text-xs">Body Font (Content)</Label>
               <Select value={branding.typography.bodyFont} onValueChange={(v) => updateTypography('bodyFont', v)}>
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  {fontOptions.map(font => (
-                    <SelectItem key={font} value={font} className="text-xs">{font}</SelectItem>
+                <SelectContent className="max-h-80">
+                  {Object.entries(fontOptions).map(([group, fonts]) => (
+                    <div key={group}>
+                      <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                        {group}
+                      </div>
+                      {fonts.map(font => (
+                        <SelectItem 
+                          key={font} 
+                          value={font} 
+                          className="text-xs"
+                          style={{ fontFamily: font }}
+                        >
+                          {font}
+                        </SelectItem>
+                      ))}
+                    </div>
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-[10px] text-muted-foreground">Used for paragraphs and UI text</p>
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-xs">Heading Weight</Label>
-              <Select value={branding.typography.headingWeight} onValueChange={(v) => updateTypography('headingWeight', v)}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="300" className="text-xs">Light (300)</SelectItem>
-                  <SelectItem value="400" className="text-xs">Regular (400)</SelectItem>
-                  <SelectItem value="500" className="text-xs">Medium (500)</SelectItem>
-                  <SelectItem value="600" className="text-xs">Semibold (600)</SelectItem>
-                  <SelectItem value="700" className="text-xs">Bold (700)</SelectItem>
-                </SelectContent>
-              </Select>
+            {/* Preview */}
+            <div className="p-3 bg-muted/50 rounded-lg border">
+              <p 
+                className="text-lg font-semibold mb-1"
+                style={{ fontFamily: `"${branding.typography.displayFont}", serif` }}
+              >
+                Preview Heading
+              </p>
+              <p 
+                className="text-sm text-muted-foreground"
+                style={{ fontFamily: `"${branding.typography.bodyFont}", sans-serif` }}
+              >
+                This is how your body text will look with {branding.typography.bodyFont}.
+              </p>
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-xs">Heading Scale</Label>
-              <Select value={branding.typography.headingScale} onValueChange={(v) => updateTypography('headingScale', v)}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="compact" className="text-xs">Compact</SelectItem>
-                  <SelectItem value="normal" className="text-xs">Normal</SelectItem>
-                  <SelectItem value="large" className="text-xs">Large</SelectItem>
-                  <SelectItem value="display" className="text-xs">Display</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Heading Weight</Label>
+                <Select value={branding.typography.headingWeight} onValueChange={(v) => updateTypography('headingWeight', v)}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="300" className="text-xs">Light</SelectItem>
+                    <SelectItem value="400" className="text-xs">Regular</SelectItem>
+                    <SelectItem value="500" className="text-xs">Medium</SelectItem>
+                    <SelectItem value="600" className="text-xs">Semibold</SelectItem>
+                    <SelectItem value="700" className="text-xs">Bold</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">Heading Scale</Label>
+                <Select value={branding.typography.headingScale} onValueChange={(v) => updateTypography('headingScale', v)}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="compact" className="text-xs">Compact</SelectItem>
+                    <SelectItem value="normal" className="text-xs">Normal</SelectItem>
+                    <SelectItem value="large" className="text-xs">Large</SelectItem>
+                    <SelectItem value="display" className="text-xs">Display</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -267,9 +398,9 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="tight" className="text-xs">Tight</SelectItem>
-                  <SelectItem value="normal" className="text-xs">Normal</SelectItem>
-                  <SelectItem value="wide" className="text-xs">Wide</SelectItem>
+                  <SelectItem value="tight" className="text-xs">Tight (-0.5px)</SelectItem>
+                  <SelectItem value="normal" className="text-xs">Normal (0)</SelectItem>
+                  <SelectItem value="wide" className="text-xs">Wide (+1px)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -279,7 +410,7 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
         <Separator />
 
         {/* Layout Section */}
-        <CollapsibleSection title="📐 Layout">
+        <CollapsibleSection title="Layout & Style" icon={Layout}>
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label className="text-xs">Header Style</Label>
@@ -311,48 +442,66 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
               </Select>
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-xs">Container Width</Label>
-              <Select value={branding.layout.containerWidth} onValueChange={(v) => updateLayout('containerWidth', v)}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="narrow" className="text-xs">Narrow (1024px)</SelectItem>
-                  <SelectItem value="standard" className="text-xs">Standard (1280px)</SelectItem>
-                  <SelectItem value="wide" className="text-xs">Wide (1440px)</SelectItem>
-                  <SelectItem value="full" className="text-xs">Full Width</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Container Width</Label>
+                <Select value={branding.layout.containerWidth} onValueChange={(v) => updateLayout('containerWidth', v)}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="narrow" className="text-xs">Narrow</SelectItem>
+                    <SelectItem value="standard" className="text-xs">Standard</SelectItem>
+                    <SelectItem value="wide" className="text-xs">Wide</SelectItem>
+                    <SelectItem value="full" className="text-xs">Full</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">Section Spacing</Label>
+                <Select value={branding.layout.sectionSpacing} onValueChange={(v) => updateLayout('sectionSpacing', v)}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="compact" className="text-xs">Compact</SelectItem>
+                    <SelectItem value="normal" className="text-xs">Normal</SelectItem>
+                    <SelectItem value="spacious" className="text-xs">Spacious</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-xs">Section Spacing</Label>
-              <Select value={branding.layout.sectionSpacing} onValueChange={(v) => updateLayout('sectionSpacing', v)}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="compact" className="text-xs">Compact</SelectItem>
-                  <SelectItem value="normal" className="text-xs">Normal</SelectItem>
-                  <SelectItem value="spacious" className="text-xs">Spacious</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Border Radius</Label>
+                <Select value={branding.layout.borderRadius} onValueChange={(v) => updateLayout('borderRadius', v)}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none" className="text-xs">Sharp</SelectItem>
+                    <SelectItem value="small" className="text-xs">Small</SelectItem>
+                    <SelectItem value="medium" className="text-xs">Medium</SelectItem>
+                    <SelectItem value="large" className="text-xs">Large</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-xs">Border Radius</Label>
-              <Select value={branding.layout.borderRadius} onValueChange={(v) => updateLayout('borderRadius', v)}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none" className="text-xs">None (Sharp)</SelectItem>
-                  <SelectItem value="small" className="text-xs">Small</SelectItem>
-                  <SelectItem value="medium" className="text-xs">Medium</SelectItem>
-                  <SelectItem value="large" className="text-xs">Large</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Grid Columns</Label>
+                <Select value={String(branding.layout.gridColumns)} onValueChange={(v) => updateLayout('gridColumns', parseInt(v))}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="3" className="text-xs">3 Columns</SelectItem>
+                    <SelectItem value="4" className="text-xs">4 Columns</SelectItem>
+                    <SelectItem value="5" className="text-xs">5 Columns</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -362,24 +511,10 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="minimal" className="text-xs">Minimal</SelectItem>
-                  <SelectItem value="detailed" className="text-xs">Detailed</SelectItem>
-                  <SelectItem value="editorial" className="text-xs">Editorial</SelectItem>
-                  <SelectItem value="overlay" className="text-xs">Overlay</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs">Default Grid Columns</Label>
-              <Select value={String(branding.layout.gridColumns)} onValueChange={(v) => updateLayout('gridColumns', parseInt(v))}>
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="3" className="text-xs">3 Columns</SelectItem>
-                  <SelectItem value="4" className="text-xs">4 Columns</SelectItem>
-                  <SelectItem value="5" className="text-xs">5 Columns</SelectItem>
+                  <SelectItem value="minimal" className="text-xs">Minimal - Clean, simple design</SelectItem>
+                  <SelectItem value="detailed" className="text-xs">Detailed - With ratings & badges</SelectItem>
+                  <SelectItem value="editorial" className="text-xs">Editorial - Magazine style</SelectItem>
+                  <SelectItem value="overlay" className="text-xs">Overlay - Text over image</SelectItem>
                 </SelectContent>
               </Select>
             </div>

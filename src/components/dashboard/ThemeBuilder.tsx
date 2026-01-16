@@ -892,6 +892,7 @@ export function ThemeBuilder() {
                 <BrandingPanel 
                   branding={config.branding} 
                   onChange={(branding) => updateConfig('branding', branding)} 
+                  themeId={config.themeId}
                 />
               </TabsContent>
 

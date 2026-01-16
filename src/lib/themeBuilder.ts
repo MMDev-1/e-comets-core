@@ -736,23 +736,101 @@ export function createDefaultThemeBuilderConfig(themeId: BusinessTheme): ThemeBu
 // Apply theme to document
 export function applyThemeStyles(config: ThemeBuilderConfig) {
   const root = document.documentElement;
-  const { colors, typography } = config.branding;
+  const { colors, typography, layout } = config.branding;
 
-  // Colors
-  Object.entries(colors).forEach(([key, value]) => {
-    const cssKey = key.replace(/([A-Z])/g, '-$1').toLowerCase();
-    root.style.setProperty(`--${cssKey}`, value);
+  // Apply all color variables
+  const colorMappings: Record<string, string> = {
+    primary: colors.primary,
+    'primary-foreground': colors.primaryForeground,
+    secondary: colors.secondary,
+    'secondary-foreground': colors.secondaryForeground,
+    accent: colors.accent,
+    'accent-foreground': colors.accentForeground,
+    background: colors.background,
+    foreground: colors.foreground,
+    card: colors.card,
+    'card-foreground': colors.cardForeground,
+    muted: colors.muted,
+    'muted-foreground': colors.mutedForeground,
+    border: colors.border,
+    input: colors.border,
+    ring: colors.primary,
+    popover: colors.card,
+    'popover-foreground': colors.cardForeground,
+  };
+
+  Object.entries(colorMappings).forEach(([key, value]) => {
+    root.style.setProperty(`--${key}`, value);
   });
 
-  // Typography - load fonts
+  // Typography - load fonts with proper weights
   const fontsToLoad = [typography.displayFont, typography.bodyFont].filter(Boolean);
-  const link = document.createElement('link');
-  link.href = `https://fonts.googleapis.com/css2?family=${fontsToLoad.map(f => f.replace(/\s+/g, '+')).join('&family=')}&display=swap`;
-  link.rel = 'stylesheet';
-  if (!document.querySelector(`link[href="${link.href}"]`)) {
+  const fontWeights = '300;400;500;600;700';
+  const fontFamilies = fontsToLoad.map(f => `${f.replace(/\s+/g, '+')}:wght@${fontWeights}`).join('&family=');
+  const fontUrl = `https://fonts.googleapis.com/css2?family=${fontFamilies}&display=swap`;
+  
+  // Check if font link already exists
+  const existingLink = document.querySelector(`link[href^="https://fonts.googleapis.com/css2?family="]`);
+  if (existingLink && existingLink.getAttribute('href') !== fontUrl) {
+    existingLink.remove();
+  }
+  
+  if (!document.querySelector(`link[href="${fontUrl}"]`)) {
+    const link = document.createElement('link');
+    link.href = fontUrl;
+    link.rel = 'stylesheet';
     document.head.appendChild(link);
   }
 
+  // Set font family CSS variables
   root.style.setProperty('--font-display', `"${typography.displayFont}", serif`);
   root.style.setProperty('--font-body', `"${typography.bodyFont}", sans-serif`);
+  root.style.setProperty('--font-heading-weight', typography.headingWeight);
+  root.style.setProperty('--font-body-weight', typography.bodyWeight);
+  
+  // Letter spacing
+  const letterSpacingMap: Record<string, string> = {
+    tight: '-0.025em',
+    normal: '0',
+    wide: '0.05em',
+  };
+  root.style.setProperty('--letter-spacing', letterSpacingMap[typography.letterSpacing] || '0');
+  
+  // Heading scale
+  const headingScaleMap: Record<string, string> = {
+    compact: '1.1',
+    normal: '1.25',
+    large: '1.5',
+    display: '1.75',
+  };
+  root.style.setProperty('--heading-scale', headingScaleMap[typography.headingScale] || '1.25');
+
+  // Layout variables
+  const borderRadiusMap: Record<string, string> = {
+    none: '0',
+    small: '0.25rem',
+    medium: '0.5rem',
+    large: '1rem',
+  };
+  root.style.setProperty('--radius', borderRadiusMap[layout.borderRadius] || '0.5rem');
+  
+  const containerWidthMap: Record<string, string> = {
+    narrow: '1024px',
+    standard: '1280px',
+    wide: '1440px',
+    full: '100%',
+  };
+  root.style.setProperty('--container-width', containerWidthMap[layout.containerWidth] || '1280px');
+  
+  const sectionSpacingMap: Record<string, string> = {
+    compact: '2rem',
+    normal: '4rem',
+    spacious: '6rem',
+  };
+  root.style.setProperty('--section-spacing', sectionSpacingMap[layout.sectionSpacing] || '4rem');
+}
+
+// Get theme by ID with fallback
+export function getThemeById(themeId: BusinessTheme): ThemeDefinition {
+  return businessThemes[themeId] || businessThemes['clothing-accessories'];
 }
