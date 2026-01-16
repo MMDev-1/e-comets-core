@@ -464,10 +464,8 @@ export function ThemeBuilder() {
     resetDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
   });
 
-  // Apply theme styles when config changes
-  useEffect(() => {
-    applyThemeStyles(config);
-  }, [config]);
+  // Theme preview is handled inline in LivePreview component
+  // Do NOT apply theme styles to document root from admin dashboard
 
   // Update handlers
   const updateConfig = useCallback(<K extends keyof ThemeBuilderConfig>(

@@ -1325,42 +1325,85 @@ export function getDefaultMerchantThemeConfig(layoutId: ThemeLayoutId): Merchant
   } as MerchantThemeConfig;
 }
 
-// Apply theme config to document
-export function applyMerchantTheme(config: MerchantThemeConfig, isDark: boolean = false) {
+// Apply theme config to storefront container (scoped, not affecting admin)
+export function applyMerchantTheme(config: MerchantThemeConfig, isDark: boolean = false, containerId = 'storefront-root') {
   const colors = isDark ? config.darkColors : config.colors;
-  const root = document.documentElement;
+  const container = document.getElementById(containerId);
   
-  // Apply all color variables
-  Object.entries(colors).forEach(([key, value]) => {
-    const cssVar = key.replace(/([A-Z])/g, '-$1').toLowerCase();
-    root.style.setProperty(`--${cssVar}`, value);
-  });
-  
-  // Apply typography
+  // Apply typography - load fonts (fonts are global but only used where referenced)
   const { typography } = config;
   const displayFont = typography.displayFont.replace(/ /g, '+');
   const bodyFont = typography.bodyFont.replace(/ /g, '+');
   const fontsUrl = `https://fonts.googleapis.com/css2?family=${displayFont}:wght@300;400;500;600;700&family=${bodyFont}:wght@300;400;500;600;700&display=swap`;
   
-  let fontLink = document.getElementById('theme-fonts') as HTMLLinkElement;
-  if (!fontLink) {
-    fontLink = document.createElement('link');
-    fontLink.id = 'theme-fonts';
-    fontLink.rel = 'stylesheet';
-    document.head.appendChild(fontLink);
+  const existingFontLink = document.querySelector('link[data-storefront-fonts]');
+  if (existingFontLink && existingFontLink.getAttribute('href') !== fontsUrl) {
+    existingFontLink.remove();
   }
-  fontLink.href = fontsUrl;
   
-  root.style.setProperty('--font-display', `"${typography.displayFont}", serif`);
-  root.style.setProperty('--font-body', `"${typography.bodyFont}", sans-serif`);
+  if (!document.querySelector(`link[href="${fontsUrl}"]`)) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = fontsUrl;
+    link.setAttribute('data-storefront-fonts', 'true');
+    document.head.appendChild(link);
+  }
   
-  // Apply layout settings
   const radiusMap = { none: '0', small: '0.25rem', medium: '0.5rem', large: '1rem', full: '9999px' };
-  root.style.setProperty('--radius', radiusMap[config.layout.borderRadius]);
   
-  // Set data attributes for CSS selectors
-  root.setAttribute('data-theme-layout', config.layoutId);
-  root.setAttribute('data-header-style', config.header.style);
-  root.setAttribute('data-card-style', config.productCard.style);
-  root.setAttribute('data-spacing', config.layout.sectionSpacing);
+  if (container) {
+    // Apply all color variables to container
+    Object.entries(colors).forEach(([key, value]) => {
+      const cssVar = key.replace(/([A-Z])/g, '-$1').toLowerCase();
+      container.style.setProperty(`--${cssVar}`, value);
+    });
+    
+    container.style.setProperty('--font-display', `"${typography.displayFont}", serif`);
+    container.style.setProperty('--font-body', `"${typography.bodyFont}", sans-serif`);
+    container.style.setProperty('--radius', radiusMap[config.layout.borderRadius]);
+    container.style.fontFamily = `"${typography.bodyFont}", sans-serif`;
+    container.style.backgroundColor = colors.background || '';
+    container.style.color = colors.foreground || '';
+    
+    // Set data attributes on container
+    container.setAttribute('data-theme-layout', config.layoutId);
+    container.setAttribute('data-header-style', config.header.style);
+    container.setAttribute('data-card-style', config.productCard.style);
+    container.setAttribute('data-spacing', config.layout.sectionSpacing);
+  } else {
+    // Fallback: inject scoped CSS for .storefront-themed class
+    let styleEl = document.getElementById('storefront-theme-styles') as HTMLStyleElement;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'storefront-theme-styles';
+      document.head.appendChild(styleEl);
+    }
+
+    const cssVars = Object.entries(colors)
+      .map(([key, value]) => {
+        const cssVar = key.replace(/([A-Z])/g, '-$1').toLowerCase();
+        return `--${cssVar}: ${value};`;
+      })
+      .join('\n  ');
+
+    styleEl.textContent = `
+.storefront-themed {
+  ${cssVars}
+  --font-display: "${typography.displayFont}", serif;
+  --font-body: "${typography.bodyFont}", sans-serif;
+  --radius: ${radiusMap[config.layout.borderRadius]};
+  font-family: "${typography.bodyFont}", sans-serif;
+  background-color: ${colors.background || 'inherit'};
+  color: ${colors.foreground || 'inherit'};
+}
+.storefront-themed h1,
+.storefront-themed h2,
+.storefront-themed h3,
+.storefront-themed h4,
+.storefront-themed h5,
+.storefront-themed h6 {
+  font-family: "${typography.displayFont}", serif;
+}
+`;
+  }
 }

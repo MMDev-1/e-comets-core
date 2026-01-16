@@ -430,58 +430,102 @@ export function getThemeConfig(themeId: ThemeId): ThemeConfig {
   return themes[themeId] || themes.fashion;
 }
 
-export function applyThemeToDocument(themeId: ThemeId, isDark: boolean = false) {
+export function applyThemeToDocument(themeId: ThemeId, isDark: boolean = false, containerId = 'storefront-root') {
   const theme = getThemeConfig(themeId);
   const colors = isDark ? theme.darkColors : theme.colors;
-  const root = document.documentElement;
+  const container = document.getElementById(containerId);
   
-  // Apply all color variables
-  root.style.setProperty('--primary', colors.primary);
-  root.style.setProperty('--primary-foreground', colors.primaryForeground);
-  root.style.setProperty('--accent', colors.accent);
-  root.style.setProperty('--accent-foreground', colors.accentForeground);
-  root.style.setProperty('--background', colors.background);
-  root.style.setProperty('--foreground', colors.foreground);
-  root.style.setProperty('--card', colors.card);
-  root.style.setProperty('--card-foreground', colors.cardForeground);
-  root.style.setProperty('--muted', colors.muted);
-  root.style.setProperty('--muted-foreground', colors.mutedForeground);
-  root.style.setProperty('--border', colors.border);
-  root.style.setProperty('--secondary', colors.secondary);
-  root.style.setProperty('--secondary-foreground', colors.secondaryForeground);
-  root.style.setProperty('--input', colors.border);
-  root.style.setProperty('--ring', colors.primary);
-  root.style.setProperty('--popover', colors.card);
-  root.style.setProperty('--popover-foreground', colors.cardForeground);
-  
-  // Apply border radius
-  root.style.setProperty('--radius', theme.borderRadius);
-  
-  // Load Google Fonts
-  const fontLink = document.getElementById('theme-fonts') as HTMLLinkElement;
+  // Load Google Fonts (these are global, but fonts don't affect admin if not used)
+  const existingFontLink = document.querySelector('link[data-storefront-fonts]');
   const displayFont = theme.fonts.display.replace(/ /g, '+');
   const bodyFont = theme.fonts.body.replace(/ /g, '+');
   const fontsUrl = `https://fonts.googleapis.com/css2?family=${displayFont}:wght@300;400;500;600;700&family=${bodyFont}:wght@300;400;500;600;700&display=swap`;
   
-  if (fontLink) {
-    fontLink.href = fontsUrl;
-  } else {
+  if (existingFontLink && existingFontLink.getAttribute('href') !== fontsUrl) {
+    existingFontLink.remove();
+  }
+  
+  if (!document.querySelector(`link[href="${fontsUrl}"]`)) {
     const link = document.createElement('link');
-    link.id = 'theme-fonts';
     link.rel = 'stylesheet';
     link.href = fontsUrl;
+    link.setAttribute('data-storefront-fonts', 'true');
     document.head.appendChild(link);
   }
   
-  root.style.setProperty('--font-display', `"${theme.fonts.display}", serif`);
-  root.style.setProperty('--font-body', `"${theme.fonts.body}", sans-serif`);
-  
-  // Apply style attributes for CSS selectors
-  root.setAttribute('data-theme', themeId);
-  root.setAttribute('data-button-style', theme.buttonStyle);
-  root.setAttribute('data-card-style', theme.cardStyle);
-  root.setAttribute('data-nav-style', theme.navStyle);
-  root.setAttribute('data-product-style', theme.productCardStyle);
-  root.setAttribute('data-spacing', theme.spacing);
-  root.setAttribute('data-typography', theme.typography);
+  // Apply styles to container if found
+  if (container) {
+    container.style.setProperty('--primary', colors.primary);
+    container.style.setProperty('--primary-foreground', colors.primaryForeground);
+    container.style.setProperty('--accent', colors.accent);
+    container.style.setProperty('--accent-foreground', colors.accentForeground);
+    container.style.setProperty('--background', colors.background);
+    container.style.setProperty('--foreground', colors.foreground);
+    container.style.setProperty('--card', colors.card);
+    container.style.setProperty('--card-foreground', colors.cardForeground);
+    container.style.setProperty('--muted', colors.muted);
+    container.style.setProperty('--muted-foreground', colors.mutedForeground);
+    container.style.setProperty('--border', colors.border);
+    container.style.setProperty('--secondary', colors.secondary);
+    container.style.setProperty('--secondary-foreground', colors.secondaryForeground);
+    container.style.setProperty('--input', colors.border);
+    container.style.setProperty('--ring', colors.primary);
+    container.style.setProperty('--popover', colors.card);
+    container.style.setProperty('--popover-foreground', colors.cardForeground);
+    container.style.setProperty('--radius', theme.borderRadius);
+    container.style.setProperty('--font-display', `"${theme.fonts.display}", serif`);
+    container.style.setProperty('--font-body', `"${theme.fonts.body}", sans-serif`);
+    container.style.fontFamily = `"${theme.fonts.body}", sans-serif`;
+    container.style.backgroundColor = `hsl(${colors.background})`;
+    container.style.color = `hsl(${colors.foreground})`;
+    
+    // Set data attributes on container
+    container.setAttribute('data-theme', themeId);
+    container.setAttribute('data-button-style', theme.buttonStyle);
+    container.setAttribute('data-card-style', theme.cardStyle);
+    container.setAttribute('data-nav-style', theme.navStyle);
+    container.setAttribute('data-product-style', theme.productCardStyle);
+    container.setAttribute('data-spacing', theme.spacing);
+    container.setAttribute('data-typography', theme.typography);
+  } else {
+    // Fallback: inject scoped CSS for .storefront-themed class
+    let styleEl = document.getElementById('storefront-theme-styles') as HTMLStyleElement;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'storefront-theme-styles';
+      document.head.appendChild(styleEl);
+    }
+
+    styleEl.textContent = `
+.storefront-themed {
+  --primary: ${colors.primary};
+  --primary-foreground: ${colors.primaryForeground};
+  --accent: ${colors.accent};
+  --accent-foreground: ${colors.accentForeground};
+  --background: ${colors.background};
+  --foreground: ${colors.foreground};
+  --card: ${colors.card};
+  --card-foreground: ${colors.cardForeground};
+  --muted: ${colors.muted};
+  --muted-foreground: ${colors.mutedForeground};
+  --border: ${colors.border};
+  --secondary: ${colors.secondary};
+  --secondary-foreground: ${colors.secondaryForeground};
+  --radius: ${theme.borderRadius};
+  --font-display: "${theme.fonts.display}", serif;
+  --font-body: "${theme.fonts.body}", sans-serif;
+  font-family: "${theme.fonts.body}", sans-serif;
+  background-color: hsl(${colors.background});
+  color: hsl(${colors.foreground});
+}
+.storefront-themed h1,
+.storefront-themed h2,
+.storefront-themed h3,
+.storefront-themed h4,
+.storefront-themed h5,
+.storefront-themed h6 {
+  font-family: "${theme.fonts.display}", serif;
+}
+`;
+  }
 }

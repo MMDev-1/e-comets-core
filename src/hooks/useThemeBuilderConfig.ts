@@ -10,9 +10,14 @@ import {
 interface UseThemeBuilderConfigOptions {
   storeId?: string;
   applyStyles?: boolean;
+  containerId?: string; // Optional container ID for scoped styles
 }
 
-export function useThemeBuilderConfig({ storeId, applyStyles = true }: UseThemeBuilderConfigOptions = {}) {
+export function useThemeBuilderConfig({ 
+  storeId, 
+  applyStyles = false, // Default to false to prevent admin dashboard pollution
+  containerId = 'storefront-root'
+}: UseThemeBuilderConfigOptions = {}) {
   const [config, setConfig] = useState<ThemeBuilderConfig | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -37,14 +42,14 @@ export function useThemeBuilderConfig({ storeId, applyStyles = true }: UseThemeB
         if (themeBuilderConfig) {
           setConfig(themeBuilderConfig);
           if (applyStyles) {
-            applyThemeStyles(themeBuilderConfig);
+            applyThemeStyles(themeBuilderConfig, containerId);
           }
         } else {
           // Use default config
           const defaultConfig = createDefaultThemeBuilderConfig('clothing-accessories');
           setConfig(defaultConfig);
           if (applyStyles) {
-            applyThemeStyles(defaultConfig);
+            applyThemeStyles(defaultConfig, containerId);
           }
         }
       } catch (error) {
@@ -58,18 +63,17 @@ export function useThemeBuilderConfig({ storeId, applyStyles = true }: UseThemeB
     }
 
     fetchConfig();
-  }, [storeId, applyStyles]);
+  }, [storeId, applyStyles, containerId]);
 
-  // Apply styles when config changes
+  // Apply styles when config changes (only if applyStyles is true)
   useEffect(() => {
     if (config && applyStyles) {
-      applyThemeStyles(config);
+      applyThemeStyles(config, containerId);
     }
-  }, [config, applyStyles]);
+  }, [config, applyStyles, containerId]);
 
   return { config, loading, setConfig };
 }
-
 // Convert ThemeBuilderConfig to legacy MerchantThemeConfig for compatibility
 export function convertToMerchantThemeConfig(config: ThemeBuilderConfig) {
   return {

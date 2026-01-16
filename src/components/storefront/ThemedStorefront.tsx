@@ -14,7 +14,7 @@ import { getDefaultBanner, getThemeDefaults } from '@/lib/themeBanners';
 import { PageSection } from '@/lib/pageBuilder';
 import { fetchPriceRules, applyPriceRule, AppliedPrice } from '@/lib/priceRules';
 import { MerchantThemeConfig, applyMerchantTheme, getDefaultMerchantThemeConfig } from '@/lib/themeConfig';
-import { ThemeBuilderConfig, SectionConfig, applyThemeStyles, BusinessTheme } from '@/lib/themeBuilder';
+import { ThemeBuilderConfig, SectionConfig, applyThemeStyles, removeStorefrontThemeStyles, BusinessTheme } from '@/lib/themeBuilder';
 import { convertToMerchantThemeConfig } from '@/hooks/useThemeBuilderConfig';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CustomerAuth } from './CustomerAuth';
@@ -127,7 +127,7 @@ export default function ThemedStorefront() {
 
   useEffect(() => {
     if (storeSlug) fetchStore();
-    return () => { document.documentElement.removeAttribute('style'); };
+    return () => { removeStorefrontThemeStyles(); };
   }, [storeSlug]);
 
   async function fetchStore() {
@@ -434,7 +434,7 @@ export default function ThemedStorefront() {
   return (
     <DomainRedirectHandler storeSlug={storeSlug}>
       <WishlistProvider storeId={store.id}>
-        <motion.div className="min-h-screen bg-background" style={{ fontFamily: 'var(--font-body)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
+        <motion.div id="storefront-root" className="min-h-screen bg-background" style={{ fontFamily: 'var(--font-body)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
         
         {/* Premium Header */}
         <PremiumHeader
