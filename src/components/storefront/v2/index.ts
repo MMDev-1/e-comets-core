@@ -10,3 +10,26 @@ export { V2Breadcrumbs } from './V2Breadcrumbs';
 export { V2HeroFullscreen } from './V2HeroFullscreen';
 export { V2HeroSplit } from './V2HeroSplit';
 export { V2HeroCarousel } from './V2HeroCarousel';
+
+// Product Display
+export { V2ProductCard } from './V2ProductCard';
+export { V2ProductGrid } from './V2ProductGrid';
+export { V2ProductCarousel } from './V2ProductCarousel';
+export { V2QuickView } from './V2QuickView';
+
+// Category Display
+export { V2CategoryGrid } from './V2CategoryGrid';
+export { V2CategoryCarousel } from './V2CategoryCarousel';
+
+// Content Sections
+export { V2TextBlock } from './V2TextBlock';
+export { V2ImageGallery } from './V2ImageGallery';
+export { V2VideoEmbed } from './V2VideoEmbed';
+export { V2Testimonials } from './V2Testimonials';
+export { V2Newsletter } from './V2Newsletter';
+export { V2TrustBadges } from './V2TrustBadges';
+
+// Promotional
+export { V2PromoBanner } from './V2PromoBanner';
+export { V2FlashDeals } from './V2FlashDeals';
+export { V2FeaturedCollection } from './V2FeaturedCollection';
