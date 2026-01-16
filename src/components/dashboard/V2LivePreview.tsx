@@ -1,8 +1,59 @@
 // V2 Live Preview - Renders V2 sections based on page builder config
 import React from 'react';
 import { motion } from 'framer-motion';
-import { v2SectionRegistry, V2SectionConfig } from '@/components/storefront/v2/registry';
+import { v2SectionRegistry, V2SectionConfig, V2SectionType } from '@/components/storefront/v2/registry';
 import { cn } from '@/lib/utils';
+
+// Import all V2 components
+import {
+  V2Header,
+  V2Footer,
+  V2TopBar,
+  V2HeroFullscreen,
+  V2HeroSplit,
+  V2HeroCarousel,
+  V2ProductGrid,
+  V2ProductCarousel,
+  V2CategoryGrid,
+  V2CategoryCarousel,
+  V2TextBlock,
+  V2ImageGallery,
+  V2VideoEmbed,
+  V2Testimonials,
+  V2Newsletter,
+  V2TrustBadges,
+  V2PromoBanner,
+  V2FlashDeals,
+  V2FeaturedCollection,
+  V2Breadcrumbs,
+} from '@/components/storefront/v2';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyComponent = React.ComponentType<any>;
+
+// Component mapping for dynamic rendering
+const componentMap: Record<V2SectionType, AnyComponent> = {
+  'v2-header': V2Header,
+  'v2-footer': V2Footer,
+  'v2-top-bar': V2TopBar,
+  'v2-hero-fullscreen': V2HeroFullscreen,
+  'v2-hero-split': V2HeroSplit,
+  'v2-hero-carousel': V2HeroCarousel,
+  'v2-product-grid': V2ProductGrid,
+  'v2-product-carousel': V2ProductCarousel,
+  'v2-category-grid': V2CategoryGrid,
+  'v2-category-carousel': V2CategoryCarousel,
+  'v2-text-block': V2TextBlock,
+  'v2-image-gallery': V2ImageGallery,
+  'v2-video-embed': V2VideoEmbed,
+  'v2-testimonials': V2Testimonials,
+  'v2-newsletter': V2Newsletter,
+  'v2-trust-badges': V2TrustBadges,
+  'v2-promo-banner': V2PromoBanner,
+  'v2-flash-deals': V2FlashDeals,
+  'v2-featured-collection': V2FeaturedCollection,
+  'v2-breadcrumbs': V2Breadcrumbs,
+};
 
 interface V2LivePreviewProps {
   sections: V2SectionConfig[];
@@ -341,7 +392,9 @@ export function V2LivePreview({
               const def = v2SectionRegistry[section.type];
               if (!def) return null;
 
-              const Component = def.component;
+              const Component = componentMap[section.type];
+              if (!Component) return null;
+              
               const props = getSectionProps(section);
               const isSelected = selectedSectionId === section.id;
 
@@ -391,5 +444,3 @@ export function V2LivePreview({
     </div>
   );
 }
-
-export default V2LivePreview;

@@ -35,6 +35,7 @@ import { LowStockAlerts } from '@/components/dashboard/LowStockAlerts';
 import { DomainConnect } from '@/components/dashboard/DomainConnect';
 import { ActivityLog } from '@/components/dashboard/ActivityLog';
 import { WebhookIntegrations } from '@/components/dashboard/WebhookIntegrations';
+import { V2PageBuilder } from '@/components/dashboard/V2PageBuilder';
 import { useWebhookDispatcher } from '@/hooks/useWebhookDispatcher';
 import { Loader2 } from 'lucide-react';
 
@@ -144,6 +145,9 @@ export default function Dashboard() {
     if (path === '/dashboard/theme' || path === '/dashboard/theme-builder') {
       return <ThemeBuilder />;
     }
+    if (path === '/dashboard/page-builder') {
+      return <V2PageBuilder />;
+    }
     if (path === '/dashboard/analytics') {
       return <AnalyticsDashboard />;
     }
@@ -212,6 +216,7 @@ export default function Dashboard() {
     if (path.includes('/discounts')) return 'Discounts';
     if (path.includes('/categories')) return 'Categories';
     if (path.includes('/theme')) return 'Theme Builder';
+    if (path.includes('/page-builder')) return 'Page Builder';
     if (path.includes('/analytics')) return 'Analytics';
     if (path.includes('/store') || path.includes('/settings')) return 'Store Settings';
     if (path.includes('/subscription')) return 'Subscription';
@@ -227,7 +232,7 @@ export default function Dashboard() {
   };
 
   // Theme customizer uses full width layout
-  const isFullWidthPage = location.pathname === '/dashboard/theme';
+  const isFullWidthPage = location.pathname === '/dashboard/theme' || location.pathname === '/dashboard/page-builder';
 
   return (
     <SidebarProvider>
