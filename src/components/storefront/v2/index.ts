@@ -33,3 +33,9 @@ export { V2TrustBadges } from './V2TrustBadges';
 export { V2PromoBanner } from './V2PromoBanner';
 export { V2FlashDeals } from './V2FlashDeals';
 export { V2FeaturedCollection } from './V2FeaturedCollection';
+
+// Storefront Renderer
+export { V2StorefrontRenderer } from './V2StorefrontRenderer';
+
+// Registry exports
+export * from './registry';
