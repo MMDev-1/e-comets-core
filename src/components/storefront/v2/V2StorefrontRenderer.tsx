@@ -24,6 +24,15 @@ import { V2PromoBanner } from './V2PromoBanner';
 import { V2FlashDeals } from './V2FlashDeals';
 import { V2FeaturedCollection } from './V2FeaturedCollection';
 import { V2QuickView } from './V2QuickView';
+// Industry-specific sections
+import { V2LookbookGrid } from './sections/V2LookbookGrid';
+import { V2SizeGuide } from './sections/V2SizeGuide';
+import { V2SpecTable } from './sections/V2SpecTable';
+import { V2RecipeCard } from './sections/V2RecipeCard';
+import { V2BeforeAfter } from './sections/V2BeforeAfter';
+import { V2AgeFilter } from './sections/V2AgeFilter';
+import { V2JewelryShowcase } from './sections/V2JewelryShowcase';
+import { V2RoomVisualizer } from './sections/V2RoomVisualizer';
 import { cn } from '@/lib/utils';
 
 // Component mapping
@@ -50,6 +59,15 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   V2FlashDeals,
   V2FeaturedCollection,
   V2QuickView,
+  // Industry-specific sections
+  V2LookbookGrid,
+  V2SizeGuide,
+  V2SpecTable,
+  V2RecipeCard,
+  V2BeforeAfter,
+  V2AgeFilter,
+  V2JewelryShowcase,
+  V2RoomVisualizer,
 };
 
 interface V2StorefrontRendererProps {

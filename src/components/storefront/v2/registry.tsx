@@ -22,7 +22,16 @@ export type V2SectionType =
   | 'v2-promo-banner'
   | 'v2-flash-deals'
   | 'v2-featured-collection'
-  | 'v2-breadcrumbs';
+  | 'v2-breadcrumbs'
+  // Industry-specific sections
+  | 'v2-lookbook-grid'      // Fashion
+  | 'v2-size-guide'         // Fashion
+  | 'v2-spec-table'         // Electronics
+  | 'v2-recipe-card'        // Food
+  | 'v2-before-after'       // Health & Beauty
+  | 'v2-age-filter'         // Toys & Baby
+  | 'v2-jewelry-showcase'   // Jewelry
+  | 'v2-room-visualizer';   // Home & Garden
 
 // Setting field types
 export type SettingFieldType = 
@@ -671,6 +680,237 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
     ],
     previewHeight: '50px',
   },
+  // Industry-Specific Sections
+  'v2-lookbook-grid': {
+    type: 'v2-lookbook-grid',
+    name: 'Lookbook Grid',
+    description: 'Fashion lookbook with shoppable hotspots',
+    icon: '👗',
+    category: 'content',
+    componentName: 'V2LookbookGrid',
+    defaultSettings: {
+      title: 'Shop The Look',
+      subtitle: 'Get inspired by our curated collections',
+      layout: 'grid',
+      columns: 2,
+      showHotspots: true,
+      enableLightbox: true,
+    },
+    settingsSchema: [
+      { key: 'title', label: 'Title', type: 'text', defaultValue: 'Shop The Look' },
+      { key: 'subtitle', label: 'Subtitle', type: 'text', defaultValue: 'Get inspired by our curated collections' },
+      { key: 'layout', label: 'Layout', type: 'select', defaultValue: 'grid', options: [
+        { label: 'Grid', value: 'grid' },
+        { label: 'Masonry', value: 'masonry' },
+        { label: 'Featured', value: 'featured' },
+      ]},
+      { key: 'columns', label: 'Columns', type: 'select', defaultValue: '2', options: [
+        { label: '2 Columns', value: '2' },
+        { label: '3 Columns', value: '3' },
+        { label: '4 Columns', value: '4' },
+      ]},
+      { key: 'showHotspots', label: 'Show Hotspots', type: 'toggle', defaultValue: true },
+      { key: 'enableLightbox', label: 'Enable Lightbox', type: 'toggle', defaultValue: true },
+    ],
+    supportsMultiple: true,
+  },
+  'v2-size-guide': {
+    type: 'v2-size-guide',
+    name: 'Size Guide',
+    description: 'Size chart with measurement calculator',
+    icon: '📏',
+    category: 'content',
+    componentName: 'V2SizeGuide',
+    defaultSettings: {
+      title: 'Size Guide',
+      subtitle: 'Find your perfect fit',
+      productType: 'tops',
+      unit: 'cm',
+      showCalculator: true,
+      showFitTips: true,
+    },
+    settingsSchema: [
+      { key: 'title', label: 'Title', type: 'text', defaultValue: 'Size Guide' },
+      { key: 'subtitle', label: 'Subtitle', type: 'text', defaultValue: 'Find your perfect fit' },
+      { key: 'productType', label: 'Product Type', type: 'select', defaultValue: 'tops', options: [
+        { label: 'Tops', value: 'tops' },
+        { label: 'Bottoms', value: 'bottoms' },
+        { label: 'Dresses', value: 'dresses' },
+        { label: 'Shoes', value: 'shoes' },
+      ]},
+      { key: 'unit', label: 'Unit', type: 'select', defaultValue: 'cm', options: [
+        { label: 'Centimeters', value: 'cm' },
+        { label: 'Inches', value: 'inches' },
+      ]},
+      { key: 'showCalculator', label: 'Show Calculator', type: 'toggle', defaultValue: true },
+      { key: 'showFitTips', label: 'Show Fit Tips', type: 'toggle', defaultValue: true },
+    ],
+    supportsMultiple: false,
+  },
+  'v2-spec-table': {
+    type: 'v2-spec-table',
+    name: 'Spec Comparison Table',
+    description: 'Product specification comparison for electronics',
+    icon: '📊',
+    category: 'products',
+    componentName: 'V2SpecTable',
+    defaultSettings: {
+      title: 'Compare Models',
+      subtitle: 'Find the perfect device for your needs',
+      highlightDifferences: true,
+      stickyHeader: true,
+      showPricing: true,
+      showRatings: true,
+    },
+    settingsSchema: [
+      { key: 'title', label: 'Title', type: 'text', defaultValue: 'Compare Models' },
+      { key: 'subtitle', label: 'Subtitle', type: 'text', defaultValue: 'Find the perfect device for your needs' },
+      { key: 'highlightDifferences', label: 'Highlight Differences', type: 'toggle', defaultValue: true },
+      { key: 'stickyHeader', label: 'Sticky Header', type: 'toggle', defaultValue: true },
+      { key: 'showPricing', label: 'Show Pricing', type: 'toggle', defaultValue: true },
+      { key: 'showRatings', label: 'Show Ratings', type: 'toggle', defaultValue: true },
+    ],
+    supportsMultiple: true,
+  },
+  'v2-recipe-card': {
+    type: 'v2-recipe-card',
+    name: 'Recipe Cards',
+    description: 'Recipe showcase with shoppable ingredients',
+    icon: '🍳',
+    category: 'content',
+    componentName: 'V2RecipeCard',
+    defaultSettings: {
+      title: 'Featured Recipes',
+      subtitle: 'Cook something delicious with our ingredients',
+      layout: 'grid',
+      columns: 3,
+      showIngredients: true,
+      showNutrition: true,
+      showAddAllToCart: true,
+    },
+    settingsSchema: [
+      { key: 'title', label: 'Title', type: 'text', defaultValue: 'Featured Recipes' },
+      { key: 'subtitle', label: 'Subtitle', type: 'text', defaultValue: 'Cook something delicious with our ingredients' },
+      { key: 'layout', label: 'Layout', type: 'select', defaultValue: 'grid', options: [
+        { label: 'Grid', value: 'grid' },
+        { label: 'Carousel', value: 'carousel' },
+        { label: 'Featured', value: 'featured' },
+      ]},
+      { key: 'columns', label: 'Columns', type: 'select', defaultValue: '3', options: [
+        { label: '2 Columns', value: '2' },
+        { label: '3 Columns', value: '3' },
+        { label: '4 Columns', value: '4' },
+      ]},
+      { key: 'showIngredients', label: 'Show Ingredients', type: 'toggle', defaultValue: true },
+      { key: 'showNutrition', label: 'Show Nutrition', type: 'toggle', defaultValue: true },
+      { key: 'showAddAllToCart', label: 'Add All to Cart', type: 'toggle', defaultValue: true },
+    ],
+    supportsMultiple: true,
+  },
+  'v2-before-after': {
+    type: 'v2-before-after',
+    name: 'Before/After Gallery',
+    description: 'Transformation slider for health & beauty',
+    icon: '✨',
+    category: 'content',
+    componentName: 'V2BeforeAfter',
+    defaultSettings: {
+      title: 'Real Results',
+      subtitle: 'See the transformation our customers experience',
+      layout: 'grid',
+      showProduct: true,
+      showTestimonial: true,
+    },
+    settingsSchema: [
+      { key: 'title', label: 'Title', type: 'text', defaultValue: 'Real Results' },
+      { key: 'subtitle', label: 'Subtitle', type: 'text', defaultValue: 'See the transformation our customers experience' },
+      { key: 'layout', label: 'Layout', type: 'select', defaultValue: 'grid', options: [
+        { label: 'Single', value: 'single' },
+        { label: 'Grid', value: 'grid' },
+        { label: 'Carousel', value: 'carousel' },
+      ]},
+      { key: 'showProduct', label: 'Show Product', type: 'toggle', defaultValue: true },
+      { key: 'showTestimonial', label: 'Show Testimonial', type: 'toggle', defaultValue: true },
+    ],
+    supportsMultiple: true,
+  },
+  'v2-age-filter': {
+    type: 'v2-age-filter',
+    name: 'Age Filter',
+    description: 'Shop by age range for toys & baby products',
+    icon: '🧸',
+    category: 'categories',
+    componentName: 'V2AgeFilter',
+    defaultSettings: {
+      title: 'Shop by Age',
+      subtitle: 'Find the perfect toy for every stage',
+      layout: 'cards',
+      showCounts: true,
+      showDescriptions: true,
+    },
+    settingsSchema: [
+      { key: 'title', label: 'Title', type: 'text', defaultValue: 'Shop by Age' },
+      { key: 'subtitle', label: 'Subtitle', type: 'text', defaultValue: 'Find the perfect toy for every stage' },
+      { key: 'layout', label: 'Layout', type: 'select', defaultValue: 'cards', options: [
+        { label: 'Horizontal', value: 'horizontal' },
+        { label: 'Vertical', value: 'vertical' },
+        { label: 'Cards', value: 'cards' },
+      ]},
+      { key: 'showCounts', label: 'Show Product Counts', type: 'toggle', defaultValue: true },
+      { key: 'showDescriptions', label: 'Show Descriptions', type: 'toggle', defaultValue: true },
+    ],
+    supportsMultiple: false,
+  },
+  'v2-jewelry-showcase': {
+    type: 'v2-jewelry-showcase',
+    name: 'Jewelry Showcase',
+    description: 'Luxury jewelry display with 360° view',
+    icon: '💎',
+    category: 'products',
+    componentName: 'V2JewelryShowcase',
+    defaultSettings: {
+      title: 'Fine Jewelry',
+      subtitle: 'Exquisite craftsmanship, timeless elegance',
+      layout: 'grid',
+      show360View: true,
+      showSpecs: true,
+      showCertification: true,
+    },
+    settingsSchema: [
+      { key: 'title', label: 'Title', type: 'text', defaultValue: 'Fine Jewelry' },
+      { key: 'subtitle', label: 'Subtitle', type: 'text', defaultValue: 'Exquisite craftsmanship, timeless elegance' },
+      { key: 'layout', label: 'Layout', type: 'select', defaultValue: 'grid', options: [
+        { label: 'Single', value: 'single' },
+        { label: 'Grid', value: 'grid' },
+        { label: 'Masonry', value: 'masonry' },
+      ]},
+      { key: 'show360View', label: 'Show 360° View', type: 'toggle', defaultValue: true },
+      { key: 'showSpecs', label: 'Show Specs', type: 'toggle', defaultValue: true },
+      { key: 'showCertification', label: 'Show Certification', type: 'toggle', defaultValue: true },
+    ],
+    supportsMultiple: true,
+  },
+  'v2-room-visualizer': {
+    type: 'v2-room-visualizer',
+    name: 'Room Visualizer',
+    description: 'Room scene builder for home & garden',
+    icon: '🏡',
+    category: 'content',
+    componentName: 'V2RoomVisualizer',
+    defaultSettings: {
+      title: 'Design Your Space',
+      subtitle: 'Visualize products in real room settings',
+      showProductPanel: true,
+      allowCustomization: true,
+    },
+    settingsSchema: [
+      { key: 'title', label: 'Title', type: 'text', defaultValue: 'Design Your Space' },
+      { key: 'subtitle', label: 'Subtitle', type: 'text', defaultValue: 'Visualize products in real room settings' },
+      { key: 'showProductPanel', label: 'Show Product Panel', type: 'toggle', defaultValue: true },
+      { key: 'allowCustomization', label: 'Allow Customization', type: 'toggle', defaultValue: true },
+    ],
+    supportsMultiple: true,
+  },
 };
 
 // Get sections by category
@@ -678,7 +918,7 @@ export function getSectionsByCategory(category: V2SectionDefinition['category'])
   return Object.values(v2SectionRegistry).filter(s => s.category === category);
 }
 
-// Get all section categories
+// Get all section categories (including industry)
 export function getSectionCategories(): { id: string; label: string; icon: string }[] {
   return [
     { id: 'layout', label: 'Layout', icon: '🧱' },
@@ -688,6 +928,7 @@ export function getSectionCategories(): { id: string; label: string; icon: strin
     { id: 'content', label: 'Content', icon: '📝' },
     { id: 'promo', label: 'Promotional', icon: '🏷️' },
     { id: 'footer', label: 'Footer', icon: '📍' },
+    { id: 'industry', label: 'Industry-Specific', icon: '🏭' },
   ];
 }
 

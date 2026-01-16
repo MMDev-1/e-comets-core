@@ -28,6 +28,16 @@ import {
   V2Breadcrumbs,
 } from '@/components/storefront/v2';
 
+// Import industry-specific sections
+import { V2LookbookGrid } from '@/components/storefront/v2/sections/V2LookbookGrid';
+import { V2SizeGuide } from '@/components/storefront/v2/sections/V2SizeGuide';
+import { V2SpecTable } from '@/components/storefront/v2/sections/V2SpecTable';
+import { V2RecipeCard } from '@/components/storefront/v2/sections/V2RecipeCard';
+import { V2BeforeAfter } from '@/components/storefront/v2/sections/V2BeforeAfter';
+import { V2AgeFilter } from '@/components/storefront/v2/sections/V2AgeFilter';
+import { V2JewelryShowcase } from '@/components/storefront/v2/sections/V2JewelryShowcase';
+import { V2RoomVisualizer } from '@/components/storefront/v2/sections/V2RoomVisualizer';
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyComponent = React.ComponentType<any>;
 
@@ -53,6 +63,15 @@ const componentMap: Record<V2SectionType, AnyComponent> = {
   'v2-flash-deals': V2FlashDeals,
   'v2-featured-collection': V2FeaturedCollection,
   'v2-breadcrumbs': V2Breadcrumbs,
+  // Industry-specific sections
+  'v2-lookbook-grid': V2LookbookGrid,
+  'v2-size-guide': V2SizeGuide,
+  'v2-spec-table': V2SpecTable,
+  'v2-recipe-card': V2RecipeCard,
+  'v2-before-after': V2BeforeAfter,
+  'v2-age-filter': V2AgeFilter,
+  'v2-jewelry-showcase': V2JewelryShowcase,
+  'v2-room-visualizer': V2RoomVisualizer,
 };
 
 interface V2LivePreviewProps {
