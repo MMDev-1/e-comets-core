@@ -684,28 +684,6 @@ export function ThemeBuilder() {
               <h1 className="text-lg font-bold">Theme Builder</h1>
               <p className="text-xs text-muted-foreground">Design your store's look and feel</p>
             </div>
-            
-            {/* Page Selector */}
-            <div className="hidden md:flex items-center gap-1 ml-4 bg-muted rounded-lg p-1">
-              {[
-                { id: 'homepage', icon: Home, label: 'Home' },
-                { id: 'product', icon: ShoppingBag, label: 'Product' },
-                { id: 'collection', icon: FolderOpen, label: 'Collection' },
-                { id: 'cart', icon: ShoppingCart, label: 'Cart' },
-              ].map((page) => (
-                <button
-                  key={page.id}
-                  onClick={() => setActivePage(page.id)}
-                  className={cn(
-                    'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
-                    activePage === page.id ? 'bg-background shadow-sm' : 'hover:bg-background/50'
-                  )}
-                >
-                  <page.icon className="h-3.5 w-3.5" />
-                  {page.label}
-                </button>
-              ))}
-            </div>
           </div>
           
           <div className="flex items-center gap-2">
@@ -823,122 +801,49 @@ export function ThemeBuilder() {
 
       {/* Main Content */}
       <div className="flex">
-        {/* Left Panel - Controls */}
-        <div className="w-[380px] border-r bg-muted/30 min-h-[calc(100vh-65px)] shrink-0">
+        {/* Left Panel - Theme & Branding Combined */}
+        <div className="w-[400px] border-r bg-muted/30 min-h-[calc(100vh-65px)] shrink-0">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full">
-            <div className="border-b px-2 overflow-x-auto">
+            <div className="border-b px-2">
               <TabsList className="w-full justify-start h-11 bg-transparent p-0 gap-0">
                 <TabsTrigger 
                   value="theme" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-3 text-xs gap-1.5"
-                >
-                  <Layout className="h-3.5 w-3.5" />
-                  Theme
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="branding" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-3 text-xs gap-1.5"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 text-xs gap-1.5"
                 >
                   <Palette className="h-3.5 w-3.5" />
-                  Branding
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="sections" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-3 text-xs gap-1.5"
-                >
-                  <Layers className="h-3.5 w-3.5" />
-                  Sections
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="pages" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-3 text-xs gap-1.5"
-                >
-                  <Home className="h-3.5 w-3.5" />
-                  Pages
+                  Theme & Branding
                 </TabsTrigger>
                 <TabsTrigger 
                   value="features" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-3 text-xs gap-1.5"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 text-xs gap-1.5"
                 >
                   <ToggleLeft className="h-3.5 w-3.5" />
                   Features
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="ai" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-3 text-xs gap-1.5"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  AI
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="html" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-3 text-xs gap-1.5"
-                >
-                  <Code className="h-3.5 w-3.5" />
-                  HTML
                 </TabsTrigger>
               </TabsList>
             </div>
 
             <div className="p-4">
-              <TabsContent value="theme" className="mt-0">
-                <ThemeSelector 
-                  selectedTheme={config.themeId} 
-                  onSelectTheme={handleThemeChange} 
-                />
-              </TabsContent>
-
-              <TabsContent value="branding" className="mt-0">
-                <BrandingPanel 
-                  branding={config.branding} 
-                  onChange={(branding) => updateConfig('branding', branding)} 
-                  themeId={config.themeId}
-                />
-              </TabsContent>
-
-              <TabsContent value="sections" className="mt-0">
-                <SectionEditor 
-                  sections={currentPageSections}
-                  onChange={handleSectionsChange}
-                  onAddSection={handleAddSection}
-                />
-              </TabsContent>
-
-              <TabsContent value="pages" className="mt-0">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-semibold">V2 Page Builder</h3>
-                      <p className="text-xs text-muted-foreground">
-                        Advanced drag-and-drop page editor
-                      </p>
-                    </div>
-                  </div>
-                  <a
-                    href="/dashboard/page-builder"
-                    className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors group"
-                  >
-                    <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                      <Layers className="h-5 w-5" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-medium">Open Page Builder</p>
-                      <p className="text-xs text-muted-foreground">
-                        Customize each page with V2 sections
-                      </p>
-                    </div>
-                    <Menu className="h-4 w-4 text-muted-foreground" />
-                  </a>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="p-3 border rounded-lg bg-muted/30">
-                      <span className="font-medium">20+</span>
-                      <p className="text-muted-foreground">Section Types</p>
-                    </div>
-                    <div className="p-3 border rounded-lg bg-muted/30">
-                      <span className="font-medium">5</span>
-                      <p className="text-muted-foreground">Page Templates</p>
-                    </div>
-                  </div>
+              <TabsContent value="theme" className="mt-0 space-y-6">
+                {/* Theme Selector */}
+                <div>
+                  <ThemeSelector 
+                    selectedTheme={config.themeId} 
+                    onSelectTheme={handleThemeChange} 
+                  />
+                </div>
+                
+                {/* Branding Panel - Always visible below themes */}
+                <div className="border-t pt-6">
+                  <h3 className="font-semibold text-sm mb-4 flex items-center gap-2">
+                    <Palette className="h-4 w-4 text-primary" />
+                    Customize Branding
+                  </h3>
+                  <BrandingPanel 
+                    branding={config.branding} 
+                    onChange={(branding) => updateConfig('branding', branding)} 
+                    themeId={config.themeId}
+                  />
                 </div>
               </TabsContent>
 
@@ -946,28 +851,6 @@ export function ThemeBuilder() {
                 <FeatureToggles 
                   features={config.features} 
                   onChange={(features) => updateConfig('features', features)} 
-                />
-              </TabsContent>
-
-              <TabsContent value="ai" className="mt-0">
-                <AIAssistant
-                  hasAIAccess={canAccessFeature('aiFeatures')}
-                  aiRequestsUsed={aiUsage.used}
-                  aiRequestsLimit={aiUsage.limit}
-                  aiResetDate={aiUsage.resetDate}
-                  onUpgrade={handleUpgrade}
-                  onGenerateSection={handleGenerateSection}
-                  onImproveLayout={handleImproveLayout}
-                  onRewriteContent={handleRewriteContent}
-                  onSuggestBranding={handleSuggestBranding}
-                />
-              </TabsContent>
-
-              <TabsContent value="html" className="mt-0">
-                <CustomHtmlEditor
-                  htmlContent={config.customCSS}
-                  cssContent=""
-                  onChange={(html, css) => updateConfig('customCSS', html)}
                 />
               </TabsContent>
             </div>

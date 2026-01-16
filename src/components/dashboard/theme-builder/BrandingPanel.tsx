@@ -216,7 +216,7 @@ export function BrandingPanel({ branding, onChange, themeId }: BrandingPanelProp
   };
 
   return (
-    <ScrollArea className="h-[calc(100vh-280px)]">
+    <ScrollArea className="h-[400px]">
       <div className="space-y-2 pr-4">
         {/* Reset Button */}
         {themeId && (
