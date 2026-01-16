@@ -444,7 +444,7 @@ export function ThemeBuilder() {
   );
   
   // Initialize config with undo/redo support
-  const initialConfig = (store?.settings as any)?.themeBuilderConfig || createDefaultThemeBuilderConfig('fashion');
+  const initialConfig = (store?.settings as any)?.themeBuilderConfig || createDefaultThemeBuilderConfig('clothing-accessories');
   const { 
     state: config, 
     set: setConfig, 
