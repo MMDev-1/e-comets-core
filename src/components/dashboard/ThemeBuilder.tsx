@@ -678,129 +678,22 @@ export function ThemeBuilder() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b">
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-4">
-            <div>
-              <h1 className="text-lg font-bold">Theme Builder</h1>
-              <p className="text-xs text-muted-foreground">Design your store's look and feel</p>
-            </div>
-          </div>
+      {/* Simple Header */}
+      <div className="sticky top-0 z-50 bg-background border-b">
+        <div className="flex items-center justify-between px-6 py-3">
+          <h1 className="text-lg font-semibold">Store Theme</h1>
           
           <div className="flex items-center gap-2">
-            {/* Undo/Redo */}
-            <TooltipProvider>
-              <div className="flex items-center bg-muted rounded-lg p-1">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button 
-                      onClick={undo} 
-                      disabled={!canUndo}
-                      className={cn(
-                        'p-1.5 rounded-md transition-colors',
-                        canUndo ? 'hover:bg-background/50' : 'opacity-40 cursor-not-allowed'
-                      )}
-                    >
-                      <Undo2 className="h-4 w-4" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Undo (Step {currentIndex}/{historyLength - 1})</p>
-                  </TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button 
-                      onClick={redo} 
-                      disabled={!canRedo}
-                      className={cn(
-                        'p-1.5 rounded-md transition-colors',
-                        canRedo ? 'hover:bg-background/50' : 'opacity-40 cursor-not-allowed'
-                      )}
-                    >
-                      <Redo2 className="h-4 w-4" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Redo</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-            </TooltipProvider>
-            
-            {/* View Mode Toggle */}
-            <div className="flex items-center bg-muted rounded-lg p-1">
-              <button 
-                onClick={() => setViewMode('desktop')} 
-                className={cn('p-1.5 rounded-md transition-colors', viewMode === 'desktop' ? 'bg-background shadow-sm' : 'hover:bg-background/50')}
-                title="Desktop"
-              >
-                <Monitor className="h-4 w-4" />
-              </button>
-              <button 
-                onClick={() => setViewMode('tablet')} 
-                className={cn('p-1.5 rounded-md transition-colors', viewMode === 'tablet' ? 'bg-background shadow-sm' : 'hover:bg-background/50')}
-                title="Tablet"
-              >
-                <Tablet className="h-4 w-4" />
-              </button>
-              <button 
-                onClick={() => setViewMode('mobile')} 
-                className={cn('p-1.5 rounded-md transition-colors', viewMode === 'mobile' ? 'bg-background shadow-sm' : 'hover:bg-background/50')}
-                title="Mobile"
-              >
-                <Smartphone className="h-4 w-4" />
-              </button>
-            </div>
-            
-            {/* Marketplace & History */}
-            <TooltipProvider>
-              <div className="flex items-center gap-1">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setMarketplaceOpen(true)}>
-                      <Store className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Theme Marketplace</p>
-                  </TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setVersionHistoryOpen(true)}>
-                      <History className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Version History</p>
-                  </TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setExportImportOpen(true)}>
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Export / Import Theme</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-            </TooltipProvider>
-            
-            <Button variant="outline" size="sm" onClick={resetToDefault}>
-              <RotateCcw className="h-4 w-4 mr-1.5" />
-              Reset
+            <Button variant="ghost" size="sm" onClick={resetToDefault}>
+              <RotateCcw className="h-4 w-4" />
             </Button>
             <Button variant="outline" size="sm" onClick={() => window.open(`/store/${store.slug}`, '_blank')}>
               <Eye className="h-4 w-4 mr-1.5" />
               Preview
             </Button>
             <Button variant="outline" size="sm" onClick={handleSave} disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Save className="h-4 w-4 mr-1.5" />}
-              Save Draft
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4 mr-1.5" />}
+              Save
             </Button>
             <Button size="sm" onClick={() => setPublishDialogOpen(true)}>
               <Send className="h-4 w-4 mr-1.5" />
@@ -810,120 +703,77 @@ export function ThemeBuilder() {
         </div>
       </div>
 
-      {/* Main Content - Stacked Layout */}
-      <div className="flex flex-col">
-        {/* Top Section - Full Width Preview */}
-        <div className={cn(
-          "bg-muted/50 border-b transition-all duration-300",
-          previewExpanded ? "h-[70vh]" : "h-[45vh]"
-        )}>
-          <div className="h-full p-4 flex flex-col">
-            {/* Preview Header with Size Controls */}
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-medium text-muted-foreground">Live Preview</span>
-                <div className="flex items-center bg-background rounded-lg p-1 shadow-sm border">
-                  <button 
-                    onClick={() => setViewMode('desktop')} 
-                    className={cn(
-                      'px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
-                      viewMode === 'desktop' 
-                        ? 'bg-primary text-primary-foreground shadow-sm' 
-                        : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                    )}
-                  >
-                    <Monitor className="h-3.5 w-3.5" />
-                    Desktop
-                  </button>
-                  <button 
-                    onClick={() => setViewMode('tablet')} 
-                    className={cn(
-                      'px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
-                      viewMode === 'tablet' 
-                        ? 'bg-primary text-primary-foreground shadow-sm' 
-                        : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                    )}
-                  >
-                    <Tablet className="h-3.5 w-3.5" />
-                    Tablet
-                  </button>
-                  <button 
-                    onClick={() => setViewMode('mobile')} 
-                    className={cn(
-                      'px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
-                      viewMode === 'mobile' 
-                        ? 'bg-primary text-primary-foreground shadow-sm' 
-                        : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                    )}
-                  >
-                    <Smartphone className="h-3.5 w-3.5" />
-                    Mobile
-                  </button>
-                </div>
-              </div>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => setPreviewExpanded(!previewExpanded)}
-                className="gap-1.5"
-              >
-                {previewExpanded ? (
-                  <>
-                    <Minimize2 className="h-4 w-4" />
-                    Collapse
-                  </>
-                ) : (
-                  <>
-                    <Maximize2 className="h-4 w-4" />
-                    Expand
-                  </>
-                )}
-              </Button>
+      {/* Main Content */}
+      <div className="flex flex-col lg:flex-row">
+        {/* Preview Panel */}
+        <div className="lg:w-1/2 xl:w-3/5 border-b lg:border-b-0 lg:border-r bg-muted/30">
+          <div className="p-4">
+            {/* Device Switcher */}
+            <div className="flex items-center justify-center gap-1 mb-4">
+              {[
+                { mode: 'desktop' as const, icon: Monitor, label: 'Desktop' },
+                { mode: 'tablet' as const, icon: Tablet, label: 'Tablet' },
+                { mode: 'mobile' as const, icon: Smartphone, label: 'Mobile' },
+              ].map(({ mode, icon: Icon, label }) => (
+                <button
+                  key={mode}
+                  onClick={() => setViewMode(mode)}
+                  className={cn(
+                    'px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2',
+                    viewMode === mode 
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-background text-muted-foreground hover:text-foreground hover:bg-muted border'
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span className="hidden sm:inline">{label}</span>
+                </button>
+              ))}
             </div>
             
-            {/* Preview Container */}
-            <div className="flex-1 overflow-hidden">
+            {/* Preview Frame */}
+            <div className="h-[50vh] lg:h-[calc(100vh-140px)]">
               <LivePreview 
                 config={config} 
                 viewMode={viewMode}
                 activePage={activePage}
-                isExpanded={previewExpanded}
               />
             </div>
           </div>
         </div>
 
-        {/* Bottom Section - Theme Selection & Branding */}
-        <div className="flex-1 min-h-[calc(100vh-45vh-65px)]">
+        {/* Settings Panel */}
+        <div className="lg:w-1/2 xl:w-2/5 overflow-auto" style={{ maxHeight: 'calc(100vh - 60px)' }}>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <div className="border-b px-4 bg-background">
-              <TabsList className="h-12 bg-transparent p-0 gap-4">
+            <div className="sticky top-0 border-b bg-background z-10">
+              <TabsList className="w-full justify-start h-12 bg-transparent rounded-none px-4 gap-0">
                 <TabsTrigger 
                   value="theme" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-1 py-3 text-sm gap-2"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 text-sm"
                 >
-                  <Palette className="h-4 w-4" />
-                  Select Theme
+                  Theme
                 </TabsTrigger>
                 <TabsTrigger 
                   value="branding" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-1 py-3 text-sm gap-2"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 text-sm"
                 >
-                  <Layout className="h-4 w-4" />
-                  Branding
+                  Colors & Fonts
                 </TabsTrigger>
                 <TabsTrigger 
                   value="features" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-1 py-3 text-sm gap-2"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 text-sm"
                 >
-                  <ToggleLeft className="h-4 w-4" />
                   Features
                 </TabsTrigger>
               </TabsList>
             </div>
 
-            <div className="p-6 bg-muted/30 overflow-auto max-h-[calc(55vh-65px)]">
+            <div className="p-4">
               <TabsContent value="theme" className="mt-0">
+                <div className="mb-4">
+                  <h3 className="font-medium mb-1">Choose a Theme</h3>
+                  <p className="text-sm text-muted-foreground">Pick a design that fits your store's style</p>
+                </div>
                 <ThemeSelector 
                   selectedTheme={config.themeId} 
                   onSelectTheme={handleThemeChange} 
@@ -931,22 +781,18 @@ export function ThemeBuilder() {
               </TabsContent>
               
               <TabsContent value="branding" className="mt-0">
-                <div className="max-w-4xl">
-                  <BrandingPanel 
-                    branding={config.branding} 
-                    onChange={(branding) => updateConfig('branding', branding)} 
-                    themeId={config.themeId}
-                  />
-                </div>
+                <BrandingPanel 
+                  branding={config.branding} 
+                  onChange={(branding) => updateConfig('branding', branding)} 
+                  themeId={config.themeId}
+                />
               </TabsContent>
 
               <TabsContent value="features" className="mt-0">
-                <div className="max-w-4xl">
-                  <FeatureToggles 
-                    features={config.features} 
-                    onChange={(features) => updateConfig('features', features)} 
-                  />
-                </div>
+                <FeatureToggles 
+                  features={config.features} 
+                  onChange={(features) => updateConfig('features', features)} 
+                />
               </TabsContent>
             </div>
           </Tabs>
