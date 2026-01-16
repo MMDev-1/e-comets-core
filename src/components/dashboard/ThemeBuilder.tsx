@@ -850,6 +850,13 @@ export function ThemeBuilder() {
                   Sections
                 </TabsTrigger>
                 <TabsTrigger 
+                  value="pages" 
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-3 text-xs gap-1.5"
+                >
+                  <Home className="h-3.5 w-3.5" />
+                  Pages
+                </TabsTrigger>
+                <TabsTrigger 
                   value="features" 
                   className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-3 text-xs gap-1.5"
                 >
@@ -894,6 +901,44 @@ export function ThemeBuilder() {
                   onChange={handleSectionsChange}
                   onAddSection={handleAddSection}
                 />
+              </TabsContent>
+
+              <TabsContent value="pages" className="mt-0">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-semibold">V2 Page Builder</h3>
+                      <p className="text-xs text-muted-foreground">
+                        Advanced drag-and-drop page editor
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href="/dashboard/page-builder"
+                    className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors group"
+                  >
+                    <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                      <Layers className="h-5 w-5" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-medium">Open Page Builder</p>
+                      <p className="text-xs text-muted-foreground">
+                        Customize each page with V2 sections
+                      </p>
+                    </div>
+                    <Menu className="h-4 w-4 text-muted-foreground" />
+                  </a>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="p-3 border rounded-lg bg-muted/30">
+                      <span className="font-medium">20+</span>
+                      <p className="text-muted-foreground">Section Types</p>
+                    </div>
+                    <div className="p-3 border rounded-lg bg-muted/30">
+                      <span className="font-medium">5</span>
+                      <p className="text-muted-foreground">Page Templates</p>
+                    </div>
+                  </div>
+                </div>
               </TabsContent>
 
               <TabsContent value="features" className="mt-0">
