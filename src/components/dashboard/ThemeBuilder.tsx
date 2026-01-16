@@ -4,15 +4,31 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
-import { 
-  Save, Loader2, Eye, RotateCcw, Monitor, Smartphone, Tablet,
-  Palette, Layout, Layers, ToggleLeft, Sparkles, Code,
-  Home, ShoppingBag, FolderOpen, Menu, ShoppingCart,
-  Undo2, Redo2, Upload, Download, Send, Store, History,
-  Maximize2, Minimize2
+import {
+  Save,
+  Loader2,
+  Eye,
+  RotateCcw,
+  Monitor,
+  Smartphone,
+  Tablet,
+  Send,
+  MoreHorizontal,
+  Store,
+  History,
+  Download,
+  Menu,
+  ShoppingCart,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -433,8 +449,6 @@ export function ThemeBuilder() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [viewMode, setViewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
-  const [previewExpanded, setPreviewExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState('theme');
   const [activePage, setActivePage] = useState('homepage');
   const [publishDialogOpen, setPublishDialogOpen] = useState(false);
   const [exportImportOpen, setExportImportOpen] = useState(false);
