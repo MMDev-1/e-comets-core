@@ -691,7 +691,7 @@ export function ThemeBuilder() {
   })();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="h-full flex flex-col overflow-hidden bg-background">
       {/* Simple Header */}
       <div className="sticky top-0 z-50 bg-background border-b">
         <div className="flex items-center justify-between px-6 py-3">
@@ -717,8 +717,9 @@ export function ThemeBuilder() {
         </div>
       </div>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-6 py-6 space-y-10">
+      {/* Main Content - Scrollable */}
+      <main className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-6xl px-6 py-6 space-y-10">
         {/* Preview */}
         <section className="rounded-xl border bg-muted/30 p-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
@@ -814,6 +815,7 @@ export function ThemeBuilder() {
             </Button>
           </div>
         </section>
+        </div>
       </main>
       
       {/* Publish Dialog */}
