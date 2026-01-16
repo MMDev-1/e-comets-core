@@ -1,5 +1,5 @@
-// Unified Page Builder - Full theme + pagebuilder integration
-// Shopify-inspired 3-panel layout with theme auto-generation
+// Unified Page Builder - Full storefront integration
+// Clean single-panel layout with improved UX
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { useStore } from '@/hooks/useStore';
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   DndContext,
   closestCenter,
@@ -39,21 +39,16 @@ import {
   Trash2,
   Copy,
   ChevronDown,
-  ChevronRight,
   Undo2,
   Redo2,
-  Palette,
   Layers,
   Settings,
   ExternalLink,
-  Check,
-  Sparkles,
-  X,
-  FileText,
+  Home,
   ShoppingBag,
   ShoppingCart,
   CreditCard,
-  Home,
+  LayoutGrid,
 } from 'lucide-react';
 import {
   v2SectionRegistry,
@@ -66,13 +61,10 @@ import {
 } from '@/components/storefront/v2/registry';
 import { V2LivePreview } from './V2LivePreview';
 import { V2SectionSettingsPanel } from './V2SectionSettingsPanel';
-import { ThemePresetId, themePresets, getAllThemePresets, ThemePreset } from '@/themes/v2/presets';
+import { ThemePresetId, themePresets } from '@/themes/v2/presets';
 import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 
 // Page types
 type PageType = 'homepage' | 'collection' | 'product' | 'cart' | 'checkout';
@@ -85,11 +77,20 @@ interface PageConfig {
 
 const pageConfigs: PageConfig[] = [
   { id: 'homepage', label: 'Home', icon: <Home className="h-4 w-4" /> },
-  { id: 'collection', label: 'Collection', icon: <Layers className="h-4 w-4" /> },
+  { id: 'collection', label: 'Collection', icon: <LayoutGrid className="h-4 w-4" /> },
   { id: 'product', label: 'Product', icon: <ShoppingBag className="h-4 w-4" /> },
   { id: 'cart', label: 'Cart', icon: <ShoppingCart className="h-4 w-4" /> },
   { id: 'checkout', label: 'Checkout', icon: <CreditCard className="h-4 w-4" /> },
 ];
+
+// Default sections for each page type
+const defaultPageSections: Record<PageType, V2SectionType[]> = {
+  homepage: ['v2-header', 'v2-hero-carousel', 'v2-category-grid', 'v2-featured-collection', 'v2-promo-banner', 'v2-product-grid', 'v2-testimonials', 'v2-newsletter', 'v2-footer'],
+  collection: ['v2-header', 'v2-breadcrumbs', 'v2-product-grid', 'v2-footer'],
+  product: ['v2-header', 'v2-breadcrumbs', 'v2-product-carousel', 'v2-footer'],
+  cart: ['v2-header', 'v2-breadcrumbs', 'v2-footer'],
+  checkout: ['v2-header', 'v2-footer'],
+};
 
 // Sortable Section Item
 function SortableSectionItem({
@@ -124,10 +125,10 @@ function SortableSectionItem({
       className={cn(
         'group flex items-center gap-2 px-3 py-2.5 rounded-lg border cursor-pointer transition-all',
         isSelected
-          ? 'border-primary bg-primary/10 shadow-sm'
-          : 'border-transparent hover:border-border hover:bg-muted/50',
-        !section.enabled && 'opacity-40',
-        isDragging && 'shadow-lg opacity-80 z-50'
+          ? 'border-primary bg-primary/5 shadow-sm'
+          : 'border-border/50 hover:border-border hover:bg-muted/50',
+        !section.enabled && 'opacity-50',
+        isDragging && 'shadow-lg opacity-80 z-50 bg-background'
       )}
       onClick={onSelect}
     >
@@ -140,7 +141,7 @@ function SortableSectionItem({
         <GripVertical className="h-4 w-4 text-muted-foreground" />
       </button>
 
-      <span className="text-base">{def?.icon || '📦'}</span>
+      <span className="text-lg">{def?.icon || '📦'}</span>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{def?.name || section.type}</p>
       </div>
@@ -148,14 +149,14 @@ function SortableSectionItem({
       <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
         <button
           onClick={(e) => { e.stopPropagation(); onDuplicate(); }}
-          className="p-1 hover:bg-muted rounded"
+          className="p-1.5 hover:bg-muted rounded-md"
           title="Duplicate"
         >
           <Copy className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
         <button
           onClick={(e) => { e.stopPropagation(); onDelete(); }}
-          className="p-1 hover:bg-destructive/10 rounded"
+          className="p-1.5 hover:bg-destructive/10 rounded-md"
           title="Delete"
         >
           <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -164,60 +165,11 @@ function SortableSectionItem({
 
       <button
         onClick={(e) => { e.stopPropagation(); onToggle(); }}
-        className={cn('p-1 rounded', section.enabled ? 'text-primary' : 'text-muted-foreground')}
+        className={cn('p-1.5 rounded-md transition-colors', section.enabled ? 'text-primary hover:bg-primary/10' : 'text-muted-foreground hover:bg-muted')}
         title={section.enabled ? 'Visible' : 'Hidden'}
       >
         {section.enabled ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
       </button>
-    </div>
-  );
-}
-
-// Theme Selection Card
-function ThemeCard({
-  theme,
-  isSelected,
-  onSelect,
-}: {
-  theme: ThemePreset;
-  isSelected: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <div
-      onClick={onSelect}
-      className={cn(
-        'relative group cursor-pointer rounded-xl overflow-hidden border-2 transition-all',
-        isSelected ? 'border-primary ring-2 ring-primary/20' : 'border-transparent hover:border-border'
-      )}
-    >
-      <div className="aspect-[4/3] overflow-hidden bg-muted">
-        <img
-          src={theme.previewImage}
-          alt={theme.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-        />
-      </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-      <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="text-xl">{theme.icon}</span>
-          <h3 className="font-semibold">{theme.name}</h3>
-        </div>
-        <p className="text-xs text-white/70 line-clamp-1">{theme.description}</p>
-        <div className="flex gap-1 mt-2">
-          {theme.inspirations.slice(0, 2).map((ins) => (
-            <Badge key={ins} variant="secondary" className="text-[10px] bg-white/20 border-0">
-              {ins}
-            </Badge>
-          ))}
-        </div>
-      </div>
-      {isSelected && (
-        <div className="absolute top-3 right-3 h-6 w-6 bg-primary rounded-full flex items-center justify-center">
-          <Check className="h-4 w-4 text-primary-foreground" />
-        </div>
-      )}
     </div>
   );
 }
@@ -325,7 +277,6 @@ export function UnifiedPageBuilder() {
   const { toast } = useToast();
 
   // Core state
-  const [selectedTheme, setSelectedTheme] = useState<ThemePresetId>('fashion');
   const [activePage, setActivePage] = useState<PageType>('homepage');
   const [sections, setSections] = useState<Record<PageType, V2SectionConfig[]>>({
     homepage: [],
@@ -336,7 +287,6 @@ export function UnifiedPageBuilder() {
   });
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
-  const [leftTab, setLeftTab] = useState<'themes' | 'pages'>('pages');
   const [showAddSection, setShowAddSection] = useState(false);
   const [saving, setSaving] = useState(false);
   const [hasInitialized, setHasInitialized] = useState(false);
@@ -347,7 +297,6 @@ export function UnifiedPageBuilder() {
 
   const currentSections = sections[activePage] || [];
   const selectedSection = currentSections.find((s) => s.id === selectedSectionId);
-  const themes = getAllThemePresets();
 
   // DnD
   const sensors = useSensors(
@@ -355,42 +304,42 @@ export function UnifiedPageBuilder() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  // Load saved config
+  // Load saved config or initialize defaults
   useEffect(() => {
     if (store?.settings && !hasInitialized) {
       const settings = store.settings as Record<string, unknown>;
-      if (settings.unifiedPageBuilderConfig) {
-        const config = settings.unifiedPageBuilderConfig as {
-          theme: ThemePresetId;
+      if (settings.pageBuilderConfig) {
+        const config = settings.pageBuilderConfig as {
           pages: Record<PageType, V2SectionConfig[]>;
         };
-        setSelectedTheme(config.theme);
         setSections(config.pages);
         setHasInitialized(true);
         return;
       }
     }
 
-    // If no saved config, initialize with default theme
+    // If no saved config, initialize with default sections
     if (!hasInitialized) {
-      applyTheme('fashion');
+      initializeDefaultSections();
       setHasInitialized(true);
     }
   }, [store?.settings, hasInitialized]);
 
-  // Apply theme presets to pages
-  const applyTheme = (themeId: ThemePresetId) => {
-    const theme = themePresets[themeId];
-    if (!theme) return;
+  // Initialize default sections for all pages
+  const initializeDefaultSections = () => {
+    const newSections: Record<PageType, V2SectionConfig[]> = {
+      homepage: [],
+      collection: [],
+      product: [],
+      cart: [],
+      checkout: [],
+    };
 
-    setSelectedTheme(themeId);
-    setSections(theme.pages);
-    setSelectedSectionId(null);
-    
-    toast({
-      title: `${theme.name} Theme Applied`,
-      description: 'All pages have been updated with the new theme sections',
-    });
+    for (const pageType of Object.keys(defaultPageSections) as PageType[]) {
+      newSections[pageType] = defaultPageSections[pageType].map((type) => createV2Section(type));
+    }
+
+    setSections(newSections);
   };
 
   // Update sections for current page
@@ -448,7 +397,7 @@ export function UnifiedPageBuilder() {
     updateSections(arrayMove(currentSections, oldIndex, newIndex));
   };
 
-  // Save handler
+  // Save handler - saves to store.settings.pageBuilderConfig
   const handleSave = async () => {
     if (!store) return;
     setSaving(true);
@@ -456,9 +405,9 @@ export function UnifiedPageBuilder() {
       const existingSettings = (store.settings as Record<string, unknown>) || {};
       const newSettings = {
         ...existingSettings,
-        unifiedPageBuilderConfig: {
-          theme: selectedTheme,
+        pageBuilderConfig: {
           pages: sections,
+          updatedAt: new Date().toISOString(),
         },
       };
 
@@ -470,10 +419,10 @@ export function UnifiedPageBuilder() {
         .single();
 
       if (error) throw error;
-      toast({ title: 'Saved successfully!' });
+      toast({ title: 'Changes saved!', description: 'Your storefront has been updated.' });
       if (data) setStore(data as typeof store);
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to save', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Failed to save changes', variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -498,20 +447,42 @@ export function UnifiedPageBuilder() {
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       {/* Top Toolbar */}
-      <header className="flex items-center justify-between px-4 py-2 border-b bg-background/95 backdrop-blur z-40 shrink-0">
+      <header className="flex items-center justify-between px-4 py-2.5 border-b bg-background shrink-0">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
-            <h1 className="text-lg font-bold">Store Builder</h1>
+            <Layers className="h-5 w-5 text-primary" />
+            <h1 className="text-lg font-semibold">Page Builder</h1>
           </div>
           
           <div className="flex items-center gap-1 border-l pl-4">
-            <Button variant="ghost" size="sm" onClick={handleUndo} disabled={!canUndo}>
+            <Button variant="ghost" size="icon" onClick={handleUndo} disabled={!canUndo} className="h-8 w-8">
               <Undo2 className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm" onClick={handleRedo} disabled={!canRedo}>
+            <Button variant="ghost" size="icon" onClick={handleRedo} disabled={!canRedo} className="h-8 w-8">
               <Redo2 className="h-4 w-4" />
             </Button>
+          </div>
+
+          {/* Page Tabs */}
+          <div className="flex items-center gap-1 bg-muted rounded-lg p-1 ml-2">
+            {pageConfigs.map((page) => (
+              <button
+                key={page.id}
+                onClick={() => {
+                  setActivePage(page.id);
+                  setSelectedSectionId(null);
+                }}
+                className={cn(
+                  'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors',
+                  activePage === page.id
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {page.icon}
+                {page.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -527,7 +498,7 @@ export function UnifiedPageBuilder() {
                 key={mode.id}
                 onClick={() => setViewMode(mode.id as typeof viewMode)}
                 className={cn(
-                  'p-1.5 rounded transition-colors',
+                  'p-1.5 rounded-md transition-colors',
                   viewMode === mode.id
                     ? 'bg-background text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -541,145 +512,77 @@ export function UnifiedPageBuilder() {
           <Button variant="outline" size="sm" asChild>
             <a href={`/store/${store?.slug}`} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="h-4 w-4 mr-2" />
-              Preview
+              Preview Store
             </a>
           </Button>
 
           <Button onClick={handleSave} disabled={saving} size="sm">
             {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-            Save
+            Save Changes
           </Button>
         </div>
       </header>
 
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left Panel - Themes & Pages */}
-        <div className="w-80 border-r bg-card flex flex-col shrink-0">
-          <Tabs value={leftTab} onValueChange={(v) => setLeftTab(v as typeof leftTab)} className="flex flex-col h-full">
-            <TabsList className="w-full rounded-none border-b bg-transparent p-0 h-auto">
-              <TabsTrigger
-                value="themes"
-                className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3"
-              >
-                <Palette className="h-4 w-4 mr-2" />
-                Themes
-              </TabsTrigger>
-              <TabsTrigger
-                value="pages"
-                className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3"
-              >
-                <FileText className="h-4 w-4 mr-2" />
-                Pages
-              </TabsTrigger>
-            </TabsList>
+        {/* Left Panel - Sections List */}
+        <div className="w-72 border-r bg-card flex flex-col shrink-0">
+          <div className="p-3 border-b flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">Sections</span>
+              <Badge variant="secondary" className="text-xs">{currentSections.length}</Badge>
+            </div>
+            <Button variant="default" size="sm" onClick={() => setShowAddSection(true)}>
+              <Plus className="h-4 w-4 mr-1" />
+              Add
+            </Button>
+          </div>
 
-            <TabsContent value="themes" className="flex-1 m-0 overflow-hidden">
-              <ScrollArea className="h-full">
-                <div className="p-4 space-y-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-3">
-                      Choose a theme to auto-generate all page sections
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4">
-                    {themes.map((theme) => (
-                      <ThemeCard
-                        key={theme.id}
-                        theme={theme}
-                        isSelected={selectedTheme === theme.id}
-                        onSelect={() => applyTheme(theme.id)}
+          <ScrollArea className="flex-1">
+            <div className="p-3">
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={currentSections.map((s) => s.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-1.5">
+                    {currentSections.map((section) => (
+                      <SortableSectionItem
+                        key={section.id}
+                        section={section}
+                        isSelected={selectedSectionId === section.id}
+                        onSelect={() => setSelectedSectionId(section.id)}
+                        onToggle={() => handleToggleSection(section.id)}
+                        onDelete={() => handleDeleteSection(section.id)}
+                        onDuplicate={() => handleDuplicateSection(section.id)}
                       />
                     ))}
                   </div>
-                </div>
-              </ScrollArea>
-            </TabsContent>
+                </SortableContext>
+              </DndContext>
 
-            <TabsContent value="pages" className="flex-1 m-0 overflow-hidden flex flex-col">
-              {/* Page Selector */}
-              <div className="p-3 border-b space-y-2">
-                <Label className="text-xs text-muted-foreground">Current Page</Label>
-                <div className="grid grid-cols-5 gap-1">
-                  {pageConfigs.map((page) => (
-                    <button
-                      key={page.id}
-                      onClick={() => {
-                        setActivePage(page.id);
-                        setSelectedSectionId(null);
-                      }}
-                      className={cn(
-                        'flex flex-col items-center gap-1 p-2 rounded-lg text-xs transition-colors',
-                        activePage === page.id
-                          ? 'bg-primary text-primary-foreground'
-                          : 'hover:bg-muted text-muted-foreground'
-                      )}
-                    >
-                      {page.icon}
-                      <span className="truncate">{page.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Sections List */}
-              <div className="flex-1 overflow-hidden flex flex-col">
-                <div className="p-3 border-b flex items-center justify-between">
-                  <span className="text-sm font-medium">
-                    Sections ({currentSections.length})
-                  </span>
-                  <Button variant="outline" size="sm" onClick={() => setShowAddSection(true)}>
+              {currentSections.length === 0 && (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Layers className="h-10 w-10 mx-auto mb-3 opacity-40" />
+                  <p className="text-sm font-medium">No sections yet</p>
+                  <p className="text-xs mt-1">Add sections to build your page</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowAddSection(true)}
+                    className="mt-4"
+                  >
                     <Plus className="h-4 w-4 mr-1" />
-                    Add
+                    Add Section
                   </Button>
                 </div>
-
-                <ScrollArea className="flex-1">
-                  <div className="p-3">
-                    <DndContext
-                      sensors={sensors}
-                      collisionDetection={closestCenter}
-                      onDragEnd={handleDragEnd}
-                    >
-                      <SortableContext
-                        items={currentSections.map((s) => s.id)}
-                        strategy={verticalListSortingStrategy}
-                      >
-                        <div className="space-y-1">
-                          {currentSections.map((section) => (
-                            <SortableSectionItem
-                              key={section.id}
-                              section={section}
-                              isSelected={selectedSectionId === section.id}
-                              onSelect={() => setSelectedSectionId(section.id)}
-                              onToggle={() => handleToggleSection(section.id)}
-                              onDelete={() => handleDeleteSection(section.id)}
-                              onDuplicate={() => handleDuplicateSection(section.id)}
-                            />
-                          ))}
-                        </div>
-                      </SortableContext>
-                    </DndContext>
-
-                    {currentSections.length === 0 && (
-                      <div className="text-center py-8 text-muted-foreground">
-                        <Layers className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                        <p className="text-sm">No sections yet</p>
-                        <Button
-                          variant="link"
-                          size="sm"
-                          onClick={() => setShowAddSection(true)}
-                          className="mt-2"
-                        >
-                          Add your first section
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </ScrollArea>
-              </div>
-            </TabsContent>
-          </Tabs>
+              )}
+            </div>
+          </ScrollArea>
         </div>
 
         {/* Center - Preview */}
@@ -707,7 +610,7 @@ export function UnifiedPageBuilder() {
               <Settings className="h-12 w-12 mb-4 opacity-30" />
               <p className="text-sm font-medium">No section selected</p>
               <p className="text-xs mt-1">
-                Click on a section in the preview or list to edit its settings
+                Click on a section to edit its settings
               </p>
             </div>
           )}
