@@ -1,14 +1,15 @@
 // Unified Theme Builder System
-// Merges themes and page builder into one powerful interface
+// 7 Industry-Specific E-commerce Themes
+// Based on e-comets reference designs
 
 export type BusinessTheme = 
-  | 'fashion' 
-  | 'electronics' 
-  | 'beauty' 
-  | 'grocery' 
-  | 'home' 
-  | 'jewelry' 
-  | 'general';
+  | 'health-beauty'
+  | 'toys-baby'
+  | 'food-beverages'
+  | 'clothing-accessories'
+  | 'jewelry-watches'
+  | 'electronics-technology'
+  | 'home-garden';
 
 export interface ThemeDefinition {
   id: BusinessTheme;
@@ -20,6 +21,7 @@ export interface ThemeDefinition {
   typography: ThemeTypography;
   layout: ThemeLayout;
   inspiration?: string;
+  previewImage?: string;
 }
 
 export interface ThemeColors {
@@ -56,6 +58,310 @@ export interface ThemeLayout {
   productCardStyle: 'minimal' | 'detailed' | 'editorial' | 'overlay';
   gridColumns: 3 | 4 | 5;
 }
+
+// 7 Professional Business Themes
+export const businessThemes: Record<BusinessTheme, ThemeDefinition> = {
+  // 1. Health & Beauty - Elegant, spa-like aesthetic
+  // Inspired by: Sephora, Glossier, Aesop, The Ordinary
+  'health-beauty': {
+    id: 'health-beauty',
+    name: 'Health & Beauty',
+    icon: '✨',
+    description: 'Elegant, clean design for skincare, cosmetics, wellness, and beauty brands',
+    industry: 'Health & Beauty',
+    inspiration: 'Sephora, Glossier, Aesop',
+    colors: {
+      primary: '346 77% 50%', // Rose pink
+      primaryForeground: '0 0% 100%',
+      secondary: '30 25% 90%', // Warm beige
+      secondaryForeground: '30 10% 25%',
+      accent: '30 60% 55%', // Gold/champagne
+      accentForeground: '0 0% 10%',
+      background: '30 20% 99%',
+      foreground: '30 10% 10%',
+      card: '0 0% 100%',
+      cardForeground: '30 10% 15%',
+      muted: '30 15% 95%',
+      mutedForeground: '30 10% 45%',
+      border: '30 15% 90%',
+    },
+    typography: {
+      displayFont: 'Cormorant Garamond',
+      bodyFont: 'Lato',
+      headingWeight: '500',
+      bodyWeight: '400',
+      headingScale: 'large',
+      letterSpacing: 'wide',
+    },
+    layout: {
+      headerStyle: 'centered',
+      footerStyle: 'mega',
+      containerWidth: 'standard',
+      sectionSpacing: 'spacious',
+      borderRadius: 'medium',
+      productCardStyle: 'editorial',
+      gridColumns: 4,
+    },
+  },
+
+  // 2. Toys & Baby Products - Playful yet premium
+  // Inspired by: LEGO, Pottery Barn Kids, BuyBuy Baby, Hamleys
+  'toys-baby': {
+    id: 'toys-baby',
+    name: 'Toys & Baby',
+    icon: '🧸',
+    description: 'Playful, colorful design for toys, games, and baby products',
+    industry: 'Toys & Baby',
+    inspiration: 'LEGO, BuyBuy Baby, Hamleys',
+    colors: {
+      primary: '199 89% 48%', // Sky blue
+      primaryForeground: '0 0% 100%',
+      secondary: '340 82% 95%', // Soft pink
+      secondaryForeground: '340 40% 25%',
+      accent: '38 92% 50%', // Sunny yellow
+      accentForeground: '0 0% 10%',
+      background: '210 40% 99%',
+      foreground: '210 20% 20%',
+      card: '0 0% 100%',
+      cardForeground: '210 20% 20%',
+      muted: '210 30% 96%',
+      mutedForeground: '210 15% 45%',
+      border: '210 25% 90%',
+    },
+    typography: {
+      displayFont: 'Fredoka One',
+      bodyFont: 'Nunito',
+      headingWeight: '600',
+      bodyWeight: '400',
+      headingScale: 'large',
+      letterSpacing: 'normal',
+    },
+    layout: {
+      headerStyle: 'classic',
+      footerStyle: 'mega',
+      containerWidth: 'wide',
+      sectionSpacing: 'normal',
+      borderRadius: 'large',
+      productCardStyle: 'detailed',
+      gridColumns: 4,
+    },
+  },
+
+  // 3. Food & Beverages - Fresh, organic, appetizing
+  // Inspired by: Whole Foods, Thrive Market, Fresh Direct, Instacart
+  'food-beverages': {
+    id: 'food-beverages',
+    name: 'Food & Beverages',
+    icon: '🥗',
+    description: 'Fresh, appetizing design for grocery stores, food brands, and restaurants',
+    industry: 'Food & Beverages',
+    inspiration: 'Whole Foods, Thrive Market',
+    colors: {
+      primary: '142 71% 35%', // Fresh green
+      primaryForeground: '0 0% 100%',
+      secondary: '38 50% 95%', // Warm cream
+      secondaryForeground: '38 30% 20%',
+      accent: '25 95% 53%', // Orange/appetizing
+      accentForeground: '0 0% 100%',
+      background: '40 33% 99%',
+      foreground: '30 15% 15%',
+      card: '0 0% 100%',
+      cardForeground: '30 15% 15%',
+      muted: '40 30% 96%',
+      mutedForeground: '30 15% 45%',
+      border: '40 25% 90%',
+    },
+    typography: {
+      displayFont: 'Merriweather',
+      bodyFont: 'Open Sans',
+      headingWeight: '700',
+      bodyWeight: '400',
+      headingScale: 'normal',
+      letterSpacing: 'normal',
+    },
+    layout: {
+      headerStyle: 'classic',
+      footerStyle: 'standard',
+      containerWidth: 'wide',
+      sectionSpacing: 'normal',
+      borderRadius: 'medium',
+      productCardStyle: 'detailed',
+      gridColumns: 5,
+    },
+  },
+
+  // 4. Clothing & Accessories - Modern, minimal, fashion-forward
+  // Inspired by: ZARA, H&M, ASOS, NET-A-PORTER
+  'clothing-accessories': {
+    id: 'clothing-accessories',
+    name: 'Clothing & Accessories',
+    icon: '👗',
+    description: 'Clean, modern design for fashion, apparel, and accessories stores',
+    industry: 'Clothing & Accessories',
+    inspiration: 'ZARA, NET-A-PORTER, ASOS',
+    colors: {
+      primary: '0 0% 10%', // Near black
+      primaryForeground: '0 0% 100%',
+      secondary: '0 0% 96%', // Light gray
+      secondaryForeground: '0 0% 15%',
+      accent: '30 50% 50%', // Warm tan
+      accentForeground: '0 0% 100%',
+      background: '0 0% 100%',
+      foreground: '0 0% 10%',
+      card: '0 0% 100%',
+      cardForeground: '0 0% 10%',
+      muted: '0 0% 96%',
+      mutedForeground: '0 0% 45%',
+      border: '0 0% 90%',
+    },
+    typography: {
+      displayFont: 'Playfair Display',
+      bodyFont: 'Inter',
+      headingWeight: '500',
+      bodyWeight: '400',
+      headingScale: 'large',
+      letterSpacing: 'wide',
+    },
+    layout: {
+      headerStyle: 'minimal',
+      footerStyle: 'mega',
+      containerWidth: 'wide',
+      sectionSpacing: 'spacious',
+      borderRadius: 'none',
+      productCardStyle: 'minimal',
+      gridColumns: 4,
+    },
+  },
+
+  // 5. Jewelry & Watches - Ultra-luxury, dark elegance
+  // Inspired by: Tiffany & Co, Cartier, Rolex, David Yurman
+  'jewelry-watches': {
+    id: 'jewelry-watches',
+    name: 'Jewelry & Watches',
+    icon: '💎',
+    description: 'Ultra-premium dark design with gold accents for luxury jewelry and watches',
+    industry: 'Jewelry & Watches',
+    inspiration: 'Tiffany & Co, Cartier, Rolex',
+    colors: {
+      primary: '45 80% 45%', // Gold
+      primaryForeground: '0 0% 5%',
+      secondary: '0 0% 10%', // Dark gray
+      secondaryForeground: '45 60% 85%',
+      accent: '45 60% 60%', // Light gold
+      accentForeground: '0 0% 5%',
+      background: '0 0% 5%', // Near black
+      foreground: '0 0% 95%',
+      card: '0 0% 10%',
+      cardForeground: '0 0% 95%',
+      muted: '0 0% 15%',
+      mutedForeground: '0 0% 60%',
+      border: '0 0% 20%',
+    },
+    typography: {
+      displayFont: 'Cinzel',
+      bodyFont: 'Raleway',
+      headingWeight: '400',
+      bodyWeight: '300',
+      headingScale: 'large',
+      letterSpacing: 'wide',
+    },
+    layout: {
+      headerStyle: 'minimal',
+      footerStyle: 'centered',
+      containerWidth: 'standard',
+      sectionSpacing: 'spacious',
+      borderRadius: 'none',
+      productCardStyle: 'overlay',
+      gridColumns: 3,
+    },
+  },
+
+  // 6. Electronics & Technology - Tech-focused, modern
+  // Inspired by: Apple, Best Buy, Newegg, B&H Photo
+  'electronics-technology': {
+    id: 'electronics-technology',
+    name: 'Electronics & Technology',
+    icon: '💻',
+    description: 'Modern, tech-focused design with specs display and comparison features',
+    industry: 'Electronics & Technology',
+    inspiration: 'Apple, Best Buy, B&H Photo',
+    colors: {
+      primary: '217 91% 50%', // Tech blue
+      primaryForeground: '0 0% 100%',
+      secondary: '220 14% 96%', // Light gray
+      secondaryForeground: '220 30% 15%',
+      accent: '199 89% 48%', // Cyan/teal
+      accentForeground: '0 0% 100%',
+      background: '220 14% 98%',
+      foreground: '220 30% 10%',
+      card: '0 0% 100%',
+      cardForeground: '220 30% 10%',
+      muted: '220 15% 94%',
+      mutedForeground: '220 15% 42%',
+      border: '220 15% 88%',
+    },
+    typography: {
+      displayFont: 'Inter',
+      bodyFont: 'Inter',
+      headingWeight: '600',
+      bodyWeight: '400',
+      headingScale: 'normal',
+      letterSpacing: 'tight',
+    },
+    layout: {
+      headerStyle: 'mega-menu',
+      footerStyle: 'standard',
+      containerWidth: 'wide',
+      sectionSpacing: 'normal',
+      borderRadius: 'medium',
+      productCardStyle: 'detailed',
+      gridColumns: 4,
+    },
+  },
+
+  // 7. Home & Garden - Warm, natural, lifestyle
+  // Inspired by: IKEA, West Elm, Pottery Barn, Wayfair
+  'home-garden': {
+    id: 'home-garden',
+    name: 'Home & Garden',
+    icon: '🏡',
+    description: 'Warm, natural design for home decor, furniture, and garden products',
+    industry: 'Home & Garden',
+    inspiration: 'West Elm, Pottery Barn, Wayfair',
+    colors: {
+      primary: '30 35% 40%', // Warm brown
+      primaryForeground: '0 0% 100%',
+      secondary: '40 30% 95%', // Cream
+      secondaryForeground: '30 20% 20%',
+      accent: '142 40% 45%', // Sage green
+      accentForeground: '0 0% 100%',
+      background: '40 20% 98%',
+      foreground: '30 15% 15%',
+      card: '0 0% 100%',
+      cardForeground: '30 15% 15%',
+      muted: '40 20% 94%',
+      mutedForeground: '30 10% 45%',
+      border: '40 15% 88%',
+    },
+    typography: {
+      displayFont: 'DM Serif Display',
+      bodyFont: 'Work Sans',
+      headingWeight: '400',
+      bodyWeight: '400',
+      headingScale: 'display',
+      letterSpacing: 'normal',
+    },
+    layout: {
+      headerStyle: 'centered',
+      footerStyle: 'mega',
+      containerWidth: 'wide',
+      sectionSpacing: 'spacious',
+      borderRadius: 'small',
+      productCardStyle: 'editorial',
+      gridColumns: 4,
+    },
+  },
+};
 
 // Section Types for Page Builder
 export type SectionType = 
@@ -157,284 +463,6 @@ export interface FeatureToggles {
   darkMode: boolean;
 }
 
-// 7 Professional Business Themes
-export const businessThemes: Record<BusinessTheme, ThemeDefinition> = {
-  fashion: {
-    id: 'fashion',
-    name: 'Fashion & Apparel',
-    icon: '👗',
-    description: 'Clean, premium design with strong imagery and elegant typography',
-    industry: 'Fashion & Apparel',
-    inspiration: 'blakelyclothing.com',
-    colors: {
-      primary: '0 0% 0%',
-      primaryForeground: '0 0% 100%',
-      secondary: '0 0% 96%',
-      secondaryForeground: '0 0% 15%',
-      accent: '0 0% 20%',
-      accentForeground: '0 0% 100%',
-      background: '0 0% 100%',
-      foreground: '0 0% 10%',
-      card: '0 0% 100%',
-      cardForeground: '0 0% 10%',
-      muted: '0 0% 96%',
-      mutedForeground: '0 0% 45%',
-      border: '0 0% 90%',
-    },
-    typography: {
-      displayFont: 'Playfair Display',
-      bodyFont: 'Inter',
-      headingWeight: '500',
-      bodyWeight: '400',
-      headingScale: 'large',
-      letterSpacing: 'wide',
-    },
-    layout: {
-      headerStyle: 'centered',
-      footerStyle: 'mega',
-      containerWidth: 'wide',
-      sectionSpacing: 'spacious',
-      borderRadius: 'none',
-      productCardStyle: 'minimal',
-      gridColumns: 4,
-    },
-  },
-  electronics: {
-    id: 'electronics',
-    name: 'Electronics & Gadgets',
-    icon: '💻',
-    description: 'Modern, tech-focused design with specs and comparison features',
-    industry: 'Electronics & Gadgets',
-    colors: {
-      primary: '217 91% 50%',
-      primaryForeground: '0 0% 100%',
-      secondary: '220 14% 96%',
-      secondaryForeground: '220 30% 15%',
-      accent: '199 89% 48%',
-      accentForeground: '0 0% 100%',
-      background: '220 14% 98%',
-      foreground: '220 30% 10%',
-      card: '0 0% 100%',
-      cardForeground: '220 30% 10%',
-      muted: '220 15% 94%',
-      mutedForeground: '220 15% 42%',
-      border: '220 15% 88%',
-    },
-    typography: {
-      displayFont: 'Inter',
-      bodyFont: 'Inter',
-      headingWeight: '600',
-      bodyWeight: '400',
-      headingScale: 'normal',
-      letterSpacing: 'tight',
-    },
-    layout: {
-      headerStyle: 'mega-menu',
-      footerStyle: 'standard',
-      containerWidth: 'wide',
-      sectionSpacing: 'normal',
-      borderRadius: 'medium',
-      productCardStyle: 'detailed',
-      gridColumns: 4,
-    },
-  },
-  beauty: {
-    id: 'beauty',
-    name: 'Beauty & Cosmetics',
-    icon: '💄',
-    description: 'Luxurious, feminine design with soft colors and elegant touches',
-    industry: 'Beauty & Cosmetics',
-    colors: {
-      primary: '340 65% 47%',
-      primaryForeground: '0 0% 100%',
-      secondary: '330 30% 96%',
-      secondaryForeground: '340 30% 20%',
-      accent: '30 65% 60%',
-      accentForeground: '0 0% 10%',
-      background: '0 0% 100%',
-      foreground: '340 20% 15%',
-      card: '0 0% 100%',
-      cardForeground: '340 20% 15%',
-      muted: '330 20% 96%',
-      mutedForeground: '340 15% 45%',
-      border: '330 20% 90%',
-    },
-    typography: {
-      displayFont: 'Cormorant Garamond',
-      bodyFont: 'Lato',
-      headingWeight: '500',
-      bodyWeight: '400',
-      headingScale: 'large',
-      letterSpacing: 'wide',
-    },
-    layout: {
-      headerStyle: 'centered',
-      footerStyle: 'mega',
-      containerWidth: 'standard',
-      sectionSpacing: 'spacious',
-      borderRadius: 'large',
-      productCardStyle: 'editorial',
-      gridColumns: 4,
-    },
-  },
-  grocery: {
-    id: 'grocery',
-    name: 'Grocery & Daily Needs',
-    icon: '🥬',
-    description: 'Fresh, organic feel with warm colors and easy navigation',
-    industry: 'Grocery & Daily Needs',
-    colors: {
-      primary: '142 70% 35%',
-      primaryForeground: '0 0% 100%',
-      secondary: '48 90% 95%',
-      secondaryForeground: '25 50% 20%',
-      accent: '25 85% 55%',
-      accentForeground: '0 0% 100%',
-      background: '48 40% 98%',
-      foreground: '25 30% 15%',
-      card: '0 0% 100%',
-      cardForeground: '25 30% 15%',
-      muted: '48 30% 94%',
-      mutedForeground: '25 20% 45%',
-      border: '48 25% 88%',
-    },
-    typography: {
-      displayFont: 'Nunito',
-      bodyFont: 'Open Sans',
-      headingWeight: '700',
-      bodyWeight: '400',
-      headingScale: 'normal',
-      letterSpacing: 'normal',
-    },
-    layout: {
-      headerStyle: 'classic',
-      footerStyle: 'standard',
-      containerWidth: 'wide',
-      sectionSpacing: 'normal',
-      borderRadius: 'medium',
-      productCardStyle: 'detailed',
-      gridColumns: 5,
-    },
-  },
-  home: {
-    id: 'home',
-    name: 'Home & Furniture',
-    icon: '🏠',
-    description: 'Scandinavian-inspired minimal design with focus on lifestyle imagery',
-    industry: 'Home & Furniture',
-    colors: {
-      primary: '30 10% 30%',
-      primaryForeground: '0 0% 100%',
-      secondary: '30 15% 95%',
-      secondaryForeground: '30 20% 20%',
-      accent: '180 25% 45%',
-      accentForeground: '0 0% 100%',
-      background: '30 10% 98%',
-      foreground: '30 15% 15%',
-      card: '0 0% 100%',
-      cardForeground: '30 15% 15%',
-      muted: '30 10% 94%',
-      mutedForeground: '30 10% 45%',
-      border: '30 10% 88%',
-    },
-    typography: {
-      displayFont: 'DM Serif Display',
-      bodyFont: 'Work Sans',
-      headingWeight: '400',
-      bodyWeight: '400',
-      headingScale: 'display',
-      letterSpacing: 'normal',
-    },
-    layout: {
-      headerStyle: 'minimal',
-      footerStyle: 'mega',
-      containerWidth: 'wide',
-      sectionSpacing: 'spacious',
-      borderRadius: 'small',
-      productCardStyle: 'editorial',
-      gridColumns: 3,
-    },
-  },
-  jewelry: {
-    id: 'jewelry',
-    name: 'Jewelry & Luxury',
-    icon: '💎',
-    description: 'Ultra-premium design with dark elegance and gold accents',
-    industry: 'Jewelry & Luxury',
-    colors: {
-      primary: '45 80% 45%',
-      primaryForeground: '0 0% 5%',
-      secondary: '0 0% 10%',
-      secondaryForeground: '45 60% 85%',
-      accent: '45 60% 60%',
-      accentForeground: '0 0% 5%',
-      background: '0 0% 5%',
-      foreground: '0 0% 95%',
-      card: '0 0% 10%',
-      cardForeground: '0 0% 95%',
-      muted: '0 0% 15%',
-      mutedForeground: '0 0% 60%',
-      border: '0 0% 20%',
-    },
-    typography: {
-      displayFont: 'Cinzel',
-      bodyFont: 'Raleway',
-      headingWeight: '400',
-      bodyWeight: '300',
-      headingScale: 'large',
-      letterSpacing: 'wide',
-    },
-    layout: {
-      headerStyle: 'minimal',
-      footerStyle: 'centered',
-      containerWidth: 'standard',
-      sectionSpacing: 'spacious',
-      borderRadius: 'none',
-      productCardStyle: 'overlay',
-      gridColumns: 3,
-    },
-  },
-  general: {
-    id: 'general',
-    name: 'General Store',
-    icon: '🛒',
-    description: 'Versatile, conversion-focused design for multi-category stores',
-    industry: 'Multi-Category',
-    colors: {
-      primary: '220 80% 50%',
-      primaryForeground: '0 0% 100%',
-      secondary: '220 20% 96%',
-      secondaryForeground: '220 30% 15%',
-      accent: '150 60% 45%',
-      accentForeground: '0 0% 100%',
-      background: '0 0% 100%',
-      foreground: '220 20% 10%',
-      card: '0 0% 100%',
-      cardForeground: '220 20% 10%',
-      muted: '220 15% 95%',
-      mutedForeground: '220 15% 45%',
-      border: '220 15% 90%',
-    },
-    typography: {
-      displayFont: 'Poppins',
-      bodyFont: 'Inter',
-      headingWeight: '600',
-      bodyWeight: '400',
-      headingScale: 'normal',
-      letterSpacing: 'normal',
-    },
-    layout: {
-      headerStyle: 'mega-menu',
-      footerStyle: 'mega',
-      containerWidth: 'wide',
-      sectionSpacing: 'normal',
-      borderRadius: 'medium',
-      productCardStyle: 'detailed',
-      gridColumns: 4,
-    },
-  },
-};
-
 // Section definitions with labels and icons
 export const sectionDefinitions: Record<SectionType, { label: string; icon: string; description: string }> = {
   'hero': { label: 'Hero Banner', icon: '🎯', description: 'Full-width banner with CTA' },
@@ -513,7 +541,63 @@ export function createDefaultPageConfig(type: PageConfig['type'], themeId: Busin
   
   // Industry-specific section configurations
   const industrySections: Record<BusinessTheme, { homepage: SectionConfig[]; product: SectionConfig[]; collection: SectionConfig[] }> = {
-    fashion: {
+    'health-beauty': {
+      homepage: [
+        { ...createDefaultSection('hero', 0), settings: { ...createDefaultSection('hero', 0).settings, height: 'large', overlayOpacity: 15 } },
+        { ...createDefaultSection('category-grid', 1), settings: { ...createDefaultSection('category-grid', 1).settings, title: 'Shop by Concern', columns: 4 } },
+        { ...createDefaultSection('featured-products', 2), settings: { ...createDefaultSection('featured-products', 2).settings, title: 'Bestsellers', columns: 4, limit: 8 } },
+        { ...createDefaultSection('video-embed', 3), enabled: true, settings: { title: 'How To Apply', aspectRatio: '16:9', padding: 'medium' } },
+        { ...createDefaultSection('product-carousel', 4), settings: { ...createDefaultSection('product-carousel', 4).settings, title: 'New In' } },
+        { ...createDefaultSection('testimonials', 5), enabled: true, settings: { ...createDefaultSection('testimonials', 5).settings, title: 'What Our Customers Say' } },
+        { ...createDefaultSection('instagram-feed', 6), enabled: true, settings: { title: '#BeautyRoutine', columns: 6, padding: 'medium' } },
+        { ...createDefaultSection('newsletter', 7), settings: { ...createDefaultSection('newsletter', 7).settings, title: 'Beauty Tips & Offers' } },
+      ],
+      product: [
+        { ...createDefaultSection('related-products', 0), settings: { title: 'Complete Your Routine', limit: 4, padding: 'medium' } },
+        { ...createDefaultSection('testimonials', 1), enabled: true, settings: { title: 'Customer Reviews', padding: 'medium' } },
+      ],
+      collection: [
+        { ...createDefaultSection('promo-banner', 0), enabled: false },
+      ],
+    },
+    'toys-baby': {
+      homepage: [
+        { ...createDefaultSection('hero', 0), settings: { ...createDefaultSection('hero', 0).settings, height: 'large', overlayOpacity: 20 } },
+        { ...createDefaultSection('category-carousel', 1), enabled: true, settings: { title: 'Shop by Age', padding: 'medium' } },
+        { ...createDefaultSection('featured-products', 2), settings: { ...createDefaultSection('featured-products', 2).settings, title: 'Popular Toys', columns: 4, limit: 8 } },
+        { ...createDefaultSection('flash-deals', 3), enabled: true, settings: { title: 'Special Offers', padding: 'medium' } },
+        { ...createDefaultSection('promo-banners-grid', 4), enabled: true, settings: { columns: 3, padding: 'medium' } },
+        { ...createDefaultSection('product-carousel', 5), settings: { ...createDefaultSection('product-carousel', 5).settings, title: 'New Arrivals' } },
+        { ...createDefaultSection('trust-badges', 6), enabled: true },
+        { ...createDefaultSection('newsletter', 7), settings: { ...createDefaultSection('newsletter', 7).settings, title: 'Parenting Tips & Deals' } },
+      ],
+      product: [
+        { ...createDefaultSection('related-products', 0), settings: { title: 'More Fun Toys', limit: 4, padding: 'medium' } },
+      ],
+      collection: [
+        { ...createDefaultSection('promo-banner', 0), enabled: true },
+      ],
+    },
+    'food-beverages': {
+      homepage: [
+        { ...createDefaultSection('marquee-banner', 0), enabled: true, settings: { text: 'Free Delivery on Orders Over $50 • Fresh Produce Daily • Same Day Delivery', speed: 30, padding: 'none' } },
+        { ...createDefaultSection('hero', 1), settings: { ...createDefaultSection('hero', 1).settings, height: 'medium', overlayOpacity: 30 } },
+        { ...createDefaultSection('category-carousel', 2), enabled: true, settings: { title: 'Shop by Category', padding: 'medium' } },
+        { ...createDefaultSection('flash-deals', 3), enabled: true, settings: { title: 'Daily Deals', subtitle: 'Fresh picks at special prices', padding: 'medium' } },
+        { ...createDefaultSection('featured-products', 4), settings: { ...createDefaultSection('featured-products', 4).settings, title: 'Weekly Specials', columns: 5, limit: 10 } },
+        { ...createDefaultSection('promo-banners-grid', 5), enabled: true, settings: { columns: 2, padding: 'medium' } },
+        { ...createDefaultSection('product-grid', 6), settings: { ...createDefaultSection('product-grid', 6).settings, title: 'Popular Items', columns: 5, limit: 15 } },
+        { ...createDefaultSection('trust-badges', 7), enabled: true },
+        { ...createDefaultSection('newsletter', 8), settings: { ...createDefaultSection('newsletter', 8).settings, title: 'Get Weekly Deals' } },
+      ],
+      product: [
+        { ...createDefaultSection('related-products', 0), settings: { title: 'Frequently Bought Together', limit: 6, padding: 'medium' } },
+      ],
+      collection: [
+        { ...createDefaultSection('promo-banner', 0), enabled: true },
+      ],
+    },
+    'clothing-accessories': {
       homepage: [
         { ...createDefaultSection('hero', 0), settings: { ...createDefaultSection('hero', 0).settings, height: 'full', overlayOpacity: 20, textAlign: 'center' } },
         { ...createDefaultSection('category-grid', 1), settings: { ...createDefaultSection('category-grid', 1).settings, title: 'Shop by Collection', columns: 3 } },
@@ -531,7 +615,25 @@ export function createDefaultPageConfig(type: PageConfig['type'], themeId: Busin
         { ...createDefaultSection('promo-banner', 0), enabled: false },
       ],
     },
-    electronics: {
+    'jewelry-watches': {
+      homepage: [
+        { ...createDefaultSection('hero', 0), settings: { ...createDefaultSection('hero', 0).settings, height: 'full', overlayOpacity: 40 } },
+        { ...createDefaultSection('featured-products', 1), settings: { ...createDefaultSection('featured-products', 1).settings, title: 'Signature Collection', columns: 3, limit: 6 } },
+        { ...createDefaultSection('video-embed', 2), enabled: true, settings: { title: 'Craftsmanship', aspectRatio: '21:9', padding: 'large' } },
+        { ...createDefaultSection('category-grid', 3), settings: { ...createDefaultSection('category-grid', 3).settings, title: 'Collections', columns: 3 } },
+        { ...createDefaultSection('promo-banner', 4), enabled: true },
+        { ...createDefaultSection('product-carousel', 5), settings: { ...createDefaultSection('product-carousel', 5).settings, title: 'New Arrivals' } },
+        { ...createDefaultSection('testimonials', 6), enabled: true, settings: { ...createDefaultSection('testimonials', 6).settings, title: 'Client Stories' } },
+        { ...createDefaultSection('newsletter', 7), settings: { ...createDefaultSection('newsletter', 7).settings, title: 'Exclusive Access' } },
+      ],
+      product: [
+        { ...createDefaultSection('related-products', 0), settings: { title: 'Complete The Set', limit: 3, padding: 'large' } },
+      ],
+      collection: [
+        { ...createDefaultSection('promo-banner', 0), enabled: false },
+      ],
+    },
+    'electronics-technology': {
       homepage: [
         { ...createDefaultSection('hero', 0), settings: { ...createDefaultSection('hero', 0).settings, height: 'large', overlayOpacity: 40 } },
         { ...createDefaultSection('flash-deals', 1), enabled: true, settings: { title: "Today's Deals", subtitle: 'Limited time offers on top tech', padding: 'medium' } },
@@ -551,49 +653,11 @@ export function createDefaultPageConfig(type: PageConfig['type'], themeId: Busin
         { ...createDefaultSection('trust-badges', 1), enabled: true },
       ],
     },
-    beauty: {
-      homepage: [
-        { ...createDefaultSection('hero', 0), settings: { ...createDefaultSection('hero', 0).settings, height: 'large', overlayOpacity: 15 } },
-        { ...createDefaultSection('category-grid', 1), settings: { ...createDefaultSection('category-grid', 1).settings, title: 'Shop by Concern', columns: 4 } },
-        { ...createDefaultSection('featured-products', 2), settings: { ...createDefaultSection('featured-products', 2).settings, title: 'Bestsellers', columns: 4, limit: 8 } },
-        { ...createDefaultSection('video-embed', 3), enabled: true, settings: { title: 'How To Apply', aspectRatio: '16:9', padding: 'medium' } },
-        { ...createDefaultSection('product-carousel', 4), settings: { ...createDefaultSection('product-carousel', 4).settings, title: 'New In' } },
-        { ...createDefaultSection('testimonials', 5), enabled: true, settings: { ...createDefaultSection('testimonials', 5).settings, title: 'What Our Customers Say' } },
-        { ...createDefaultSection('instagram-feed', 6), enabled: true, settings: { title: '#BeautyRoutine', columns: 6, padding: 'medium' } },
-        { ...createDefaultSection('newsletter', 7), settings: { ...createDefaultSection('newsletter', 7).settings, title: 'Beauty Tips & Offers' } },
-      ],
-      product: [
-        { ...createDefaultSection('related-products', 0), settings: { title: 'Complete Your Routine', limit: 4, padding: 'medium' } },
-        { ...createDefaultSection('testimonials', 1), enabled: true, settings: { title: 'Customer Reviews', padding: 'medium' } },
-      ],
-      collection: [
-        { ...createDefaultSection('promo-banner', 0), enabled: false },
-      ],
-    },
-    grocery: {
-      homepage: [
-        { ...createDefaultSection('marquee-banner', 0), enabled: true, settings: { text: 'Free Delivery on Orders Over $50 • Fresh Produce Daily • Same Day Delivery', speed: 30, padding: 'none' } },
-        { ...createDefaultSection('hero', 1), settings: { ...createDefaultSection('hero', 1).settings, height: 'medium', overlayOpacity: 30 } },
-        { ...createDefaultSection('category-carousel', 2), enabled: true, settings: { title: 'Shop by Aisle', padding: 'medium' } },
-        { ...createDefaultSection('flash-deals', 3), enabled: true, settings: { title: 'Daily Deals', subtitle: 'Fresh picks at special prices', padding: 'medium' } },
-        { ...createDefaultSection('featured-products', 4), settings: { ...createDefaultSection('featured-products', 4).settings, title: 'Weekly Specials', columns: 5, limit: 10 } },
-        { ...createDefaultSection('promo-banners-grid', 5), enabled: true, settings: { columns: 2, padding: 'medium' } },
-        { ...createDefaultSection('product-grid', 6), settings: { ...createDefaultSection('product-grid', 6).settings, title: 'Popular Items', columns: 5, limit: 15 } },
-        { ...createDefaultSection('trust-badges', 7), enabled: true },
-        { ...createDefaultSection('newsletter', 8), settings: { ...createDefaultSection('newsletter', 8).settings, title: 'Get Weekly Deals' } },
-      ],
-      product: [
-        { ...createDefaultSection('related-products', 0), settings: { title: 'Frequently Bought Together', limit: 6, padding: 'medium' } },
-      ],
-      collection: [
-        { ...createDefaultSection('promo-banner', 0), enabled: true },
-      ],
-    },
-    home: {
+    'home-garden': {
       homepage: [
         { ...createDefaultSection('hero', 0), settings: { ...createDefaultSection('hero', 0).settings, height: 'full', overlayOpacity: 10, textAlign: 'left' } },
         { ...createDefaultSection('category-grid', 1), settings: { ...createDefaultSection('category-grid', 1).settings, title: 'Shop by Room', columns: 3 } },
-        { ...createDefaultSection('featured-products', 2), settings: { ...createDefaultSection('featured-products', 2).settings, title: 'Featured Pieces', columns: 3, limit: 6 } },
+        { ...createDefaultSection('featured-products', 2), settings: { ...createDefaultSection('featured-products', 2).settings, title: 'Featured Pieces', columns: 4, limit: 8 } },
         { ...createDefaultSection('image-gallery', 3), enabled: true, settings: { title: 'Inspiration', columns: 3, padding: 'large' } },
         { ...createDefaultSection('promo-banner', 4), enabled: true, settings: { height: 'large', padding: 'none' } },
         { ...createDefaultSection('product-carousel', 5), settings: { ...createDefaultSection('product-carousel', 5).settings, title: 'New Collection' } },
@@ -608,49 +672,9 @@ export function createDefaultPageConfig(type: PageConfig['type'], themeId: Busin
         { ...createDefaultSection('promo-banner', 0), enabled: false },
       ],
     },
-    jewelry: {
-      homepage: [
-        { ...createDefaultSection('hero', 0), settings: { ...createDefaultSection('hero', 0).settings, height: 'full', overlayOpacity: 40 } },
-        { ...createDefaultSection('featured-products', 1), settings: { ...createDefaultSection('featured-products', 1).settings, title: 'Signature Collection', columns: 3, limit: 6 } },
-        { ...createDefaultSection('video-embed', 2), enabled: true, settings: { title: 'Craftsmanship', aspectRatio: '21:9', padding: 'large' } },
-        { ...createDefaultSection('category-grid', 3), settings: { ...createDefaultSection('category-grid', 3).settings, title: 'Collections', columns: 3 } },
-        { ...createDefaultSection('promo-banner', 4), enabled: true },
-        { ...createDefaultSection('product-carousel', 5), settings: { ...createDefaultSection('product-carousel', 5).settings, title: 'New Arrivals' } },
-        { ...createDefaultSection('testimonials', 6), enabled: true, settings: { ...createDefaultSection('testimonials', 6).settings, title: 'Client Stories' } },
-        { ...createDefaultSection('newsletter', 7), settings: { ...createDefaultSection('newsletter', 7).settings, title: 'Exclusive Access' } },
-      ],
-      product: [
-        { ...createDefaultSection('related-products', 0), settings: { title: 'Complete The Set', limit: 3, padding: 'large' } },
-      ],
-      collection: [
-        { ...createDefaultSection('promo-banner', 0), enabled: false },
-      ],
-    },
-    general: {
-      homepage: [
-        { ...createDefaultSection('marquee-banner', 0), enabled: true, settings: { text: 'Free Shipping on Orders Over $75 • Easy Returns • 24/7 Support', speed: 30, padding: 'none' } },
-        { ...createDefaultSection('hero', 1), settings: { ...createDefaultSection('hero', 1).settings, height: 'large', overlayOpacity: 40 } },
-        { ...createDefaultSection('category-carousel', 2), enabled: true, settings: { title: 'Shop by Department', padding: 'medium' } },
-        { ...createDefaultSection('flash-deals', 3), enabled: true, settings: { title: "Today's Deals", padding: 'medium' } },
-        { ...createDefaultSection('featured-products', 4), settings: { ...createDefaultSection('featured-products', 4).settings, title: 'Top Picks', columns: 4, limit: 8 } },
-        { ...createDefaultSection('promo-banners-grid', 5), enabled: true, settings: { columns: 3, padding: 'medium' } },
-        { ...createDefaultSection('product-carousel', 6), settings: { ...createDefaultSection('product-carousel', 6).settings, title: 'Trending' } },
-        { ...createDefaultSection('testimonials', 7), enabled: true },
-        { ...createDefaultSection('trust-badges', 8), enabled: true },
-        { ...createDefaultSection('newsletter', 9), settings: { ...createDefaultSection('newsletter', 9).settings, title: 'Stay Updated' } },
-      ],
-      product: [
-        { ...createDefaultSection('related-products', 0), settings: { title: 'Related Products', limit: 4, padding: 'medium' } },
-        { ...createDefaultSection('upsells', 1), enabled: true, settings: { title: 'You May Also Like', padding: 'medium' } },
-      ],
-      collection: [
-        { ...createDefaultSection('promo-banner', 0), enabled: true },
-        { ...createDefaultSection('trust-badges', 1), enabled: true },
-      ],
-    },
   };
 
-  const industryConfig = industrySections[themeId] || industrySections.general;
+  const industryConfig = industrySections[themeId] || industrySections['clothing-accessories'];
   
   let sections: SectionConfig[] = [];
   
@@ -712,7 +736,7 @@ export function createDefaultThemeBuilderConfig(themeId: BusinessTheme): ThemeBu
 // Apply theme to document
 export function applyThemeStyles(config: ThemeBuilderConfig) {
   const root = document.documentElement;
-  const { colors, typography, layout } = config.branding;
+  const { colors, typography } = config.branding;
 
   // Colors
   Object.entries(colors).forEach(([key, value]) => {

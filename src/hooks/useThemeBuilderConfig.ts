@@ -41,7 +41,7 @@ export function useThemeBuilderConfig({ storeId, applyStyles = true }: UseThemeB
           }
         } else {
           // Use default config
-          const defaultConfig = createDefaultThemeBuilderConfig('fashion');
+          const defaultConfig = createDefaultThemeBuilderConfig('clothing-accessories');
           setConfig(defaultConfig);
           if (applyStyles) {
             applyThemeStyles(defaultConfig);
@@ -50,7 +50,7 @@ export function useThemeBuilderConfig({ storeId, applyStyles = true }: UseThemeB
       } catch (error) {
         console.error('Error fetching theme builder config:', error);
         // Use default on error
-        const defaultConfig = createDefaultThemeBuilderConfig('fashion');
+        const defaultConfig = createDefaultThemeBuilderConfig('clothing-accessories');
         setConfig(defaultConfig);
       } finally {
         setLoading(false);
