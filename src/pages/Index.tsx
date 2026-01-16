@@ -449,9 +449,6 @@ export default function Index() {
       {/* Trusted Partners Section */}
       <section className="py-12 px-6 border-y border-white/5">
         <div className="max-w-7xl mx-auto">
-          <FadeIn className="text-center mb-8">
-            <p className="text-sm text-white/40 uppercase tracking-wider font-medium">Powered by trusted integrations</p>
-          </FadeIn>
           <div className="flex flex-wrap items-center justify-center gap-8 md:gap-16">
             {/* Stripe */}
             <FadeIn delay={0.1} className="flex items-center gap-2 opacity-60 hover:opacity-100 transition-opacity">
