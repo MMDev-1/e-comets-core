@@ -23,7 +23,7 @@ export interface V2QuickViewProps {
     variants?: Array<{
       id: string;
       name: string;
-      options: Record<string, string>;
+      options?: Record<string, string>;
       price?: number;
       inStock?: boolean;
     }>;
@@ -62,7 +62,7 @@ export function V2QuickView({
     if (!product.variants?.length || !product.options?.length) return null;
     return product.variants.find((variant) =>
       Object.entries(selectedOptions).every(
-        ([key, value]) => variant.options[key] === value
+        ([key, value]) => variant.options?.[key] === value
       )
     );
   };

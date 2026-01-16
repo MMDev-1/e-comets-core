@@ -109,9 +109,9 @@ export function V2CartPage({
       <div className="min-h-screen bg-background">
         <V2Header
           storeName={store.name}
-          logoUrl={store.logo}
-          categories={categories}
-          cartItemCount={0}
+          logo={store.logo}
+          navigation={categories.map(c => ({ id: c.id, label: c.name, href: `/categories/${c.slug}` }))}
+          cartCount={0}
           wishlistCount={wishlistCount}
         />
 
@@ -150,9 +150,9 @@ export function V2CartPage({
     <div className="min-h-screen bg-background">
       <V2Header
         storeName={store.name}
-        logoUrl={store.logo}
-        categories={categories}
-        cartItemCount={cartItemCount}
+        logo={store.logo}
+        navigation={categories.map(c => ({ id: c.id, label: c.name, href: `/categories/${c.slug}` }))}
+        cartCount={cartItemCount}
         wishlistCount={wishlistCount}
       />
 

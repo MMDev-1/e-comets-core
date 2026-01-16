@@ -44,10 +44,11 @@ const sampleProducts = [
     reviewCount: 128,
     badges: [{ text: 'Best Seller', variant: 'hot' as const }],
     variants: [
-      { id: 'v1', name: 'Black', color: '#000000' },
-      { id: 'v2', name: 'White', color: '#FFFFFF' },
-      { id: 'v3', name: 'Rose Gold', color: '#B76E79' },
+      { id: 'v1', name: 'Black', options: { Color: 'Black' } },
+      { id: 'v2', name: 'White', options: { Color: 'White' } },
+      { id: 'v3', name: 'Rose Gold', options: { Color: 'Rose Gold' } },
     ],
+    options: [{ name: 'Color', values: ['Black', 'White', 'Rose Gold'] }],
     inStock: true,
   },
   {
@@ -217,25 +218,22 @@ const heroSlides = [
     id: '1',
     title: 'Summer Collection 2024',
     subtitle: 'Discover the latest trends',
-    backgroundImage: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1920',
-    ctaText: 'Shop Now',
-    ctaLink: '/collections/summer',
+    image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1920',
+    cta: { text: 'Shop Now', href: '/collections/summer' },
   },
   {
     id: '2',
     title: 'Up to 50% Off',
     subtitle: 'Limited time offer on selected items',
-    backgroundImage: 'https://images.unsplash.com/photo-1607082349566-187342175e2f?w=1920',
-    ctaText: 'View Deals',
-    ctaLink: '/sale',
+    image: 'https://images.unsplash.com/photo-1607082349566-187342175e2f?w=1920',
+    cta: { text: 'View Deals', href: '/sale' },
   },
   {
     id: '3',
     title: 'New Arrivals',
     subtitle: 'Be the first to get our latest products',
-    backgroundImage: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1920',
-    ctaText: 'Explore',
-    ctaLink: '/new-arrivals',
+    image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1920',
+    cta: { text: 'Explore', href: '/new-arrivals' },
   },
 ];
 
@@ -291,18 +289,23 @@ export default function V2StorefrontDemo() {
 
       {/* Top Bar */}
       <V2TopBar
-        announcement="🎉 Free shipping on orders over $50! Use code: FREESHIP"
-        showLanguage
-        showCurrency
-        phone="+1 (800) 123-4567"
+        announcements={[
+          { id: '1', text: '🎉 Free shipping on orders over $50! Use code: FREESHIP', link: '/shipping', linkText: 'Learn more' }
+        ]}
+        showLanguageSelector
+        showCurrencySelector
+        showPhone
+        phoneNumber="+1 (800) 123-4567"
+        languages={[{ code: 'en', name: 'English' }, { code: 'es', name: 'Español' }]}
+        currencies={[{ code: 'USD', symbol: '$', name: 'US Dollar' }, { code: 'EUR', symbol: '€', name: 'Euro' }]}
       />
 
       {/* Header */}
       <V2Header
         storeName="V2 Demo Store"
-        logoUrl="https://via.placeholder.com/150x50?text=Logo"
-        categories={sampleCategories}
-        cartItemCount={3}
+        logo="https://via.placeholder.com/150x50?text=Logo"
+        navigation={sampleCategories.map(c => ({ id: c.id, label: c.name, href: `/categories/${c.slug}` }))}
+        cartCount={3}
         wishlistCount={wishlist.length}
       />
 
@@ -317,7 +320,7 @@ export default function V2StorefrontDemo() {
       </div>
 
       {/* Hero Carousel */}
-      <V2HeroCarousel slides={heroSlides} autoplay autoplayInterval={5000} />
+      <V2HeroCarousel slides={heroSlides} autoPlay interval={5000} />
 
       {/* Trust Badges */}
       <V2TrustBadges layout="inline" />
@@ -380,8 +383,7 @@ export default function V2StorefrontDemo() {
         subtitle="Discover our premium collection of handcrafted accessories"
         description="Each piece is meticulously designed with attention to detail, using only the finest materials sourced from around the world."
         image="https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=800"
-        ctaText="Shop Collection"
-        ctaLink="/collections/premium"
+        primaryCta={{ text: 'Shop Collection', href: '/collections/premium' }}
         imagePosition="right"
         features={['Free Shipping', '30-Day Returns', 'Lifetime Warranty']}
       />
@@ -475,12 +477,10 @@ export default function V2StorefrontDemo() {
         title="Join Our Community"
         subtitle="Be part of something special"
         backgroundImage="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1920"
-        ctaText="Get Started"
-        ctaLink="/register"
-        secondaryCtaText="Learn More"
-        secondaryCtaLink="/about"
+        primaryCta={{ text: 'Get Started', href: '/register' }}
+        secondaryCta={{ text: 'Learn More', href: '/about' }}
         height="medium"
-        overlayOpacity={0.5}
+        backgroundOverlay="dark"
       />
 
       {/* Newsletter */}
@@ -509,11 +509,11 @@ export default function V2StorefrontDemo() {
         storeName="V2 Demo Store"
         description="Your one-stop destination for quality products at unbeatable prices."
         showNewsletter={false}
-        socialLinks={{
-          facebook: 'https://facebook.com',
-          instagram: 'https://instagram.com',
-          twitter: 'https://twitter.com',
-        }}
+        socialLinks={[
+          { platform: 'facebook', url: 'https://facebook.com' },
+          { platform: 'instagram', url: 'https://instagram.com' },
+          { platform: 'twitter', url: 'https://twitter.com' },
+        ]}
       />
 
       {/* Quick View Modal */}
