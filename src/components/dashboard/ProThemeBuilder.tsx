@@ -386,6 +386,10 @@ export function ProThemeBuilder() {
             <V2LivePreview
               sections={currentSections.filter((s) => s.enabled)}
               viewMode={previewDevice}
+              selectedSectionId={selectedSectionId}
+              onSelectSection={setSelectedSectionId}
+              storeName={store.name}
+              storeSlug={store.slug}
             />
           </div>
         </div>
