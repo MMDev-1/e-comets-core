@@ -733,12 +733,12 @@ export function createDefaultThemeBuilderConfig(themeId: BusinessTheme): ThemeBu
   };
 }
 
-// Apply theme to document
-export function applyThemeStyles(config: ThemeBuilderConfig) {
-  const root = document.documentElement;
+// Apply theme to storefront container only (not admin dashboard)
+export function applyThemeStyles(config: ThemeBuilderConfig, containerId = 'storefront-root') {
+  const container = document.getElementById(containerId);
   const { colors, typography, layout } = config.branding;
 
-  // Apply all color variables
+  // Build CSS variables
   const colorMappings: Record<string, string> = {
     primary: colors.primary,
     'primary-foreground': colors.primaryForeground,
@@ -759,18 +759,14 @@ export function applyThemeStyles(config: ThemeBuilderConfig) {
     'popover-foreground': colors.cardForeground,
   };
 
-  Object.entries(colorMappings).forEach(([key, value]) => {
-    root.style.setProperty(`--${key}`, value);
-  });
-
   // Typography - load fonts with proper weights
   const fontsToLoad = [typography.displayFont, typography.bodyFont].filter(Boolean);
   const fontWeights = '300;400;500;600;700';
   const fontFamilies = fontsToLoad.map(f => `${f.replace(/\s+/g, '+')}:wght@${fontWeights}`).join('&family=');
   const fontUrl = `https://fonts.googleapis.com/css2?family=${fontFamilies}&display=swap`;
   
-  // Check if font link already exists
-  const existingLink = document.querySelector(`link[href^="https://fonts.googleapis.com/css2?family="]`);
+  // Check if storefront font link already exists
+  const existingLink = document.querySelector(`link[data-storefront-fonts]`);
   if (existingLink && existingLink.getAttribute('href') !== fontUrl) {
     existingLink.remove();
   }
@@ -779,22 +775,16 @@ export function applyThemeStyles(config: ThemeBuilderConfig) {
     const link = document.createElement('link');
     link.href = fontUrl;
     link.rel = 'stylesheet';
+    link.setAttribute('data-storefront-fonts', 'true');
     document.head.appendChild(link);
   }
 
-  // Set font family CSS variables
-  root.style.setProperty('--font-display', `"${typography.displayFont}", serif`);
-  root.style.setProperty('--font-body', `"${typography.bodyFont}", sans-serif`);
-  root.style.setProperty('--font-heading-weight', typography.headingWeight);
-  root.style.setProperty('--font-body-weight', typography.bodyWeight);
-  
   // Letter spacing
   const letterSpacingMap: Record<string, string> = {
     tight: '-0.025em',
     normal: '0',
     wide: '0.05em',
   };
-  root.style.setProperty('--letter-spacing', letterSpacingMap[typography.letterSpacing] || '0');
   
   // Heading scale
   const headingScaleMap: Record<string, string> = {
@@ -803,31 +793,110 @@ export function applyThemeStyles(config: ThemeBuilderConfig) {
     large: '1.5',
     display: '1.75',
   };
-  root.style.setProperty('--heading-scale', headingScaleMap[typography.headingScale] || '1.25');
 
-  // Layout variables
+  // Border radius
   const borderRadiusMap: Record<string, string> = {
     none: '0',
     small: '0.25rem',
     medium: '0.5rem',
     large: '1rem',
   };
-  root.style.setProperty('--radius', borderRadiusMap[layout.borderRadius] || '0.5rem');
   
+  // Container width
   const containerWidthMap: Record<string, string> = {
     narrow: '1024px',
     standard: '1280px',
     wide: '1440px',
     full: '100%',
   };
-  root.style.setProperty('--container-width', containerWidthMap[layout.containerWidth] || '1280px');
   
+  // Section spacing
   const sectionSpacingMap: Record<string, string> = {
     compact: '2rem',
     normal: '4rem',
     spacious: '6rem',
   };
-  root.style.setProperty('--section-spacing', sectionSpacingMap[layout.sectionSpacing] || '4rem');
+
+  // Apply to container if found (scoped to storefront)
+  if (container) {
+    // Apply colors
+    Object.entries(colorMappings).forEach(([key, value]) => {
+      container.style.setProperty(`--${key}`, value);
+    });
+
+    // Apply typography
+    container.style.setProperty('--font-display', `"${typography.displayFont}", serif`);
+    container.style.setProperty('--font-body', `"${typography.bodyFont}", sans-serif`);
+    container.style.setProperty('--font-heading-weight', typography.headingWeight);
+    container.style.setProperty('--font-body-weight', typography.bodyWeight);
+    container.style.setProperty('--letter-spacing', letterSpacingMap[typography.letterSpacing] || '0');
+    container.style.setProperty('--heading-scale', headingScaleMap[typography.headingScale] || '1.25');
+
+    // Apply layout
+    container.style.setProperty('--radius', borderRadiusMap[layout.borderRadius] || '0.5rem');
+    container.style.setProperty('--container-width', containerWidthMap[layout.containerWidth] || '1280px');
+    container.style.setProperty('--section-spacing', sectionSpacingMap[layout.sectionSpacing] || '4rem');
+
+    // Set font families on container
+    container.style.fontFamily = `"${typography.bodyFont}", sans-serif`;
+    container.style.backgroundColor = `hsl(${colors.background})`;
+    container.style.color = `hsl(${colors.foreground})`;
+  } else {
+    // Fallback: inject scoped CSS into a style tag for the storefront class
+    let styleEl = document.getElementById('storefront-theme-styles') as HTMLStyleElement;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'storefront-theme-styles';
+      document.head.appendChild(styleEl);
+    }
+
+    const cssVars = Object.entries(colorMappings)
+      .map(([key, value]) => `--${key}: ${value};`)
+      .join('\n  ');
+
+    styleEl.textContent = `
+.storefront-themed {
+  ${cssVars}
+  --font-display: "${typography.displayFont}", serif;
+  --font-body: "${typography.bodyFont}", sans-serif;
+  --font-heading-weight: ${typography.headingWeight};
+  --font-body-weight: ${typography.bodyWeight};
+  --letter-spacing: ${letterSpacingMap[typography.letterSpacing] || '0'};
+  --heading-scale: ${headingScaleMap[typography.headingScale] || '1.25'};
+  --radius: ${borderRadiusMap[layout.borderRadius] || '0.5rem'};
+  --container-width: ${containerWidthMap[layout.containerWidth] || '1280px'};
+  --section-spacing: ${sectionSpacingMap[layout.sectionSpacing] || '4rem'};
+  font-family: "${typography.bodyFont}", sans-serif;
+  background-color: hsl(${colors.background});
+  color: hsl(${colors.foreground});
+}
+.storefront-themed h1,
+.storefront-themed h2,
+.storefront-themed h3,
+.storefront-themed h4,
+.storefront-themed h5,
+.storefront-themed h6 {
+  font-family: "${typography.displayFont}", serif;
+  font-weight: ${typography.headingWeight};
+}
+`;
+  }
+}
+
+// Remove storefront theme styles (cleanup)
+export function removeStorefrontThemeStyles() {
+  const container = document.getElementById('storefront-root');
+  if (container) {
+    container.removeAttribute('style');
+  }
+  const styleEl = document.getElementById('storefront-theme-styles');
+  if (styleEl) {
+    styleEl.remove();
+  }
+  const fontLink = document.querySelector('link[data-storefront-fonts]');
+  if (fontLink) {
+    fontLink.remove();
+  }
 }
 
 // Get theme by ID with fallback
