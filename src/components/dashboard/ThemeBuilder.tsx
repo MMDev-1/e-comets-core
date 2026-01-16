@@ -8,10 +8,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { 
-  Save, Loader2, Eye, RotateCcw, Monitor, Smartphone, 
+  Save, Loader2, Eye, RotateCcw, Monitor, Smartphone, Tablet,
   Palette, Layout, Layers, ToggleLeft, Sparkles, Code,
   Home, ShoppingBag, FolderOpen, Menu, ShoppingCart,
-  Undo2, Redo2, Upload, Download, Send, Store, History
+  Undo2, Redo2, Upload, Download, Send, Store, History,
+  Maximize2, Minimize2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -45,17 +46,19 @@ function LivePreview({
   config, 
   viewMode,
   activePage,
+  isExpanded,
 }: { 
   config: ThemeBuilderConfig; 
-  viewMode: 'desktop' | 'mobile';
+  viewMode: 'desktop' | 'tablet' | 'mobile';
   activePage: string;
+  isExpanded?: boolean;
 }) {
   const { branding } = config;
   
   return (
     <div className={cn(
       'bg-muted rounded-lg overflow-hidden border shadow-inner transition-all duration-300 mx-auto',
-      viewMode === 'mobile' ? 'w-[375px]' : 'w-full'
+      viewMode === 'mobile' ? 'w-[375px]' : viewMode === 'tablet' ? 'w-[768px]' : 'w-full'
     )}>
       {/* Browser Chrome */}
       <div className="bg-background border-b px-3 py-2 flex items-center gap-2">
@@ -73,7 +76,7 @@ function LivePreview({
       
       {/* Preview Content */}
       <div 
-        className="h-[calc(100vh-200px)] overflow-auto"
+        className="h-full overflow-auto"
         style={{
           '--primary': branding.colors.primary,
           '--primary-foreground': branding.colors.primaryForeground,
@@ -429,7 +432,8 @@ export function ThemeBuilder() {
   
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
-  const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('desktop');
+  const [viewMode, setViewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [previewExpanded, setPreviewExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState('theme');
   const [activePage, setActivePage] = useState('homepage');
   const [publishDialogOpen, setPublishDialogOpen] = useState(false);
@@ -730,12 +734,21 @@ export function ThemeBuilder() {
               <button 
                 onClick={() => setViewMode('desktop')} 
                 className={cn('p-1.5 rounded-md transition-colors', viewMode === 'desktop' ? 'bg-background shadow-sm' : 'hover:bg-background/50')}
+                title="Desktop"
               >
                 <Monitor className="h-4 w-4" />
               </button>
               <button 
+                onClick={() => setViewMode('tablet')} 
+                className={cn('p-1.5 rounded-md transition-colors', viewMode === 'tablet' ? 'bg-background shadow-sm' : 'hover:bg-background/50')}
+                title="Tablet"
+              >
+                <Tablet className="h-4 w-4" />
+              </button>
+              <button 
                 onClick={() => setViewMode('mobile')} 
                 className={cn('p-1.5 rounded-md transition-colors', viewMode === 'mobile' ? 'bg-background shadow-sm' : 'hover:bg-background/50')}
+                title="Mobile"
               >
                 <Smartphone className="h-4 w-4" />
               </button>
@@ -797,46 +810,128 @@ export function ThemeBuilder() {
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="flex">
-        {/* Left Panel - Theme & Branding Combined */}
-        <div className="w-[400px] border-r bg-muted/30 min-h-[calc(100vh-65px)] shrink-0">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full">
-            <div className="border-b px-2">
-              <TabsList className="w-full justify-start h-11 bg-transparent p-0 gap-0">
+      {/* Main Content - Stacked Layout */}
+      <div className="flex flex-col">
+        {/* Top Section - Full Width Preview */}
+        <div className={cn(
+          "bg-muted/50 border-b transition-all duration-300",
+          previewExpanded ? "h-[70vh]" : "h-[45vh]"
+        )}>
+          <div className="h-full p-4 flex flex-col">
+            {/* Preview Header with Size Controls */}
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-medium text-muted-foreground">Live Preview</span>
+                <div className="flex items-center bg-background rounded-lg p-1 shadow-sm border">
+                  <button 
+                    onClick={() => setViewMode('desktop')} 
+                    className={cn(
+                      'px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
+                      viewMode === 'desktop' 
+                        ? 'bg-primary text-primary-foreground shadow-sm' 
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                    )}
+                  >
+                    <Monitor className="h-3.5 w-3.5" />
+                    Desktop
+                  </button>
+                  <button 
+                    onClick={() => setViewMode('tablet')} 
+                    className={cn(
+                      'px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
+                      viewMode === 'tablet' 
+                        ? 'bg-primary text-primary-foreground shadow-sm' 
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                    )}
+                  >
+                    <Tablet className="h-3.5 w-3.5" />
+                    Tablet
+                  </button>
+                  <button 
+                    onClick={() => setViewMode('mobile')} 
+                    className={cn(
+                      'px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
+                      viewMode === 'mobile' 
+                        ? 'bg-primary text-primary-foreground shadow-sm' 
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                    )}
+                  >
+                    <Smartphone className="h-3.5 w-3.5" />
+                    Mobile
+                  </button>
+                </div>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => setPreviewExpanded(!previewExpanded)}
+                className="gap-1.5"
+              >
+                {previewExpanded ? (
+                  <>
+                    <Minimize2 className="h-4 w-4" />
+                    Collapse
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="h-4 w-4" />
+                    Expand
+                  </>
+                )}
+              </Button>
+            </div>
+            
+            {/* Preview Container */}
+            <div className="flex-1 overflow-hidden">
+              <LivePreview 
+                config={config} 
+                viewMode={viewMode}
+                activePage={activePage}
+                isExpanded={previewExpanded}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Section - Theme Selection & Branding */}
+        <div className="flex-1 min-h-[calc(100vh-45vh-65px)]">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <div className="border-b px-4 bg-background">
+              <TabsList className="h-12 bg-transparent p-0 gap-4">
                 <TabsTrigger 
                   value="theme" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 text-xs gap-1.5"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-1 py-3 text-sm gap-2"
                 >
-                  <Palette className="h-3.5 w-3.5" />
-                  Theme & Branding
+                  <Palette className="h-4 w-4" />
+                  Select Theme
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="branding" 
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-1 py-3 text-sm gap-2"
+                >
+                  <Layout className="h-4 w-4" />
+                  Branding
                 </TabsTrigger>
                 <TabsTrigger 
                   value="features" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 text-xs gap-1.5"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-1 py-3 text-sm gap-2"
                 >
-                  <ToggleLeft className="h-3.5 w-3.5" />
+                  <ToggleLeft className="h-4 w-4" />
                   Features
                 </TabsTrigger>
               </TabsList>
             </div>
 
-            <div className="p-4">
-              <TabsContent value="theme" className="mt-0 space-y-6">
-                {/* Theme Selector */}
-                <div>
-                  <ThemeSelector 
-                    selectedTheme={config.themeId} 
-                    onSelectTheme={handleThemeChange} 
-                  />
-                </div>
-                
-                {/* Branding Panel - Always visible below themes */}
-                <div className="border-t pt-6">
-                  <h3 className="font-semibold text-sm mb-4 flex items-center gap-2">
-                    <Palette className="h-4 w-4 text-primary" />
-                    Customize Branding
-                  </h3>
+            <div className="p-6 bg-muted/30 overflow-auto max-h-[calc(55vh-65px)]">
+              <TabsContent value="theme" className="mt-0">
+                <ThemeSelector 
+                  selectedTheme={config.themeId} 
+                  onSelectTheme={handleThemeChange} 
+                />
+              </TabsContent>
+              
+              <TabsContent value="branding" className="mt-0">
+                <div className="max-w-4xl">
                   <BrandingPanel 
                     branding={config.branding} 
                     onChange={(branding) => updateConfig('branding', branding)} 
@@ -846,22 +941,15 @@ export function ThemeBuilder() {
               </TabsContent>
 
               <TabsContent value="features" className="mt-0">
-                <FeatureToggles 
-                  features={config.features} 
-                  onChange={(features) => updateConfig('features', features)} 
-                />
+                <div className="max-w-4xl">
+                  <FeatureToggles 
+                    features={config.features} 
+                    onChange={(features) => updateConfig('features', features)} 
+                  />
+                </div>
               </TabsContent>
             </div>
           </Tabs>
-        </div>
-
-        {/* Right Panel - Live Preview */}
-        <div className="flex-1 p-4 bg-muted/50 min-h-[calc(100vh-65px)]">
-          <LivePreview 
-            config={config} 
-            viewMode={viewMode}
-            activePage={activePage}
-          />
         </div>
       </div>
       

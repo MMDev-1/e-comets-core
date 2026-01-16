@@ -208,35 +208,33 @@ export function ThemeSelector({ selectedTheme, onSelectTheme }: ThemeSelectorPro
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-semibold text-base flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />
+          <h3 className="font-semibold text-lg flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
             Choose Your Theme
           </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Select a theme that matches your industry
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Select a theme that matches your industry — each theme includes unique colors, fonts, and styling
           </p>
         </div>
-        <Button 
-          variant="outline" 
-          size="sm" 
-          className="gap-1.5 text-xs"
-          onClick={() => handlePreview(selectedTheme)}
-        >
-          <Eye className="h-3.5 w-3.5" />
-          Full Preview
-        </Button>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+            <Star className="h-3.5 w-3.5 fill-current" />
+            <span>Current: <strong>{businessThemes[selectedTheme]?.name || selectedTheme}</strong></span>
+          </div>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="gap-1.5"
+            onClick={() => handlePreview(selectedTheme)}
+          >
+            <Eye className="h-4 w-4" />
+            Full Preview
+          </Button>
+        </div>
       </div>
 
-      {/* Current Selection Indicator */}
-      <div className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg bg-primary/10 text-primary">
-        <Star className="h-3.5 w-3.5 fill-current" />
-        <span>
-          Current: <strong>{businessThemes[selectedTheme]?.name || selectedTheme}</strong>
-        </span>
-      </div>
-
-      {/* Theme Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {/* Theme Grid - Responsive full width */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
         {themes.map((theme) => (
           <ThemeCard
             key={theme.id}
