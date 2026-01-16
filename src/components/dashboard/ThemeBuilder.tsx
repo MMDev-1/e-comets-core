@@ -718,12 +718,16 @@ export function ThemeBuilder() {
       </div>
 
       {/* Main Content */}
-      <div className="flex flex-col lg:flex-row">
-        {/* Preview Panel */}
-        <div className="lg:w-1/2 xl:w-3/5 border-b lg:border-b-0 lg:border-r bg-muted/30">
-          <div className="p-4">
-            {/* Device Switcher */}
-            <div className="flex items-center justify-center gap-1 mb-4">
+      <main className="mx-auto max-w-6xl px-6 py-6 space-y-10">
+        {/* Preview */}
+        <section className="rounded-xl border bg-muted/30 p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-sm font-medium">Preview</h2>
+              <p className="text-sm text-muted-foreground">This is how your storefront will look.</p>
+            </div>
+
+            <div className="flex items-center justify-center gap-1">
               {[
                 { mode: 'desktop' as const, icon: Monitor, label: 'Desktop' },
                 { mode: 'tablet' as const, icon: Tablet, label: 'Tablet' },
@@ -734,8 +738,8 @@ export function ThemeBuilder() {
                   onClick={() => setViewMode(mode)}
                   className={cn(
                     'px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2',
-                    viewMode === mode 
-                      ? 'bg-primary text-primary-foreground' 
+                    viewMode === mode
+                      ? 'bg-primary text-primary-foreground'
                       : 'bg-background text-muted-foreground hover:text-foreground hover:bg-muted border'
                   )}
                 >
@@ -744,74 +748,73 @@ export function ThemeBuilder() {
                 </button>
               ))}
             </div>
-            
-            {/* Preview Frame */}
-            <div className="h-[50vh] lg:h-[calc(100vh-140px)]">
-              <LivePreview 
-                config={config} 
-                viewMode={viewMode}
-                activePage={activePage}
-              />
-            </div>
           </div>
-        </div>
 
-        {/* Settings Panel */}
-        <div className="lg:w-1/2 xl:w-2/5 overflow-auto" style={{ maxHeight: 'calc(100vh - 60px)' }}>
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <div className="sticky top-0 border-b bg-background z-10">
-              <TabsList className="w-full justify-start h-12 bg-transparent rounded-none px-4 gap-0">
-                <TabsTrigger 
-                  value="theme" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 text-sm"
-                >
-                  Theme
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="branding" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 text-sm"
-                >
-                  Colors & Fonts
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="features" 
-                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 text-sm"
-                >
-                  Features
-                </TabsTrigger>
-              </TabsList>
-            </div>
+          <div className="h-[60vh] min-h-[420px]">
+            <LivePreview config={config} viewMode={viewMode} activePage={activePage} />
+          </div>
+        </section>
 
-            <div className="p-4">
-              <TabsContent value="theme" className="mt-0">
-                <div className="mb-4">
-                  <h3 className="font-medium mb-1">Choose a Theme</h3>
-                  <p className="text-sm text-muted-foreground">Pick a design that fits your store's style</p>
-                </div>
-                <ThemeSelector 
-                  selectedTheme={config.themeId} 
-                  onSelectTheme={handleThemeChange} 
-                />
-              </TabsContent>
-              
-              <TabsContent value="branding" className="mt-0">
-                <BrandingPanel 
-                  branding={config.branding} 
-                  onChange={(branding) => updateConfig('branding', branding)} 
-                  themeId={config.themeId}
-                />
-              </TabsContent>
+        {/* Theme selection */}
+        <section>
+          <div className="mb-4">
+            <h2 className="text-base font-semibold">1. Choose a theme</h2>
+            <p className="text-sm text-muted-foreground">Click a theme to apply it. Then customize colors & fonts below.</p>
+          </div>
+          <ThemeSelector selectedTheme={config.themeId} onSelectTheme={handleThemeChange} />
+        </section>
 
-              <TabsContent value="features" className="mt-0">
-                <FeatureToggles 
-                  features={config.features} 
-                  onChange={(features) => updateConfig('features', features)} 
-                />
-              </TabsContent>
-            </div>
-          </Tabs>
-        </div>
-      </div>
+        {/* Customize */}
+        <section className="rounded-xl border bg-background">
+          <div className="p-4 border-b">
+            <h2 className="text-base font-semibold">2. Customize</h2>
+            <p className="text-sm text-muted-foreground">Optional: fine-tune branding and feature switches.</p>
+          </div>
+          <div className="p-4">
+            <Accordion type="multiple" defaultValue={['branding']}>
+              <AccordionItem value="branding">
+                <AccordionTrigger>Colors & Fonts</AccordionTrigger>
+                <AccordionContent>
+                  <BrandingPanel
+                    branding={config.branding}
+                    onChange={(branding) => updateConfig('branding', branding)}
+                    themeId={config.themeId}
+                  />
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="features">
+                <AccordionTrigger>Features</AccordionTrigger>
+                <AccordionContent>
+                  <FeatureToggles
+                    features={config.features}
+                    onChange={(features) => updateConfig('features', features)}
+                  />
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </div>
+        </section>
+
+        {/* Advanced */}
+        <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-8">
+          <p className="text-sm text-muted-foreground">Advanced tools</p>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setExportImportOpen(true)}>
+              <Download className="h-4 w-4 mr-1.5" />
+              Import / Export
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setMarketplaceOpen(true)}>
+              <Store className="h-4 w-4 mr-1.5" />
+              Marketplace
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setVersionHistoryOpen(true)}>
+              <History className="h-4 w-4 mr-1.5" />
+              History
+            </Button>
+          </div>
+        </section>
+      </main>
       
       {/* Publish Dialog */}
       <PublishDialog
