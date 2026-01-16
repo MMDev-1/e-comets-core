@@ -428,6 +428,7 @@ export function SectionSettingsPanel({
             <div className="divide-y">
               <SettingGroup title="Content" icon={Type}>
                 {renderBasicSettings()}
+              </SettingGroup>
             </div>
           </TabsContent>
 
@@ -463,9 +464,6 @@ export function SectionSettingsPanel({
                 />
               </SettingGroup>
 
-              {groupedSettings.appearance.map(({ key, setting }) =>
-                renderSettingField(key, setting)
-              )}
             </div>
           </TabsContent>
 
@@ -498,9 +496,6 @@ export function SectionSettingsPanel({
                 />
               </SettingGroup>
 
-              {groupedSettings.layout.map(({ key, setting }) =>
-                renderSettingField(key, setting)
-              )}
             </div>
           </TabsContent>
         </Tabs>
