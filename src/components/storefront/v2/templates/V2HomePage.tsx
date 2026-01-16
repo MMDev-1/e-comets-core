@@ -90,29 +90,37 @@ export function V2HomePage({
     }
   };
 
+  // Convert heroSlides to proper format
+  const formattedSlides = heroSlides.map(slide => ({
+    id: slide.id,
+    title: slide.title,
+    subtitle: slide.subtitle,
+    image: slide.backgroundImage,
+    cta: slide.ctaText && slide.ctaLink ? { text: slide.ctaText, href: slide.ctaLink } : undefined,
+  }));
+
   return (
     <div className="min-h-screen bg-background">
       {/* Top Bar */}
       {announcement && (
         <V2TopBar
-          announcement={announcement}
-          showLanguage
-          showCurrency
-          phone={store.phone}
+          announcements={[{ id: '1', text: announcement }]}
+          showPhone={!!store.phone}
+          phoneNumber={store.phone}
         />
       )}
 
       {/* Header */}
       <V2Header
         storeName={store.name}
-        logoUrl={store.logo}
-        categories={categories}
-        cartItemCount={cartItemCount}
+        logo={store.logo}
+        navigation={categories.map(c => ({ id: c.id, label: c.name, href: `/categories/${c.slug}` }))}
+        cartCount={cartItemCount}
         wishlistCount={wishlistCount}
       />
 
       {/* Hero */}
-      <V2HeroCarousel slides={heroSlides} autoplay autoplayInterval={5000} />
+      <V2HeroCarousel slides={formattedSlides} autoPlay interval={5000} />
 
       {/* Trust Badges */}
       <V2TrustBadges layout="inline" />
@@ -216,7 +224,10 @@ export function V2HomePage({
       <V2Footer
         storeName={store.name}
         description={store.description}
-        socialLinks={store.socialLinks}
+        socialLinks={store.socialLinks ? Object.entries(store.socialLinks).map(([platform, url]) => ({
+          platform: platform as 'facebook' | 'instagram' | 'twitter' | 'youtube',
+          url,
+        })) : undefined}
         showNewsletter={false}
       />
 
