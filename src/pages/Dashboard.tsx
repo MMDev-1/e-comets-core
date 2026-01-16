@@ -35,7 +35,7 @@ import { LowStockAlerts } from '@/components/dashboard/LowStockAlerts';
 import { DomainConnect } from '@/components/dashboard/DomainConnect';
 import { ActivityLog } from '@/components/dashboard/ActivityLog';
 import { WebhookIntegrations } from '@/components/dashboard/WebhookIntegrations';
-import { V2PageBuilder } from '@/components/dashboard/V2PageBuilder';
+import { UnifiedPageBuilder } from '@/components/dashboard/UnifiedPageBuilder';
 import { useWebhookDispatcher } from '@/hooks/useWebhookDispatcher';
 import { Loader2 } from 'lucide-react';
 
@@ -146,7 +146,7 @@ export default function Dashboard() {
       return <ThemeBuilder />;
     }
     if (path === '/dashboard/page-builder') {
-      return <V2PageBuilder />;
+      return <UnifiedPageBuilder />;
     }
     if (path === '/dashboard/analytics') {
       return <AnalyticsDashboard />;
