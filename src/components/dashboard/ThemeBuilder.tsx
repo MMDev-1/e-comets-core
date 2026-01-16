@@ -455,6 +455,7 @@ export function ThemeBuilder() {
   const [marketplaceOpen, setMarketplaceOpen] = useState(false);
   const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
   const [themePreviewOpen, setThemePreviewOpen] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   
   // Track saved config for diff comparison
   const savedConfigRef = useRef<ThemeBuilderConfig | null>(
@@ -484,6 +485,16 @@ export function ThemeBuilder() {
 
   // Theme preview is handled inline in LivePreview component
   // Do NOT apply theme styles to document root from admin dashboard
+
+  // Track unsaved changes
+  useEffect(() => {
+    if (savedConfigRef.current) {
+      const hasChanges = JSON.stringify(config) !== JSON.stringify(savedConfigRef.current);
+      setHasUnsavedChanges(hasChanges);
+    } else {
+      setHasUnsavedChanges(true);
+    }
+  }, [config]);
 
   // Update handlers
   const updateConfig = useCallback(<K extends keyof ThemeBuilderConfig>(
@@ -562,6 +573,7 @@ export function ThemeBuilder() {
       if (error) throw error;
       
       savedConfigRef.current = config;
+      setHasUnsavedChanges(false);
       toast({ title: 'Theme saved successfully!' });
       if (data) setStore(data as typeof store);
     } catch (error) {
@@ -861,6 +873,25 @@ export function ThemeBuilder() {
         currentTheme={config.themeId}
         onSelectTheme={handleThemeChange}
       />
+
+      {/* Floating Save Button */}
+      {hasUnsavedChanges && (
+        <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
+          <Button
+            size="lg"
+            onClick={handleSave}
+            disabled={saving}
+            className="shadow-xl rounded-full px-6 gap-2"
+          >
+            {saving ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
+            Save Changes
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
