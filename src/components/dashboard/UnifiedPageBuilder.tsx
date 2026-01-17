@@ -56,8 +56,8 @@ export function UnifiedPageBuilder() {
 
   return (
     <div className="h-full flex flex-col bg-background overflow-hidden">
-      {/* Header */}
-      <header className="flex items-center justify-between px-6 py-4 border-b bg-card shrink-0">
+      {/* Header - fixed height */}
+      <header className="flex items-center justify-between px-6 py-4 border-b bg-card shrink-0 z-10">
         <div className="flex items-center gap-3">
           <Layers className="h-6 w-6 text-primary" />
           <div>
@@ -82,9 +82,9 @@ export function UnifiedPageBuilder() {
         </div>
       </header>
 
-      {/* Preview Area */}
-      <div className="flex-1 overflow-hidden p-4">
-        <div className="h-full rounded-lg border bg-muted/30 overflow-hidden">
+      {/* Preview Area - takes remaining space */}
+      <div className="flex-1 min-h-0 overflow-hidden p-4">
+        <div className="h-full rounded-lg border bg-muted/30 overflow-auto">
           <V2LivePreview
             sections={sections.homepage}
             selectedSectionId={null}
