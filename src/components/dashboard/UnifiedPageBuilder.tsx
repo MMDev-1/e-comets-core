@@ -521,7 +521,7 @@ export function UnifiedPageBuilder() {
   // Preview Mode - Simple view with sections list and Edit Theme button
   if (!isFullScreenMode) {
     return (
-      <div className="h-full flex flex-col bg-background">
+      <div className="h-full flex flex-col bg-background overflow-hidden">
         {/* Top Bar */}
         <header className="flex items-center justify-between px-6 py-4 border-b bg-card shrink-0">
           <div className="flex items-center gap-3">
@@ -546,9 +546,9 @@ export function UnifiedPageBuilder() {
           </div>
         </header>
 
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex min-h-0">
           {/* Left - Sections List */}
-          <div className="w-80 border-r bg-card flex flex-col shrink-0">
+          <div className="w-80 border-r bg-card flex flex-col shrink-0 overflow-hidden">
             <div className="p-4 border-b">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
@@ -642,7 +642,7 @@ export function UnifiedPageBuilder() {
           </div>
 
           {/* Right - Section Settings */}
-          <div className="w-80 border-l bg-card shrink-0">
+          <div className="w-80 border-l bg-card shrink-0 overflow-hidden">
             {selectedSection ? (
               <V2SectionSettingsPanel
                 section={selectedSection}
@@ -749,7 +749,7 @@ export function UnifiedPageBuilder() {
       </header>
 
       {/* Main Content */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex min-h-0">
         {/* Left Panel - Themes & Sections */}
         <div className="w-80 border-r bg-card flex flex-col shrink-0 overflow-hidden">
           <Tabs value={leftTab} onValueChange={(v) => setLeftTab(v as typeof leftTab)} className="flex flex-col h-full overflow-hidden">
@@ -866,7 +866,7 @@ export function UnifiedPageBuilder() {
         </div>
 
         {/* Right Panel - Section Settings */}
-        <div className="w-80 border-l bg-card shrink-0">
+        <div className="w-80 border-l bg-card shrink-0 overflow-hidden">
           {selectedSection ? (
             <V2SectionSettingsPanel
               section={selectedSection}
