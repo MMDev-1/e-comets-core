@@ -385,7 +385,7 @@ export function V2LivePreview({
 
   return (
     <div className="h-full flex flex-col overflow-hidden p-4">
-      <div className={cn('mx-auto bg-background shadow-xl rounded-lg overflow-hidden flex flex-col flex-1 min-h-0', containerWidth)}>
+      <div className={cn('mx-auto bg-background shadow-xl rounded-lg overflow-hidden flex flex-col flex-1 min-h-0 relative isolate transform-gpu', containerWidth)}>
         {/* Browser Chrome */}
         <div className="bg-muted border-b px-3 py-2 flex items-center gap-2 shrink-0">
           <div className="flex gap-1.5">
@@ -401,7 +401,7 @@ export function V2LivePreview({
         </div>
 
         {/* Preview Content - Scrollable */}
-        <div className="flex-1 overflow-auto bg-background">
+        <div className="flex-1 overflow-auto bg-background overscroll-contain">
           {enabledSections.length === 0 ? (
             <div className="flex items-center justify-center h-64 text-muted-foreground">
               <p>Add sections to see preview</p>
