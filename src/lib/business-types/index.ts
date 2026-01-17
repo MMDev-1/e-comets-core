@@ -13,6 +13,9 @@ import { kidsConfig } from './configs/kids';
 // Export all types
 export * from './types';
 
+// Export demo data
+export { createDemoSections, getDemoStoreData, DEMO_IMAGES, DEMO_CONTENT } from './demo-data';
+
 // Business Type Registry
 export const businessTypeRegistry: Record<BusinessType, BusinessTypeConfig> = {
   fashion: fashionConfig,
