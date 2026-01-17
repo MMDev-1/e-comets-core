@@ -154,10 +154,10 @@ export default function ThemedStorefront() {
   const pageBuilderConfig = store.settings?.pageBuilderConfig;
   const storeThemeConfig = store.settings?.storeThemeConfig;
   
-  // Prefer new storeThemeConfig, fallback to old pageBuilderConfig
-  const homepageSections = storeThemeConfig?.pages?.homepage 
+  // Prefer new storeThemeConfig, fallback to old pageBuilderConfig, then default sections
+  const homepageSections: V2SectionConfig[] = storeThemeConfig?.pages?.homepage 
     ? convertToV2Sections(storeThemeConfig.pages.homepage)
-    : (pageBuilderConfig?.pages?.homepage || []);
+    : (pageBuilderConfig?.pages?.homepage || getDefaultSections(store));
 
   return (
     <WishlistProvider storeId={store.id}>
@@ -197,16 +197,102 @@ function convertToV2Sections(sections: SectionInstance[]): V2SectionConfig[] {
 // Map new section types to V2 section types
 function mapSectionType(type: string): any {
   const typeMap: Record<string, string> = {
-    'hero-banner': 'hero-carousel',
-    'featured-products': 'product-grid',
-    'product-grid': 'product-grid',
-    'category-grid': 'category-grid',
-    'testimonials': 'testimonials',
-    'newsletter': 'newsletter',
-    'trust-badges': 'trust-badges',
-    'promo-banner': 'promo-banner',
-    'flash-deals': 'flash-deals',
-    'countdown-timer': 'flash-deals',
+    'hero-banner': 'v2-hero-carousel',
+    'featured-products': 'v2-product-grid',
+    'product-grid': 'v2-product-grid',
+    'category-grid': 'v2-category-grid',
+    'testimonials': 'v2-testimonials',
+    'newsletter': 'v2-newsletter',
+    'trust-badges': 'v2-trust-badges',
+    'promo-banner': 'v2-promo-banner',
+    'flash-deals': 'v2-flash-deals',
+    'countdown-timer': 'v2-flash-deals',
   };
   return typeMap[type] || type;
+}
+
+// Default sections when no page builder config exists
+function getDefaultSections(store: StoreData): V2SectionConfig[] {
+  return [
+    {
+      id: 'header-default',
+      type: 'v2-header',
+      enabled: true,
+      settings: {
+        storeName: store.name,
+        logo: store.logo_url,
+        isSticky: true,
+        showSearch: true,
+        showWishlist: true,
+      },
+      visibleOnDesktop: true,
+      visibleOnMobile: true,
+    },
+    {
+      id: 'hero-default',
+      type: 'v2-hero-fullscreen',
+      enabled: true,
+      settings: {
+        title: `Welcome to ${store.name}`,
+        subtitle: 'Discover Amazing Products',
+        description: store.description || 'Shop our latest collection of premium products.',
+        backgroundImage: store.banner_url || '',
+        backgroundOverlay: 'dark',
+        contentAlignment: 'center',
+        height: 'large',
+        primaryCtaText: 'Shop Now',
+        primaryCtaLink: `/store/${store.slug}/products`,
+      },
+      visibleOnDesktop: true,
+      visibleOnMobile: true,
+    },
+    {
+      id: 'products-default',
+      type: 'v2-product-grid',
+      enabled: true,
+      settings: {
+        title: 'Featured Products',
+        columns: 4,
+        limit: 8,
+        productSource: 'featured',
+      },
+      visibleOnDesktop: true,
+      visibleOnMobile: true,
+    },
+    {
+      id: 'categories-default',
+      type: 'v2-category-grid',
+      enabled: true,
+      settings: {
+        title: 'Shop by Category',
+        subtitle: 'Explore our collections',
+        columns: 4,
+        layout: 'square',
+        overlayStyle: 'gradient',
+      },
+      visibleOnDesktop: true,
+      visibleOnMobile: true,
+    },
+    {
+      id: 'newsletter-default',
+      type: 'v2-newsletter',
+      enabled: true,
+      settings: {
+        title: 'Stay Updated',
+        subtitle: 'Subscribe to our newsletter for exclusive offers and updates',
+      },
+      visibleOnDesktop: true,
+      visibleOnMobile: true,
+    },
+    {
+      id: 'footer-default',
+      type: 'v2-footer',
+      enabled: true,
+      settings: {
+        storeName: store.name,
+      },
+      visibleOnDesktop: true,
+      visibleOnMobile: true,
+    },
+  ];
 }
