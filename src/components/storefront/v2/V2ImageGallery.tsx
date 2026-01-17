@@ -27,7 +27,7 @@ export interface V2ImageGalleryProps {
 
 export function V2ImageGallery({
   title,
-  images,
+  images = [],
   layout = 'grid',
   columns = 3,
   gap = 'md',
@@ -37,6 +37,9 @@ export function V2ImageGallery({
 }: V2ImageGalleryProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  
+  // Safety check: ensure images is always an array
+  const safeImages = Array.isArray(images) ? images : [];
 
   const columnClasses = {
     2: 'grid-cols-2',
@@ -67,9 +70,9 @@ export function V2ImageGallery({
   const navigateLightbox = (direction: 'prev' | 'next') => {
     setActiveIndex((prev) => {
       if (direction === 'prev') {
-        return prev === 0 ? images.length - 1 : prev - 1;
+        return prev === 0 ? safeImages.length - 1 : prev - 1;
       }
-      return prev === images.length - 1 ? 0 : prev + 1;
+      return prev === safeImages.length - 1 ? 0 : prev + 1;
     });
   };
 
@@ -121,13 +124,13 @@ export function V2ImageGallery({
 
   const renderGrid = () => (
     <div className={cn('grid', columnClasses[columns], gapClasses[gap])}>
-      {images.map((image, index) => renderImage(image, index))}
+      {safeImages.map((image, index) => renderImage(image, index))}
     </div>
   );
 
   const renderMasonry = () => (
     <div className={cn('columns-2 md:columns-3', gapClasses[gap])}>
-      {images.map((image, index) => (
+      {safeImages.map((image, index) => (
         <div key={image.id} className="break-inside-avoid mb-4">
           {renderImage(image, index)}
         </div>
@@ -139,14 +142,19 @@ export function V2ImageGallery({
     <div className={cn('grid grid-cols-2 md:grid-cols-4', gapClasses[gap])}>
       {/* Featured large image */}
       <div className="col-span-2 row-span-2">
-        {images[0] && renderImage(images[0], 0)}
+        {safeImages[0] && renderImage(safeImages[0], 0)}
       </div>
       {/* Smaller images */}
-      {images.slice(1, 5).map((image, index) => (
+      {safeImages.slice(1, 5).map((image, index) => (
         <div key={image.id}>{renderImage(image, index + 1)}</div>
       ))}
     </div>
   );
+  
+  // Don't render if no images
+  if (safeImages.length === 0) {
+    return null;
+  }
 
   return (
     <section className={cn('py-8 md:py-12', className)}>
@@ -179,7 +187,7 @@ export function V2ImageGallery({
             </Button>
 
             {/* Navigation */}
-            {images.length > 1 && (
+            {safeImages.length > 1 && (
               <>
                 <Button
                   size="icon"
@@ -211,8 +219,8 @@ export function V2ImageGallery({
                 transition={{ duration: 0.2 }}
               >
                 <img
-                  src={images[activeIndex]?.src}
-                  alt={images[activeIndex]?.alt}
+                  src={safeImages[activeIndex]?.src}
+                  alt={safeImages[activeIndex]?.alt}
                   className="max-w-full max-h-[80vh] object-contain"
                 />
               </motion.div>
@@ -222,10 +230,10 @@ export function V2ImageGallery({
             <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
               <div className="flex items-center justify-between text-white">
                 <span className="text-sm">
-                  {activeIndex + 1} / {images.length}
+                  {activeIndex + 1} / {safeImages.length}
                 </span>
-                {images[activeIndex]?.caption && (
-                  <p className="text-sm">{images[activeIndex].caption}</p>
+                {safeImages[activeIndex]?.caption && (
+                  <p className="text-sm">{safeImages[activeIndex].caption}</p>
                 )}
               </div>
             </div>
