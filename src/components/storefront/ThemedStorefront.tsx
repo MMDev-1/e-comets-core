@@ -28,8 +28,9 @@ interface StoreData {
   settings: {
     pageBuilderConfig?: { pages: Record<string, V2SectionConfig[]>; updatedAt?: string };
     storeThemeConfig?: StoreThemeConfig; // New PageBuilder config
-    themeBuilderConfig?: ThemeBuilderConfig;
+    themeBuilderConfig?: ThemeBuilderConfig & { pages?: Record<string, any[]> };
     themeConfig?: any;
+    pageLayout?: { sections: any[] };
   } | null;
 }
 
@@ -150,14 +151,8 @@ export default function ThemedStorefront() {
     );
   }
 
-  // Get page builder sections - support both old and new config formats
-  const pageBuilderConfig = store.settings?.pageBuilderConfig;
-  const storeThemeConfig = store.settings?.storeThemeConfig;
-  
-  // Prefer new storeThemeConfig, fallback to old pageBuilderConfig, then default sections
-  const homepageSections: V2SectionConfig[] = storeThemeConfig?.pages?.homepage 
-    ? convertToV2Sections(storeThemeConfig.pages.homepage)
-    : (pageBuilderConfig?.pages?.homepage || getDefaultSections(store));
+  // Get page sections from multiple possible sources (priority order)
+  const homepageSections = getHomepageSections(store);
 
   return (
     <WishlistProvider storeId={store.id}>
@@ -179,7 +174,35 @@ export default function ThemedStorefront() {
   );
 }
 
-// Helper to convert new SectionInstance format to V2SectionConfig format
+// Get homepage sections from various config sources
+function getHomepageSections(store: StoreData): V2SectionConfig[] {
+  const settings = store.settings;
+  
+  // Priority 1: New storeThemeConfig from new PageBuilder
+  if (settings?.storeThemeConfig?.pages?.homepage?.length) {
+    return convertToV2Sections(settings.storeThemeConfig.pages.homepage);
+  }
+  
+  // Priority 2: Old pageBuilderConfig (V2 sections format)
+  if (settings?.pageBuilderConfig?.pages?.homepage?.length) {
+    return settings.pageBuilderConfig.pages.homepage;
+  }
+  
+  // Priority 3: themeBuilderConfig.pages.homepage sections
+  if (settings?.themeBuilderConfig?.pages?.homepage?.sections?.length) {
+    return convertThemeBuilderSections(settings.themeBuilderConfig.pages.homepage.sections);
+  }
+  
+  // Priority 4: pageLayout sections (older format)
+  if (settings?.pageLayout?.sections?.length) {
+    return convertPageLayoutSections(settings.pageLayout.sections);
+  }
+  
+  // Priority 5: Generate default sections based on store theme (business type)
+  return getDefaultSectionsForTheme(store);
+}
+
+// Convert SectionInstance format to V2SectionConfig format
 function convertToV2Sections(sections: SectionInstance[]): V2SectionConfig[] {
   return sections
     .filter(s => s.enabled)
@@ -194,105 +217,207 @@ function convertToV2Sections(sections: SectionInstance[]): V2SectionConfig[] {
     }));
 }
 
-// Map new section types to V2 section types
-function mapSectionType(type: string): any {
-  const typeMap: Record<string, string> = {
-    'hero-banner': 'v2-hero-carousel',
-    'featured-products': 'v2-product-grid',
-    'product-grid': 'v2-product-grid',
-    'category-grid': 'v2-category-grid',
-    'testimonials': 'v2-testimonials',
-    'newsletter': 'v2-newsletter',
-    'trust-badges': 'v2-trust-badges',
-    'promo-banner': 'v2-promo-banner',
-    'flash-deals': 'v2-flash-deals',
-    'countdown-timer': 'v2-flash-deals',
-  };
-  return typeMap[type] || type;
+// Convert themeBuilderConfig.pages.homepage.sections format
+function convertThemeBuilderSections(sections: any[]): V2SectionConfig[] {
+  return sections
+    .filter(s => s.enabled !== false)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map(section => ({
+      id: section.id,
+      type: mapSectionType(section.type),
+      enabled: section.enabled !== false,
+      settings: section.settings || {},
+      visibleOnDesktop: section.visibleOnDesktop !== false,
+      visibleOnMobile: section.visibleOnMobile !== false,
+    }));
 }
 
-// Default sections when no page builder config exists
-function getDefaultSections(store: StoreData): V2SectionConfig[] {
-  return [
-    {
-      id: 'header-default',
-      type: 'v2-header',
-      enabled: true,
-      settings: {
-        storeName: store.name,
-        logo: store.logo_url,
-        isSticky: true,
-        showSearch: true,
-        showWishlist: true,
-      },
+// Convert pageLayout.sections format (oldest format)
+function convertPageLayoutSections(sections: any[]): V2SectionConfig[] {
+  return sections
+    .filter(s => s.enabled !== false)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map(section => ({
+      id: section.id,
+      type: mapSectionType(section.type),
+      enabled: section.enabled !== false,
+      settings: section.settings || {},
       visibleOnDesktop: true,
       visibleOnMobile: true,
-    },
-    {
-      id: 'hero-default',
-      type: 'v2-hero-fullscreen',
-      enabled: true,
-      settings: {
+    }));
+}
+
+// Map various section type names to V2 section types
+function mapSectionType(type: string): any {
+  const typeMap: Record<string, string> = {
+    // Hero variants
+    'hero': 'v2-hero-carousel',
+    'hero-banner': 'v2-hero-carousel',
+    'hero-carousel': 'v2-hero-carousel',
+    'hero-fullscreen': 'v2-hero-fullscreen',
+    'hero-split': 'v2-hero-split',
+    // Products
+    'featured-products': 'v2-product-grid',
+    'product-grid': 'v2-product-grid',
+    'product-carousel': 'v2-product-carousel',
+    'flash-deals': 'v2-flash-deals',
+    // Categories
+    'category-grid': 'v2-category-grid',
+    'category-carousel': 'v2-category-carousel',
+    // Social proof
+    'testimonials': 'v2-testimonials',
+    'instagram-feed': 'v2-image-gallery',
+    // Content
+    'newsletter': 'v2-newsletter',
+    'promo-banner': 'v2-promo-banner',
+    'promo-banners-grid': 'v2-promo-banner',
+    'trust-badges': 'v2-trust-badges',
+    'video-embed': 'v2-video-embed',
+    'rich-text': 'v2-text-block',
+    'marquee-banner': 'v2-top-bar',
+  };
+  
+  // If already has v2- prefix, return as-is
+  if (type.startsWith('v2-')) {
+    return type;
+  }
+  
+  return typeMap[type] || `v2-${type}`;
+}
+
+// Get default sections based on store theme (business type)
+function getDefaultSectionsForTheme(store: StoreData): V2SectionConfig[] {
+  const theme = store.theme as string;
+  
+  // Map store theme to business type sections
+  const themeSections: Record<string, V2SectionConfig[]> = {
+    cosmetics: [
+      createSection('v2-header', { storeName: store.name, logo: store.logo_url }),
+      createSection('v2-hero-carousel', { 
         title: `Welcome to ${store.name}`,
-        subtitle: 'Discover Amazing Products',
-        description: store.description || 'Shop our latest collection of premium products.',
+        subtitle: 'Discover Beauty',
+        slides: [{ image: store.banner_url || '', title: 'New Collection', subtitle: 'Shop Now' }]
+      }),
+      createSection('v2-category-grid', { title: 'Shop by Category', columns: 4 }),
+      createSection('v2-product-grid', { title: 'Bestsellers', columns: 4, limit: 8 }),
+      createSection('v2-testimonials', { title: 'What Our Customers Say' }),
+      createSection('v2-newsletter', { title: 'Stay Updated', subtitle: 'Subscribe for exclusive offers' }),
+      createSection('v2-footer', { storeName: store.name }),
+    ],
+    electronics: [
+      createSection('v2-header', { storeName: store.name, logo: store.logo_url }),
+      createSection('v2-hero-carousel', { 
+        title: 'Tech for Tomorrow',
+        subtitle: 'Latest Electronics',
+        slides: [{ image: store.banner_url || '', title: 'New Arrivals', subtitle: 'Shop Now' }]
+      }),
+      createSection('v2-category-grid', { title: 'Shop by Category', columns: 4 }),
+      createSection('v2-flash-deals', { title: 'Flash Deals', subtitle: 'Limited Time Offers' }),
+      createSection('v2-product-grid', { title: 'Featured Products', columns: 4, limit: 12 }),
+      createSection('v2-trust-badges', {}),
+      createSection('v2-newsletter', { title: 'Stay Connected', subtitle: 'Get the latest tech updates' }),
+      createSection('v2-footer', { storeName: store.name }),
+    ],
+    fashion: [
+      createSection('v2-header', { storeName: store.name, logo: store.logo_url }),
+      createSection('v2-hero-fullscreen', { 
+        title: `${store.name}`,
+        subtitle: 'New Season Collection',
         backgroundImage: store.banner_url || '',
-        backgroundOverlay: 'dark',
-        contentAlignment: 'center',
-        height: 'large',
-        primaryCtaText: 'Shop Now',
-        primaryCtaLink: `/store/${store.slug}/products`,
-      },
-      visibleOnDesktop: true,
-      visibleOnMobile: true,
-    },
-    {
-      id: 'products-default',
-      type: 'v2-product-grid',
-      enabled: true,
-      settings: {
-        title: 'Featured Products',
-        columns: 4,
-        limit: 8,
-        productSource: 'featured',
-      },
-      visibleOnDesktop: true,
-      visibleOnMobile: true,
-    },
-    {
-      id: 'categories-default',
-      type: 'v2-category-grid',
-      enabled: true,
-      settings: {
-        title: 'Shop by Category',
-        subtitle: 'Explore our collections',
-        columns: 4,
-        layout: 'square',
-        overlayStyle: 'gradient',
-      },
-      visibleOnDesktop: true,
-      visibleOnMobile: true,
-    },
-    {
-      id: 'newsletter-default',
-      type: 'v2-newsletter',
-      enabled: true,
-      settings: {
-        title: 'Stay Updated',
-        subtitle: 'Subscribe to our newsletter for exclusive offers and updates',
-      },
-      visibleOnDesktop: true,
-      visibleOnMobile: true,
-    },
-    {
-      id: 'footer-default',
-      type: 'v2-footer',
-      enabled: true,
-      settings: {
-        storeName: store.name,
-      },
-      visibleOnDesktop: true,
-      visibleOnMobile: true,
-    },
+      }),
+      createSection('v2-category-grid', { title: 'Shop by Style', columns: 4 }),
+      createSection('v2-featured-collection', { title: 'Trending Now' }),
+      createSection('v2-product-grid', { title: 'New Arrivals', columns: 4, limit: 8 }),
+      createSection('v2-testimonials', { title: 'Style Stories' }),
+      createSection('v2-newsletter', { title: 'Join Our Community' }),
+      createSection('v2-footer', { storeName: store.name }),
+    ],
+    food: [
+      createSection('v2-header', { storeName: store.name, logo: store.logo_url }),
+      createSection('v2-hero-carousel', { 
+        title: 'Fresh & Delicious',
+        subtitle: store.description || 'Quality ingredients for your kitchen',
+      }),
+      createSection('v2-category-grid', { title: 'Browse Menu', columns: 3 }),
+      createSection('v2-product-grid', { title: 'Popular Items', columns: 4, limit: 8 }),
+      createSection('v2-testimonials', { title: 'Customer Reviews' }),
+      createSection('v2-newsletter', { title: 'Get Recipes & Offers' }),
+      createSection('v2-footer', { storeName: store.name }),
+    ],
+    home: [
+      createSection('v2-header', { storeName: store.name, logo: store.logo_url }),
+      createSection('v2-hero-split', { 
+        title: 'Make It Home',
+        subtitle: 'Quality furniture & decor',
+      }),
+      createSection('v2-category-grid', { title: 'Shop by Room', columns: 4 }),
+      createSection('v2-product-grid', { title: 'Bestsellers', columns: 4, limit: 8 }),
+      createSection('v2-testimonials', { title: 'Happy Homes' }),
+      createSection('v2-newsletter', { title: 'Design Inspiration' }),
+      createSection('v2-footer', { storeName: store.name }),
+    ],
+    health: [
+      createSection('v2-header', { storeName: store.name, logo: store.logo_url }),
+      createSection('v2-hero-carousel', { 
+        title: 'Your Wellness Journey',
+        subtitle: 'Premium health products',
+      }),
+      createSection('v2-category-grid', { title: 'Shop by Category', columns: 4 }),
+      createSection('v2-product-grid', { title: 'Featured Products', columns: 4, limit: 8 }),
+      createSection('v2-trust-badges', {}),
+      createSection('v2-testimonials', { title: 'Success Stories' }),
+      createSection('v2-newsletter', { title: 'Health Tips & Offers' }),
+      createSection('v2-footer', { storeName: store.name }),
+    ],
+    toys: [
+      createSection('v2-header', { storeName: store.name, logo: store.logo_url }),
+      createSection('v2-hero-carousel', { 
+        title: 'Playtime Starts Here!',
+        subtitle: 'Fun for all ages',
+      }),
+      createSection('v2-category-grid', { title: 'Shop by Age', columns: 4 }),
+      createSection('v2-product-grid', { title: 'Bestsellers', columns: 4, limit: 8 }),
+      createSection('v2-trust-badges', {}),
+      createSection('v2-testimonials', { title: 'Happy Parents' }),
+      createSection('v2-newsletter', { title: 'Toy News & Deals' }),
+      createSection('v2-footer', { storeName: store.name }),
+    ],
+  };
+  
+  // Return theme-specific sections or generic default
+  return themeSections[theme] || getGenericDefaultSections(store);
+}
+
+// Helper to create a section config
+function createSection(type: string, settings: Record<string, any>): V2SectionConfig {
+  return {
+    id: `${type}-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+    type: type as any,
+    enabled: true,
+    settings,
+    visibleOnDesktop: true,
+    visibleOnMobile: true,
+  };
+}
+
+// Generic default sections when no theme matches
+function getGenericDefaultSections(store: StoreData): V2SectionConfig[] {
+  return [
+    createSection('v2-header', { storeName: store.name, logo: store.logo_url, isSticky: true, showSearch: true, showWishlist: true }),
+    createSection('v2-hero-fullscreen', {
+      title: `Welcome to ${store.name}`,
+      subtitle: 'Discover Amazing Products',
+      description: store.description || 'Shop our latest collection.',
+      backgroundImage: store.banner_url || '',
+      backgroundOverlay: 'dark',
+      contentAlignment: 'center',
+      height: 'large',
+      primaryCtaText: 'Shop Now',
+      primaryCtaLink: `/store/${store.slug}/products`,
+    }),
+    createSection('v2-product-grid', { title: 'Featured Products', columns: 4, limit: 8, productSource: 'featured' }),
+    createSection('v2-category-grid', { title: 'Shop by Category', subtitle: 'Explore our collections', columns: 4, layout: 'square', overlayStyle: 'gradient' }),
+    createSection('v2-newsletter', { title: 'Stay Updated', subtitle: 'Subscribe to our newsletter for exclusive offers and updates' }),
+    createSection('v2-footer', { storeName: store.name }),
   ];
 }
