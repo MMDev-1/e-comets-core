@@ -23,6 +23,7 @@ import CustomerAccountPage from "./pages/CustomerAccountPage";
 import InstagramLanding from "./pages/InstagramLanding";
 import V2StorefrontDemo from "./pages/V2StorefrontDemo";
 import PageBuilderEditor from "./pages/PageBuilderEditor";
+import NewPageBuilder from "./pages/NewPageBuilder";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -56,6 +57,7 @@ const App = () => (
               <Route path="/store/:storeSlug/order-confirmation/:orderId" element={<OrderConfirmation />} />
               <Route path="/instagram-to-website" element={<InstagramLanding />} />
               <Route path="/page-builder-editor" element={<PageBuilderEditor />} />
+              <Route path="/new-page-builder" element={<NewPageBuilder />} />
               <Route path="/v2-demo" element={<V2StorefrontDemo />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
