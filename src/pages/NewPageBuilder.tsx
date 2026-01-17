@@ -41,6 +41,8 @@ import {
   createSectionInstance,
   createDefaultHomepageSections,
   sectionCategoryLabels,
+  createDemoSections,
+  getDemoStoreData,
 } from '@/lib/business-types';
 import { getThemePreset, getThemesForBusinessType } from '@/lib/business-types/themes/presets';
 
@@ -139,7 +141,7 @@ export default function NewPageBuilder() {
           businessType: savedConfig.businessType || 'fashion',
           themePreset: savedConfig.themePreset || 'fashion-luxe',
           sections: {
-            homepage: savedConfig.pages?.homepage || createDefaultHomepageSections(savedConfig.businessType || 'fashion'),
+            homepage: savedConfig.pages?.homepage || createDemoSections(savedConfig.businessType || 'fashion'),
             collection: savedConfig.pages?.collection || [],
             product: savedConfig.pages?.product || [],
             cart: savedConfig.pages?.cart || [],
@@ -147,13 +149,13 @@ export default function NewPageBuilder() {
           },
         }));
       } else {
-        // First time - show business type selector
+        // First time - show business type selector and load demo sections
         setShowBusinessSelector(true);
         setState(prev => ({
           ...prev,
           sections: {
             ...prev.sections,
-            homepage: createDefaultHomepageSections('fashion'),
+            homepage: createDemoSections('fashion'),
           },
         }));
       }
@@ -298,18 +300,19 @@ export default function NewPageBuilder() {
     const config = getBusinessType(businessType);
     if (!config) return;
 
+    // Load demo sections for the new business type
     setState(prev => ({
       ...prev,
       businessType,
       themePreset: config.defaultTheme,
       sections: {
         ...prev.sections,
-        homepage: createDefaultHomepageSections(businessType),
+        homepage: createDemoSections(businessType),
       },
       hasUnsavedChanges: true,
     }));
     setShowBusinessSelector(false);
-    toast.success(`Switched to ${config.name}`);
+    toast.success(`Switched to ${config.name} with demo content`);
   };
 
   // Change theme
