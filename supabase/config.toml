@@ -29,3 +29,15 @@ verify_jwt = false
 
 [functions.verify-domain]
 verify_jwt = false
+
+[functions.manage-custom-hostname]
+verify_jwt = false
+
+[functions.generate-homepage]
+verify_jwt = false
+
+[functions.generate-section-content]
+verify_jwt = false
+
+[functions.generate-section-image]
+verify_jwt = false

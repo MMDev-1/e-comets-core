@@ -167,7 +167,7 @@ function SettingsFieldRenderer({
             <Label>{field.label}</Label>
             <Input
               type="number"
-              value={(value as number) || field.defaultValue}
+              value={String((value as number) ?? (field.defaultValue as number) ?? '')}
               onChange={(e) => onChange(parseInt(e.target.value, 10))}
               min={field.min}
               max={field.max}
