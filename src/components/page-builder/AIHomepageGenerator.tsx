@@ -57,11 +57,99 @@ export function AIHomepageGenerator({
     setIsGenerating(true);
 
     try {
-      // For now, generate default sections with the selected tone applied
-      // In production, this would call the AI edge function
+      // Call the AI edge function
+      const { data, error } = await supabase.functions.invoke('generate-homepage', {
+        body: { 
+          businessType, 
+          brandTone: selectedTone, 
+          storeName,
+          storeDescription: description || undefined,
+        },
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
+      // Create sections with AI-generated content
       const sections = createDefaultHomepageSections(businessType);
       
-      // Apply AI-generated content simulation
+      // Apply AI-generated content to sections
+      const enhancedSections = sections.map(section => {
+        if (section.type === 'hero-banner' && data.hero) {
+          return {
+            ...section,
+            settings: {
+              ...section.settings,
+              headline: data.hero.headline,
+              subheadline: data.hero.subheadline,
+              ctaText: data.hero.ctaText,
+            },
+          };
+        }
+        if ((section.type === 'featured-products' || section.type === 'product-grid') && data.featured) {
+          return {
+            ...section,
+            settings: {
+              ...section.settings,
+              title: data.featured.title,
+              subtitle: data.featured.subtitle,
+            },
+          };
+        }
+        if (section.type === 'category-grid' && data.categories) {
+          return {
+            ...section,
+            settings: {
+              ...section.settings,
+              title: data.categories.title,
+              subtitle: data.categories.subtitle,
+            },
+          };
+        }
+        if (section.type === 'newsletter' && data.newsletter) {
+          return {
+            ...section,
+            settings: {
+              ...section.settings,
+              headline: data.newsletter.title,
+              subtitle: data.newsletter.subtitle,
+              buttonText: data.newsletter.buttonText,
+            },
+          };
+        }
+        if (section.type === 'testimonials' && data.testimonials) {
+          return {
+            ...section,
+            settings: {
+              ...section.settings,
+              title: data.testimonials.title,
+              items: data.testimonials.items,
+            },
+          };
+        }
+        if (section.type === 'trust-badges' && data.trustBadges) {
+          return {
+            ...section,
+            settings: {
+              ...section.settings,
+              badges: data.trustBadges,
+            },
+          };
+        }
+        return section;
+      });
+
+      onGenerate(enhancedSections);
+      toast.success('Homepage generated with AI!');
+    } catch (error) {
+      console.error('AI generation error:', error);
+      // Fallback to default sections if AI fails
+      const sections = createDefaultHomepageSections(businessType);
       const enhancedSections = sections.map(section => {
         if (section.type === 'hero-banner') {
           return {
@@ -75,15 +163,8 @@ export function AIHomepageGenerator({
         }
         return section;
       });
-
-      // Simulate AI processing time
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
       onGenerate(enhancedSections);
-      toast.success('Homepage generated with AI!');
-    } catch (error) {
-      console.error('AI generation error:', error);
-      toast.error('Failed to generate homepage');
+      toast.error('AI generation failed, using default content');
     } finally {
       setIsGenerating(false);
     }
