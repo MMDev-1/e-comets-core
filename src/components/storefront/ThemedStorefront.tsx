@@ -14,6 +14,7 @@ import { motion } from 'framer-motion';
 import { PageLoader } from './PageTransitions';
 import { V2StorefrontRenderer } from './v2/V2StorefrontRenderer';
 import { V2SectionConfig } from './v2/registry';
+import { SectionInstance, StoreThemeConfig, BusinessType } from '@/lib/business-types/types';
 
 interface StoreData {
   id: string;
@@ -26,6 +27,7 @@ interface StoreData {
   primary_color: string;
   settings: {
     pageBuilderConfig?: { pages: Record<string, V2SectionConfig[]>; updatedAt?: string };
+    storeThemeConfig?: StoreThemeConfig; // New PageBuilder config
     themeBuilderConfig?: ThemeBuilderConfig;
     themeConfig?: any;
   } | null;
@@ -148,9 +150,14 @@ export default function ThemedStorefront() {
     );
   }
 
-  // Get page builder sections
+  // Get page builder sections - support both old and new config formats
   const pageBuilderConfig = store.settings?.pageBuilderConfig;
-  const homepageSections = pageBuilderConfig?.pages?.homepage || [];
+  const storeThemeConfig = store.settings?.storeThemeConfig;
+  
+  // Prefer new storeThemeConfig, fallback to old pageBuilderConfig
+  const homepageSections = storeThemeConfig?.pages?.homepage 
+    ? convertToV2Sections(storeThemeConfig.pages.homepage)
+    : (pageBuilderConfig?.pages?.homepage || []);
 
   return (
     <WishlistProvider storeId={store.id}>
@@ -170,4 +177,36 @@ export default function ThemedStorefront() {
       />
     </WishlistProvider>
   );
+}
+
+// Helper to convert new SectionInstance format to V2SectionConfig format
+function convertToV2Sections(sections: SectionInstance[]): V2SectionConfig[] {
+  return sections
+    .filter(s => s.enabled)
+    .sort((a, b) => a.order - b.order)
+    .map(section => ({
+      id: section.id,
+      type: mapSectionType(section.type),
+      enabled: section.enabled,
+      settings: section.settings,
+      visibleOnDesktop: true,
+      visibleOnMobile: true,
+    }));
+}
+
+// Map new section types to V2 section types
+function mapSectionType(type: string): any {
+  const typeMap: Record<string, string> = {
+    'hero-banner': 'hero-carousel',
+    'featured-products': 'product-grid',
+    'product-grid': 'product-grid',
+    'category-grid': 'category-grid',
+    'testimonials': 'testimonials',
+    'newsletter': 'newsletter',
+    'trust-badges': 'trust-badges',
+    'promo-banner': 'promo-banner',
+    'flash-deals': 'flash-deals',
+    'countdown-timer': 'flash-deals',
+  };
+  return typeMap[type] || type;
 }

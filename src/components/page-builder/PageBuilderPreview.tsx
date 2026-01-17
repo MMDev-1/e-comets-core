@@ -1,5 +1,5 @@
 // Page Builder Preview
-// Center panel with live storefront preview
+// Center panel with live storefront preview using actual section components
 
 import React from 'react';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,7 @@ import {
 } from '@/lib/business-types';
 import { getThemePreset } from '@/lib/business-types/themes/presets';
 import { DynamicIcon } from './DynamicIcon';
+import { sectionComponents } from './sections';
 
 type PreviewMode = 'desktop' | 'tablet' | 'mobile';
 
@@ -47,18 +48,18 @@ export function PageBuilderPreview({
 
   // Generate CSS variables from theme tokens
   const themeStyles = theme ? {
-    '--preview-primary': `hsl(${theme.tokens.colors.primary})`,
-    '--preview-primary-foreground': `hsl(${theme.tokens.colors.primaryForeground})`,
-    '--preview-secondary': `hsl(${theme.tokens.colors.secondary})`,
-    '--preview-secondary-foreground': `hsl(${theme.tokens.colors.secondaryForeground})`,
-    '--preview-background': `hsl(${theme.tokens.colors.background})`,
-    '--preview-foreground': `hsl(${theme.tokens.colors.foreground})`,
-    '--preview-muted': `hsl(${theme.tokens.colors.muted})`,
-    '--preview-muted-foreground': `hsl(${theme.tokens.colors.mutedForeground})`,
-    '--preview-card': `hsl(${theme.tokens.colors.card})`,
-    '--preview-card-foreground': `hsl(${theme.tokens.colors.cardForeground})`,
-    '--preview-border': `hsl(${theme.tokens.colors.border})`,
-    '--preview-accent': `hsl(${theme.tokens.colors.accent})`,
+    '--preview-primary': theme.tokens.colors.primary,
+    '--preview-primary-foreground': theme.tokens.colors.primaryForeground,
+    '--preview-secondary': theme.tokens.colors.secondary,
+    '--preview-secondary-foreground': theme.tokens.colors.secondaryForeground,
+    '--preview-background': theme.tokens.colors.background,
+    '--preview-foreground': theme.tokens.colors.foreground,
+    '--preview-muted': theme.tokens.colors.muted,
+    '--preview-muted-foreground': theme.tokens.colors.mutedForeground,
+    '--preview-card': theme.tokens.colors.card,
+    '--preview-card-foreground': theme.tokens.colors.cardForeground,
+    '--preview-border': theme.tokens.colors.border,
+    '--preview-accent': theme.tokens.colors.accent,
     '--preview-display-font': theme.tokens.typography.displayFont,
     '--preview-heading-font': theme.tokens.typography.headingFont,
     '--preview-body-font': theme.tokens.typography.bodyFont,
@@ -109,35 +110,46 @@ export function PageBuilderPreview({
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-border/50">
+              <div>
                 {enabledSections.map((section) => {
                   const definition = sectionDefs.find(s => s.type === section.type);
                   const isSelected = selectedSectionId === section.id;
+                  
+                  // Get the actual component for this section type
+                  const SectionComponent = sectionComponents[section.type];
 
                   return (
                     <div
                       key={section.id}
-                      onClick={() => onSelectSection(section.id)}
                       className={cn(
-                        'relative cursor-pointer transition-all group',
+                        'relative transition-all group',
                         isSelected && 'ring-2 ring-primary ring-inset'
                       )}
                     >
-                      {/* Section Preview */}
-                      <SectionPreview
-                        section={section}
-                        definition={definition}
-                        previewMode={previewMode}
-                      />
+                      {/* Render actual section component if available */}
+                      {SectionComponent ? (
+                        <SectionComponent
+                          settings={section.settings}
+                          isEditing={true}
+                          onSelect={() => onSelectSection(section.id)}
+                        />
+                      ) : (
+                        <FallbackSectionPreview
+                          section={section}
+                          definition={definition}
+                          previewMode={previewMode}
+                          onSelect={() => onSelectSection(section.id)}
+                        />
+                      )}
 
                       {/* Hover Overlay */}
                       <div
                         className={cn(
-                          'absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none',
-                          isSelected && 'opacity-100 bg-primary/10'
+                          'absolute inset-0 pointer-events-none transition-opacity',
+                          isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                         )}
                       >
-                        <div className="absolute top-2 left-2 bg-primary text-primary-foreground text-xs px-2 py-1 rounded flex items-center gap-1.5">
+                        <div className="absolute top-2 left-2 bg-primary text-primary-foreground text-xs px-2 py-1 rounded flex items-center gap-1.5 shadow-lg">
                           <DynamicIcon name={definition?.icon || 'Box'} className="h-3 w-3" />
                           {definition?.name || section.type}
                         </div>
@@ -154,24 +166,27 @@ export function PageBuilderPreview({
   );
 }
 
-// Section Preview Component
-function SectionPreview({
+// Fallback for sections without dedicated components
+function FallbackSectionPreview({
   section,
   definition,
   previewMode,
+  onSelect,
 }: {
   section: SectionInstance;
   definition?: ReturnType<typeof getSectionsForBusinessType>[0];
   previewMode: PreviewMode;
+  onSelect: () => void;
 }) {
   const settings = section.settings || {};
 
-  // Render different section types
+  // Render different section types with basic previews
   switch (section.type) {
     case 'hero-banner':
       return (
         <div
-          className="relative min-h-[400px] flex items-center justify-center p-8"
+          onClick={onSelect}
+          className="relative min-h-[400px] flex items-center justify-center p-8 cursor-pointer"
           style={{
             backgroundImage: settings.imageUrl ? `url(${settings.imageUrl})` : undefined,
             backgroundSize: 'cover',
@@ -223,174 +238,11 @@ function SectionPreview({
         </div>
       );
 
-    case 'featured-products':
-    case 'new-arrivals':
-    case 'bestsellers':
-      return (
-        <div className="py-16 px-8">
-          <div className="text-center mb-8">
-            <h2 
-              className="text-2xl md:text-3xl font-bold mb-2"
-              style={{ fontFamily: 'var(--preview-heading-font)' }}
-            >
-              {settings.title as string || definition?.name || 'Featured Products'}
-            </h2>
-            {settings.subtitle && (
-              <p className="text-muted-foreground">{settings.subtitle as string}</p>
-            )}
-          </div>
-          <div className={cn(
-            'grid gap-4',
-            previewMode === 'mobile' ? 'grid-cols-2' : 'grid-cols-4'
-          )}>
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="group">
-                <div 
-                  className="aspect-square rounded-lg mb-3"
-                  style={{ backgroundColor: 'var(--preview-muted)' }}
-                />
-                <p className="text-sm font-medium">Product Name</p>
-                <p className="text-sm" style={{ color: 'var(--preview-muted-foreground)' }}>
-                  $99.00
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-
-    case 'category-grid':
-      return (
-        <div className="py-16 px-8">
-          <div className="text-center mb-8">
-            <h2 
-              className="text-2xl md:text-3xl font-bold mb-2"
-              style={{ fontFamily: 'var(--preview-heading-font)' }}
-            >
-              {settings.title as string || 'Shop by Category'}
-            </h2>
-          </div>
-          <div className={cn(
-            'grid gap-4',
-            previewMode === 'mobile' ? 'grid-cols-2' : 'grid-cols-4'
-          )}>
-            {['Category 1', 'Category 2', 'Category 3', 'Category 4'].map((cat) => (
-              <div 
-                key={cat}
-                className="aspect-square rounded-lg flex items-center justify-center"
-                style={{ backgroundColor: 'var(--preview-muted)' }}
-              >
-                <span className="font-medium">{cat}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-
-    case 'testimonials':
-      return (
-        <div className="py-16 px-8" style={{ backgroundColor: 'var(--preview-muted)' }}>
-          <div className="text-center mb-8">
-            <h2 
-              className="text-2xl md:text-3xl font-bold mb-2"
-              style={{ fontFamily: 'var(--preview-heading-font)' }}
-            >
-              {settings.title as string || 'What Our Customers Say'}
-            </h2>
-          </div>
-          <div className={cn(
-            'grid gap-6',
-            previewMode === 'mobile' ? 'grid-cols-1' : 'grid-cols-3'
-          )}>
-            {[1, 2, 3].map((i) => (
-              <div 
-                key={i}
-                className="p-6 rounded-lg"
-                style={{ backgroundColor: 'var(--preview-card)' }}
-              >
-                <div className="flex gap-1 mb-4">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <DynamicIcon key={star} name="Star" className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                  ))}
-                </div>
-                <p className="text-sm mb-4">"Great product, highly recommend!"</p>
-                <p className="text-sm font-medium">Customer Name</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-
-    case 'newsletter':
-      return (
-        <div 
-          className="py-16 px-8"
-          style={{ backgroundColor: 'var(--preview-primary)', color: 'var(--preview-primary-foreground)' }}
-        >
-          <div className="max-w-xl mx-auto text-center">
-            <h2 className="text-2xl md:text-3xl font-bold mb-2">
-              {settings.title as string || 'Join Our Newsletter'}
-            </h2>
-            <p className="opacity-90 mb-6">
-              {settings.subtitle as string || 'Subscribe for updates and exclusive offers'}
-            </p>
-            <div className={cn(
-              'flex gap-2',
-              previewMode === 'mobile' ? 'flex-col' : 'flex-row'
-            )}>
-              <input
-                type="email"
-                placeholder={settings.placeholder as string || 'Enter your email'}
-                className="flex-1 px-4 py-3 rounded-lg text-foreground"
-                style={{ backgroundColor: 'white' }}
-              />
-              <button
-                className="px-6 py-3 rounded-lg font-medium"
-                style={{ 
-                  backgroundColor: 'var(--preview-foreground)',
-                  color: 'var(--preview-background)',
-                }}
-              >
-                {settings.buttonText as string || 'Subscribe'}
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-
-    case 'trust-badges':
-      const badges = (settings.badges as Array<{ icon: string; title: string; subtitle: string }>) || [
-        { icon: 'Truck', title: 'Free Shipping', subtitle: 'On orders over $100' },
-        { icon: 'RefreshCw', title: 'Easy Returns', subtitle: '30-day policy' },
-        { icon: 'Shield', title: 'Secure Payment', subtitle: 'SSL encrypted' },
-        { icon: 'Headphones', title: '24/7 Support', subtitle: 'Always here' },
-      ];
-      return (
-        <div className="py-8 px-8 border-y" style={{ borderColor: 'var(--preview-border)' }}>
-          <div className={cn(
-            'grid gap-6',
-            previewMode === 'mobile' ? 'grid-cols-2' : 'grid-cols-4'
-          )}>
-            {badges.map((badge, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <DynamicIcon name={badge.icon} className="h-6 w-6" style={{ color: 'var(--preview-primary)' }} />
-                <div>
-                  <p className="text-sm font-medium">{badge.title}</p>
-                  <p className="text-xs" style={{ color: 'var(--preview-muted-foreground)' }}>
-                    {badge.subtitle}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-
     default:
-      // Generic section placeholder
       return (
         <div 
-          className="py-16 px-8"
+          onClick={onSelect}
+          className="py-16 px-8 cursor-pointer"
           style={{ backgroundColor: 'var(--preview-muted)' }}
         >
           <div className="flex items-center justify-center gap-3 text-muted-foreground">
