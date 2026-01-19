@@ -35,6 +35,65 @@ import { V2JewelryShowcase } from './sections/V2JewelryShowcase';
 import { V2RoomVisualizer } from './sections/V2RoomVisualizer';
 import { cn } from '@/lib/utils';
 
+function slugify(value: unknown): string {
+  const str = String(value ?? '').trim().toLowerCase();
+  return str
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+function normalizeProducts(input: unknown): any[] {
+  const list = Array.isArray(input) ? input : [];
+  return list.map((p: any, idx: number) => {
+    const id = String(p?.id ?? `demo-${idx}`);
+    const name = String(p?.name ?? 'Product');
+
+    const rawPrice = p?.price;
+    const price = typeof rawPrice === 'number' ? rawPrice : Number.parseFloat(String(rawPrice ?? '0')) || 0;
+
+    const rawCompare = p?.compareAtPrice ?? p?.compare_at_price ?? p?.comparePrice;
+    const compareAtPrice = rawCompare === undefined || rawCompare === null
+      ? undefined
+      : (typeof rawCompare === 'number' ? rawCompare : Number.parseFloat(String(rawCompare)));
+
+    const images = Array.isArray(p?.images)
+      ? p.images
+      : [p?.image, p?.image_url].filter(Boolean);
+
+    return {
+      ...p,
+      id,
+      name,
+      slug: String(p?.slug ?? slugify(p?.slug ?? name) ?? id),
+      price,
+      compareAtPrice,
+      images,
+      rating: p?.rating === undefined ? undefined : Number(p.rating),
+    };
+  });
+}
+
+function normalizeCategories(input: unknown): any[] {
+  const list = Array.isArray(input) ? input : [];
+  return list.map((c: any, idx: number) => {
+    const id = String(c?.id ?? `cat-${idx}`);
+    const name = String(c?.name ?? 'Category');
+    const link = String(c?.link ?? c?.href ?? '');
+    const linkSlug = link ? link.split('/').filter(Boolean).pop() : '';
+
+    return {
+      ...c,
+      id,
+      name,
+      slug: String(c?.slug ?? linkSlug ?? slugify(name) ?? id),
+      image: c?.image ?? c?.image_url,
+      description: c?.description,
+      productCount: c?.productCount,
+    };
+  });
+}
+
 // Component mapping
 const componentMap: Record<string, React.ComponentType<any>> = {
   V2Header,
