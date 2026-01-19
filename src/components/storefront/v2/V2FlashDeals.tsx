@@ -10,7 +10,7 @@ import useEmblaCarousel from 'embla-carousel-react';
 export interface V2FlashDealsProps {
   title?: string;
   subtitle?: string;
-  endDate: Date;
+  endDate?: Date | string;
   products: Omit<V2ProductCardProps, 'onQuickView' | 'onAddToWishlist' | 'onAddToCart'>[];
   layout?: 'grid' | 'carousel';
   columns?: 2 | 3 | 4;
@@ -23,11 +23,19 @@ export interface V2FlashDealsProps {
   className?: string;
 }
 
+// Safe date parser - handles Date objects, strings, or undefined
+function parseEndDate(endDate?: Date | string): Date | null {
+  if (!endDate) return null;
+  if (endDate instanceof Date) return isNaN(endDate.getTime()) ? null : endDate;
+  const parsed = new Date(endDate);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
 export function V2FlashDeals({
   title = 'Flash Deals',
   subtitle = "Don't miss out on these limited-time offers!",
   endDate,
-  products,
+  products = [],
   layout = 'carousel',
   columns = 4,
   backgroundColor = 'default',
@@ -50,9 +58,16 @@ export function V2FlashDeals({
     align: 'start',
   });
 
+  const parsedEndDate = parseEndDate(endDate);
+
   useEffect(() => {
+    if (!parsedEndDate) {
+      setTimeLeft(null);
+      return;
+    }
+
     const calculateTimeLeft = () => {
-      const difference = endDate.getTime() - new Date().getTime();
+      const difference = parsedEndDate.getTime() - new Date().getTime();
 
       if (difference <= 0) {
         return null;
@@ -72,7 +87,7 @@ export function V2FlashDeals({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [endDate]);
+  }, [parsedEndDate]);
 
   const backgroundClasses = {
     default: 'bg-muted',
