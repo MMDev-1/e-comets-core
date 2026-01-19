@@ -28,7 +28,7 @@ export interface V2CategoryGridProps {
 export function V2CategoryGrid({
   title,
   subtitle,
-  categories,
+  categories = [],
   columns = 4,
   layout = 'square',
   showProductCount = true,
@@ -36,6 +36,8 @@ export function V2CategoryGrid({
   overlayStyle = 'gradient',
   className,
 }: V2CategoryGridProps) {
+  // Safety check: ensure categories is always an array
+  const safeCategories = Array.isArray(categories) ? categories : [];
   const columnClasses = {
     2: 'grid-cols-1 sm:grid-cols-2',
     3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
@@ -102,7 +104,7 @@ export function V2CategoryGrid({
         initial="hidden"
         animate="visible"
       >
-        {categories.map((category) => (
+        {safeCategories.map((category) => (
           <motion.a
             key={category.id}
             href={`/collections/${category.slug}`}

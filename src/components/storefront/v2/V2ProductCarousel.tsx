@@ -27,7 +27,7 @@ export interface V2ProductCarouselProps {
 export function V2ProductCarousel({
   title,
   subtitle,
-  products,
+  products = [],
   slidesToShow = 4,
   autoplay = false,
   autoplayInterval = 5000,
@@ -40,6 +40,8 @@ export function V2ProductCarousel({
   viewAllLink,
   className,
 }: V2ProductCarouselProps) {
+  // Safety check: ensure products is always an array
+  const safeProducts = Array.isArray(products) ? products : [];
   const [emblaRef, emblaApi] = useEmblaCarousel({
     loop: true,
     align: 'start',
@@ -146,7 +148,7 @@ export function V2ProductCarousel({
       {/* Carousel */}
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex -ml-4">
-          {products.map((product) => (
+          {safeProducts.map((product) => (
             <div
               key={product.id}
               className={cn('pl-4 flex-shrink-0', slideWidthClass[slidesToShow])}
@@ -166,7 +168,7 @@ export function V2ProductCarousel({
       {/* Dots */}
       {showDots && (
         <div className="flex justify-center gap-2 mt-6">
-          {products.map((_, idx) => (
+          {safeProducts.map((_, idx) => (
             <button
               key={idx}
               className={cn(
