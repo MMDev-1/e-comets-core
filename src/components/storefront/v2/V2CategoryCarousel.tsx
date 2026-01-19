@@ -26,12 +26,14 @@ export interface V2CategoryCarouselProps {
 
 export function V2CategoryCarousel({
   title,
-  categories,
+  categories = [],
   style = 'circle',
   showArrows = true,
   autoplay = false,
   className,
 }: V2CategoryCarouselProps) {
+  // Safety check: ensure categories is always an array
+  const safeCategories = Array.isArray(categories) ? categories : [];
   const [emblaRef, emblaApi] = useEmblaCarousel({
     loop: true,
     align: 'start',
@@ -209,7 +211,7 @@ export function V2CategoryCarousel({
       {/* Carousel */}
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex -ml-4">
-          {categories.map((category) => (
+          {safeCategories.map((category) => (
             <div
               key={category.id}
               className={cn('pl-4 flex-shrink-0', slideWidth[style])}

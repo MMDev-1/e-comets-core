@@ -24,7 +24,7 @@ export interface V2ProductGridProps {
 }
 
 export function V2ProductGrid({
-  products,
+  products = [],
   columns = 4,
   gap = 'md',
   lazyLoad = true,
@@ -40,6 +40,8 @@ export function V2ProductGrid({
   showWishlist = true,
   className,
 }: V2ProductGridProps) {
+  // Safety check: ensure products is always an array
+  const safeProducts = Array.isArray(products) ? products : [];
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -96,7 +98,7 @@ export function V2ProductGrid({
         initial="hidden"
         animate="visible"
       >
-        {products.map((product) => (
+        {safeProducts.map((product) => (
           <V2ProductCard
             key={product.id}
             {...product}
@@ -124,7 +126,7 @@ export function V2ProductGrid({
       {hasMore && <div ref={loadMoreRef} className="h-10" />}
 
       {/* Empty state */}
-      {products.length === 0 && !isLoading && (
+      {safeProducts.length === 0 && !isLoading && (
         <div className="text-center py-12">
           <p className="text-muted-foreground">No products found</p>
         </div>
