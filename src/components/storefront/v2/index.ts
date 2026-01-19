@@ -2,8 +2,10 @@
 
 // Navigation & Layout
 export { V2Header } from './V2Header';
+export { V2PremiumHeader } from './V2PremiumHeader';
 export { V2Footer } from './V2Footer';
 export { V2TopBar } from './V2TopBar';
+export { V2MarqueeBar } from './V2MarqueeBar';
 export { V2Breadcrumbs } from './V2Breadcrumbs';
 
 // Hero Sections
@@ -13,6 +15,7 @@ export { V2HeroCarousel } from './V2HeroCarousel';
 
 // Product Display
 export { V2ProductCard } from './V2ProductCard';
+export { V2PremiumProductCard } from './V2PremiumProductCard';
 export { V2ProductGrid } from './V2ProductGrid';
 export { V2ProductCarousel } from './V2ProductCarousel';
 export { V2QuickView } from './V2QuickView';
