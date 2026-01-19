@@ -4,13 +4,16 @@ import React from 'react';
 // V2 Section Types
 export type V2SectionType = 
   | 'v2-header'
+  | 'v2-premium-header'
   | 'v2-footer'
   | 'v2-top-bar'
+  | 'v2-marquee-bar'
   | 'v2-hero-fullscreen'
   | 'v2-hero-split'
   | 'v2-hero-carousel'
   | 'v2-product-grid'
   | 'v2-product-carousel'
+  | 'v2-premium-product-grid'
   | 'v2-category-grid'
   | 'v2-category-carousel'
   | 'v2-text-block'
@@ -126,6 +129,66 @@ export const v2SectionRegistry: Record<V2SectionType, V2SectionDefinition> = {
       { key: 'phoneNumber', label: 'Phone Number', type: 'text', defaultValue: '', placeholder: '+1 (800) 123-4567' },
     ],
     supportsMultiple: false,
+  },
+  'v2-marquee-bar': {
+    type: 'v2-marquee-bar',
+    name: 'Marquee Bar',
+    description: 'Infinite scrolling announcement bar for premium stores',
+    icon: '📜',
+    category: 'layout',
+    componentName: 'V2MarqueeBar',
+    defaultSettings: {
+      messages: ['Free Shipping Over $50', 'Built for Performance', 'Designed for Life'],
+      speed: 30,
+    },
+    settingsSchema: [
+      { key: 'messages', label: 'Messages (comma separated)', type: 'textarea', defaultValue: 'Free Shipping Over $50, Built for Performance', helpText: 'Messages to scroll' },
+      { key: 'speed', label: 'Scroll Speed', type: 'number', defaultValue: 30, min: 10, max: 60 },
+    ],
+    supportsMultiple: false,
+  },
+  'v2-premium-header': {
+    type: 'v2-premium-header',
+    name: 'Premium Header',
+    description: 'Centered logo header with split navigation - ideal for fashion stores',
+    icon: '✨',
+    category: 'layout',
+    componentName: 'V2PremiumHeader',
+    defaultSettings: {
+      storeName: 'STORE',
+    },
+    settingsSchema: [
+      { key: 'storeName', label: 'Store Name', type: 'text', defaultValue: 'STORE' },
+      { key: 'logo', label: 'Logo URL', type: 'image', defaultValue: '' },
+    ],
+    supportsMultiple: false,
+  },
+  'v2-premium-product-grid': {
+    type: 'v2-premium-product-grid',
+    name: 'Premium Product Grid',
+    description: 'Fashion-style product grid with size swatches on hover',
+    icon: '👗',
+    category: 'products',
+    componentName: 'V2PremiumProductCard',
+    defaultSettings: {
+      title: 'New & Trending',
+      columns: 4,
+      limit: 8,
+    },
+    settingsSchema: [
+      { key: 'title', label: 'Section Title', type: 'text', defaultValue: 'New & Trending' },
+      { key: 'columns', label: 'Columns', type: 'select', defaultValue: '4', options: [
+        { label: '2 Columns', value: '2' },
+        { label: '3 Columns', value: '3' },
+        { label: '4 Columns', value: '4' },
+      ]},
+      { key: 'limit', label: 'Products to Show', type: 'select', defaultValue: '8', options: [
+        { label: '4 Products', value: '4' },
+        { label: '8 Products', value: '8' },
+        { label: '12 Products', value: '12' },
+      ]},
+    ],
+    previewHeight: '500px',
   },
   'v2-hero-fullscreen': {
     type: 'v2-hero-fullscreen',
