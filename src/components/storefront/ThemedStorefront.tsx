@@ -82,15 +82,43 @@ export default function ThemedStorefront() {
 
       setStore(storeData as StoreData);
       
-      // Apply theme styles
+      // Apply theme styles based on configuration priority
+      const storeThemeConfig = (storeData.settings as any)?.storeThemeConfig;
       const themeBuilderConfig = (storeData.settings as any)?.themeBuilderConfig;
       const merchantThemeConfig = (storeData.settings as any)?.themeConfig;
       
-      if (themeBuilderConfig) {
+      // Priority 1: storeThemeConfig.businessType (new PageBuilder)
+      if (storeThemeConfig?.businessType) {
+        // Import and apply theme from businessThemes based on businessType
+        import('@/lib/themeBuilder').then(({ businessThemes, createDefaultThemeBuilderConfig, applyThemeStyles: applyStyles }) => {
+          const businessType = storeThemeConfig.businessType as BusinessType;
+          // Map business type to theme key
+          const themeKeyMap: Record<string, string> = {
+            'fashion': 'clothing-accessories',
+            'electronics': 'electronics-technology',
+            'food': 'food-beverages',
+            'beauty': 'health-beauty',
+            'jewelry': 'jewelry-watches',
+            'home': 'home-garden',
+            'kids': 'toys-baby',
+          };
+          const themeKey = themeKeyMap[businessType] || businessType;
+          if (businessThemes[themeKey as keyof typeof businessThemes]) {
+            const config = createDefaultThemeBuilderConfig(themeKey as any);
+            applyStyles(config);
+          }
+        });
+      }
+      // Priority 2: Full themeBuilderConfig
+      else if (themeBuilderConfig) {
         applyThemeStyles(themeBuilderConfig);
-      } else if (merchantThemeConfig) {
+      } 
+      // Priority 3: Legacy merchantThemeConfig
+      else if (merchantThemeConfig) {
         applyMerchantTheme(merchantThemeConfig, false);
-      } else {
+      } 
+      // Priority 4: Default theme from store.theme
+      else {
         applyThemeToDocument(storeData.theme as ThemeId, false);
       }
 
