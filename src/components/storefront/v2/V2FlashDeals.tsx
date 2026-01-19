@@ -58,16 +58,19 @@ export function V2FlashDeals({
     align: 'start',
   });
 
-  const parsedEndDate = parseEndDate(endDate);
+  // Memoize the parsed end date to avoid creating new Date objects on every render
+  const parsedEndDate = React.useMemo(() => parseEndDate(endDate), [endDate]);
+  // Use getTime() for stable dependency
+  const endTimestamp = parsedEndDate?.getTime() ?? null;
 
   useEffect(() => {
-    if (!parsedEndDate) {
+    if (!endTimestamp) {
       setTimeLeft(null);
       return;
     }
 
     const calculateTimeLeft = () => {
-      const difference = parsedEndDate.getTime() - new Date().getTime();
+      const difference = endTimestamp - Date.now();
 
       if (difference <= 0) {
         return null;
@@ -87,7 +90,7 @@ export function V2FlashDeals({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [parsedEndDate]);
+  }, [endTimestamp]);
 
   const backgroundClasses = {
     default: 'bg-muted',
