@@ -523,12 +523,17 @@ export default function NewPageBuilder() {
       )}
 
       {showThemeSelector && (
-        <ThemeSelector
-          businessType={state.businessType}
-          currentTheme={state.themePreset}
-          onSelect={handleThemeChange}
-          onClose={() => setShowThemeSelector(false)}
-        />
+        <div className="fixed inset-0 z-50 bg-background">
+          <ThemeSelector
+            businessType={state.businessType}
+            currentTheme={state.themePreset}
+            onSelect={(themeId) => {
+              handleThemeChange(themeId);
+              setShowThemeSelector(false);
+            }}
+            onBack={() => setShowThemeSelector(false)}
+          />
+        </div>
       )}
 
       {showAIGenerator && (
