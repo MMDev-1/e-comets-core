@@ -2011,6 +2011,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_store_owner: { Args: { _store_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "merchant" | "customer"
