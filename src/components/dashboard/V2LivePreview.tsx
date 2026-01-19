@@ -7,8 +7,10 @@ import { cn } from '@/lib/utils';
 // Import all V2 components
 import {
   V2Header,
+  V2PremiumHeader,
   V2Footer,
   V2TopBar,
+  V2MarqueeBar,
   V2HeroFullscreen,
   V2HeroSplit,
   V2HeroCarousel,
@@ -26,6 +28,7 @@ import {
   V2FlashDeals,
   V2FeaturedCollection,
   V2Breadcrumbs,
+  V2PremiumProductCard,
 } from '@/components/storefront/v2';
 
 // Import industry-specific sections
@@ -38,19 +41,54 @@ import { V2AgeFilter } from '@/components/storefront/v2/sections/V2AgeFilter';
 import { V2JewelryShowcase } from '@/components/storefront/v2/sections/V2JewelryShowcase';
 import { V2RoomVisualizer } from '@/components/storefront/v2/sections/V2RoomVisualizer';
 
+// Premium Product Grid wrapper component
+function V2PremiumProductGridWrapper({ products, columns, title }: { products: unknown[]; columns: number; title?: string }) {
+  return (
+    <section className="py-16 px-4">
+      <div className="container mx-auto">
+        {title && (
+          <h2 className="text-xl font-bold tracking-[0.15em] uppercase mb-10">{title}</h2>
+        )}
+        <div className={cn('grid gap-4 md:gap-6', {
+          'grid-cols-2': columns === 2,
+          'grid-cols-2 md:grid-cols-3': columns === 3,
+          'grid-cols-2 md:grid-cols-4': columns === 4,
+        })}>
+          {(products as Array<{ id: string; name: string; slug: string; price: number; compareAtPrice?: number; images: string[] }>).map((product) => (
+            <V2PremiumProductCard
+              key={product.id}
+              id={product.id}
+              name={product.name}
+              slug={product.slug}
+              price={product.price}
+              compareAtPrice={product.compareAtPrice}
+              images={product.images}
+              sizes={['XS', 'S', 'M', 'L']}
+              isNew
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyComponent = React.ComponentType<any>;
 
 // Component mapping for dynamic rendering
 const componentMap: Record<V2SectionType, AnyComponent> = {
   'v2-header': V2Header,
+  'v2-premium-header': V2PremiumHeader,
   'v2-footer': V2Footer,
   'v2-top-bar': V2TopBar,
+  'v2-marquee-bar': V2MarqueeBar,
   'v2-hero-fullscreen': V2HeroFullscreen,
   'v2-hero-split': V2HeroSplit,
   'v2-hero-carousel': V2HeroCarousel,
   'v2-product-grid': V2ProductGrid,
   'v2-product-carousel': V2ProductCarousel,
+  'v2-premium-product-grid': V2PremiumProductGridWrapper,
   'v2-category-grid': V2CategoryGrid,
   'v2-category-carousel': V2CategoryCarousel,
   'v2-text-block': V2TextBlock,
@@ -176,6 +214,34 @@ export function V2LivePreview({
           })),
           cartCount: 2,
           wishlistCount: 3,
+        };
+
+      case 'v2-premium-header':
+        return {
+          storeName: settings.storeName || storeName,
+          logo: settings.logo,
+          navigation: sampleCategories.slice(0, 4).map((c) => ({
+            id: c.id,
+            label: c.name,
+            href: `/categories/${c.slug}`,
+          })),
+          cartCount: 2,
+        };
+
+      case 'v2-marquee-bar':
+        const messages = typeof settings.messages === 'string'
+          ? settings.messages.split(',').map((m: string) => m.trim()).filter(Boolean)
+          : settings.messages || ['Free Shipping Over $50', 'Built for Performance', 'Designed for Life'];
+        return {
+          messages,
+          speed: settings.speed || 30,
+        };
+
+      case 'v2-premium-product-grid':
+        return {
+          title: settings.title,
+          products: sampleProducts.slice(0, Number(settings.limit) || 8),
+          columns: Number(settings.columns) || 4,
         };
 
       case 'v2-top-bar':
