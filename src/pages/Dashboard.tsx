@@ -36,6 +36,7 @@ import { DomainConnect } from '@/components/dashboard/DomainConnect';
 import { ActivityLog } from '@/components/dashboard/ActivityLog';
 import { WebhookIntegrations } from '@/components/dashboard/WebhookIntegrations';
 import { UnifiedPageBuilder } from '@/components/dashboard/UnifiedPageBuilder';
+import { ThemeSelection } from '@/components/dashboard/ThemeSelection';
 import { useWebhookDispatcher } from '@/hooks/useWebhookDispatcher';
 import { Loader2 } from 'lucide-react';
 
@@ -145,6 +146,9 @@ export default function Dashboard() {
     if (path === '/dashboard/theme' || path === '/dashboard/theme-builder') {
       return <ThemeBuilder />;
     }
+    if (path === '/dashboard/themes') {
+      return <ThemeSelection />;
+    }
     if (path === '/dashboard/page-builder') {
       return <UnifiedPageBuilder />;
     }
@@ -215,6 +219,7 @@ export default function Dashboard() {
     if (path.includes('/customers')) return 'Customers';
     if (path.includes('/discounts')) return 'Discounts';
     if (path.includes('/categories')) return 'Categories';
+    if (path.includes('/themes')) return 'Store Theme';
     if (path.includes('/theme')) return 'Theme Builder';
     if (path.includes('/page-builder')) return 'Page Builder';
     if (path.includes('/analytics')) return 'Analytics';
