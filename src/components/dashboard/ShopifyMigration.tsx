@@ -128,23 +128,23 @@ interface ImportHistoryRecord {
   options: any;
 }
 
-// Shopify CSV column mapping (2025+ format)
+// Shopify CSV column mapping (2025+ format with all variations)
 const SHOPIFY_COLUMNS: Record<string, string[]> = {
   handle: ['Handle', 'handle'],
   title: ['Title', 'title', 'Product Title'],
   body_html: ['Body (HTML)', 'Body HTML', 'body_html', 'Description'],
   vendor: ['Vendor', 'vendor'],
-  product_category: ['Product Category', 'product_category'],
+  product_category: ['Product Category', 'product_category', 'Google Shopping / Google Product Category'],
   product_type: ['Type', 'Product Type', 'product_type', 'Category'],
   tags: ['Tags', 'tags'],
   published: ['Published', 'published'],
   status: ['Status', 'status'],
-  option1_name: ['Option1 Name', 'option1_name'],
-  option1_value: ['Option1 Value', 'option1_value'],
-  option2_name: ['Option2 Name', 'option2_name'],
-  option2_value: ['Option2 Value', 'option2_value'],
-  option3_name: ['Option3 Name', 'option3_name'],
-  option3_value: ['Option3 Value', 'option3_value'],
+  option1_name: ['Option1 Name', 'option1_name', 'Option 1 Name'],
+  option1_value: ['Option1 Value', 'option1_value', 'Option 1 Value'],
+  option2_name: ['Option2 Name', 'option2_name', 'Option 2 Name'],
+  option2_value: ['Option2 Value', 'option2_value', 'Option 2 Value'],
+  option3_name: ['Option3 Name', 'option3_name', 'Option 3 Name'],
+  option3_value: ['Option3 Value', 'option3_value', 'Option 3 Value'],
   variant_sku: ['Variant SKU', 'SKU', 'variant_sku'],
   variant_grams: ['Variant Grams', 'variant_grams'],
   variant_price: ['Variant Price', 'Price', 'variant_price'],
@@ -152,7 +152,7 @@ const SHOPIFY_COLUMNS: Record<string, string[]> = {
   variant_inventory_qty: ['Variant Inventory Qty', 'Inventory', 'variant_inventory_qty', 'Variant Inventory Quantity'],
   variant_weight: ['Variant Weight', 'Weight', 'variant_weight'],
   variant_weight_unit: ['Variant Weight Unit', 'variant_weight_unit'],
-  cost_per_item: ['Cost per item', 'cost_per_item'],
+  cost_per_item: ['Cost per item', 'cost_per_item', 'Cost Per Item'],
   image_src: ['Image Src', 'Image URL', 'image_src'],
   image_position: ['Image Position', 'image_position'],
   image_alt_text: ['Image Alt Text', 'image_alt_text'],
