@@ -21,7 +21,12 @@ interface TimeLeft {
 }
 
 function calculateTimeLeft(endDate: string): TimeLeft | null {
-  const difference = new Date(endDate).getTime() - new Date().getTime();
+  if (!endDate) return null;
+  
+  const parsedDate = new Date(endDate);
+  if (isNaN(parsedDate.getTime())) return null;
+  
+  const difference = parsedDate.getTime() - new Date().getTime();
   
   if (difference <= 0) return null;
 
