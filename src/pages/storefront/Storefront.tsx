@@ -1,6 +1,6 @@
-// Unified Storefront - Renders Any Theme
-import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+// Unified Storefront - Renders Any Theme with Live Preview Support
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Category, Product } from '@/themes/types';
@@ -10,7 +10,7 @@ import { StorefrontSection } from '@/components/storefront/common/StorefrontSect
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
 import { WishlistDrawer } from '@/components/storefront/common/WishlistDrawer';
 import { CartProvider, useCart } from '@/hooks/useCart';
-import { getDefaultSections } from '@/lib/pageBuilderConfig';
+import { SectionConfig, getDefaultSections } from '@/lib/pageBuilderConfig';
 import { getDemoContent } from '@/lib/demoContent';
 import { Loader2 } from 'lucide-react';
 
@@ -22,8 +22,19 @@ interface StoreData {
   settings: unknown;
 }
 
+interface LivePreviewMessage {
+  type: 'PAGEBUILDER_UPDATE';
+  payload: {
+    sections?: SectionConfig[];
+    themeColors?: Record<string, string>;
+  };
+}
+
 function StorefrontContent() {
   const { storeSlug } = useParams();
+  const [searchParams] = useSearchParams();
+  const isPreviewMode = searchParams.get('preview') === 'true';
+  
   const [store, setStore] = useState<StoreData | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -31,10 +42,54 @@ function StorefrontContent() {
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const { cartItems } = useCart();
+  
+  // Live preview state
+  const [liveSections, setLiveSections] = useState<SectionConfig[] | null>(null);
+  const [liveThemeColors, setLiveThemeColors] = useState<Record<string, string> | null>(null);
 
-  const themeId = ((store?.settings as Record<string, unknown>)?.themeId as ThemeId) || 'fashion';
+  const storeSettings = store?.settings as Record<string, unknown>;
+  const themeId = (storeSettings?.themeId as ThemeId) || 'fashion';
   const theme = getThemeOrDefault(themeId);
-  const sections = getDefaultSections(themeId);
+  
+  // Use live sections in preview mode, otherwise use saved/default sections
+  const savedSections = storeSettings?.pageBuilderSections as SectionConfig[] | undefined;
+  const sections = liveSections || savedSections || getDefaultSections(themeId);
+
+  // Listen for postMessage from PageBuilder
+  useEffect(() => {
+    if (!isPreviewMode) return;
+
+    const handleMessage = (event: MessageEvent) => {
+      // Security: verify origin in production
+      if (event.data?.type === 'PAGEBUILDER_UPDATE') {
+        const message = event.data as LivePreviewMessage;
+        
+        if (message.payload.sections) {
+          setLiveSections(message.payload.sections);
+        }
+        
+        if (message.payload.themeColors) {
+          setLiveThemeColors(message.payload.themeColors);
+          applyLiveColors(message.payload.themeColors);
+        }
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    
+    // Notify parent that iframe is ready
+    window.parent.postMessage({ type: 'STOREFRONT_READY' }, '*');
+
+    return () => window.removeEventListener('message', handleMessage);
+  }, [isPreviewMode]);
+
+  // Apply live theme colors
+  const applyLiveColors = useCallback((colors: Record<string, string>) => {
+    const root = document.documentElement;
+    Object.entries(colors).forEach(([key, value]) => {
+      root.style.setProperty(`--${key}`, value);
+    });
+  }, []);
 
   useEffect(() => {
     if (storeSlug) {
@@ -45,8 +100,14 @@ function StorefrontContent() {
   useEffect(() => {
     if (store) {
       applyTheme(theme);
+      
+      // Apply saved theme colors if available
+      const savedColors = storeSettings?.themeColors as Record<string, string> | undefined;
+      if (savedColors && !liveThemeColors) {
+        applyLiveColors(savedColors);
+      }
     }
-  }, [store, theme]);
+  }, [store, theme, storeSettings, liveThemeColors, applyLiveColors]);
 
   async function loadStore() {
     const { data: storeData } = await supabase
