@@ -47,7 +47,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -65,8 +64,10 @@ import {
   MessageSquare, Mail, Shield, Play, Type, Timer,
   Megaphone, Instagram, Star, Columns,
   X, Check, ExternalLink, Pipette, Copy, BookMarked,
-  MoreVertical, FolderOpen, Download
+  MoreVertical, FolderOpen, Download, Globe, FileText
 } from 'lucide-react';
+import { PageManager, CustomPage, defaultPages } from '@/components/dashboard/PageManager';
+import { MediaLibrary, MediaItem, MediaPicker } from '@/components/dashboard/MediaLibrary';
 
 // Icon mapping for section types
 const sectionIcons: Record<string, React.FC<{ className?: string }>> = {
@@ -872,6 +873,17 @@ export default function PageBuilder() {
   // History for undo/redo
   const [history, setHistory] = useState<SectionConfig[][]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  
+  // Page management state
+  const [pages, setPages] = useState<CustomPage[]>([]);
+  const [currentPageId, setCurrentPageId] = useState('homepage');
+  const [pagesSections, setPagesSections] = useState<Record<string, SectionConfig[]>>({});
+  const [leftPanelTab, setLeftPanelTab] = useState<'pages' | 'editor' | 'media'>('editor');
+  
+  // Media library state
+  const [media, setMedia] = useState<MediaItem[]>([]);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
+  const [mediaPickerCallback, setMediaPickerCallback] = useState<((url: string) => void) | null>(null);
 
   const themeId = ((store?.settings as Record<string, unknown>)?.themeId as ThemeId) || 'fashion';
 
@@ -913,18 +925,24 @@ export default function PageBuilder() {
     }
   }, [themeColors]);
 
-  // Load sections, templates, and colors on mount
+  // Load sections, templates, colors, pages and media on mount
   useEffect(() => {
     if (store) {
       const storeSettings = store.settings as Record<string, unknown>;
       const savedSections = storeSettings?.pageBuilderSections as SectionConfig[] | undefined;
       const savedColors = storeSettings?.themeColors as Record<string, string> | undefined;
       const savedTemplates = storeSettings?.sectionTemplates as SectionTemplate[] | undefined;
+      const savedPages = storeSettings?.customPages as CustomPage[] | undefined;
+      const savedPagesSections = storeSettings?.pagesSections as Record<string, SectionConfig[]> | undefined;
+      const savedMedia = storeSettings?.mediaLibrary as MediaItem[] | undefined;
       
       if (savedSections && Array.isArray(savedSections)) {
         setSections(savedSections);
+        setPagesSections(prev => ({ ...prev, homepage: savedSections }));
       } else {
-        setSections(getDefaultSections(themeId));
+        const defaultSections = getDefaultSections(themeId);
+        setSections(defaultSections);
+        setPagesSections(prev => ({ ...prev, homepage: defaultSections }));
       }
       
       if (savedColors) {
@@ -934,8 +952,162 @@ export default function PageBuilder() {
       if (savedTemplates) {
         setTemplates(savedTemplates);
       }
+      
+      if (savedPages && Array.isArray(savedPages)) {
+        setPages(savedPages);
+      }
+      
+      if (savedPagesSections) {
+        setPagesSections(prev => ({ ...prev, ...savedPagesSections }));
+      }
+      
+      if (savedMedia && Array.isArray(savedMedia)) {
+        setMedia(savedMedia);
+      }
     }
   }, [store, themeId]);
+
+  // Load media from storage bucket
+  useEffect(() => {
+    const loadMedia = async () => {
+      if (!store) return;
+      
+      const { data, error } = await supabase.storage
+        .from('store-media')
+        .list(store.id, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
+      
+      if (!error && data) {
+        const mediaItems: MediaItem[] = data
+          .filter(file => !file.name.startsWith('.'))
+          .map(file => ({
+            id: file.id,
+            name: file.name,
+            url: supabase.storage.from('store-media').getPublicUrl(`${store.id}/${file.name}`).data.publicUrl,
+            type: file.metadata?.mimetype?.startsWith('video/') ? 'video' : 'image',
+            size: file.metadata?.size || 0,
+            createdAt: file.created_at || new Date().toISOString(),
+          }));
+        setMedia(mediaItems);
+      }
+    };
+    
+    loadMedia();
+  }, [store]);
+
+  // Switch page
+  const handleSelectPage = useCallback((pageId: string) => {
+    // Save current sections to pagesSections
+    setPagesSections(prev => ({ ...prev, [currentPageId]: sections }));
+    
+    // Load sections for new page
+    const newPageSections = pagesSections[pageId] || getDefaultSections(themeId);
+    setSections(newPageSections);
+    setCurrentPageId(pageId);
+    setSelectedSection(null);
+    sendToPreview(newPageSections);
+  }, [currentPageId, sections, pagesSections, themeId, sendToPreview]);
+
+  // Page CRUD handlers
+  const handleCreatePage = useCallback((page: Omit<CustomPage, 'id' | 'createdAt' | 'updatedAt'>) => {
+    const newPage: CustomPage = {
+      ...page,
+      id: `page-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    setPages(prev => [...prev, newPage]);
+    setPagesSections(prev => ({ ...prev, [newPage.id]: [] }));
+    setHasChanges(true);
+    toast({ title: 'Page Created', description: `"${page.name}" has been created` });
+  }, [toast]);
+
+  const handleUpdatePage = useCallback((pageId: string, updates: Partial<CustomPage>) => {
+    setPages(prev => prev.map(p => 
+      p.id === pageId ? { ...p, ...updates, updatedAt: new Date().toISOString() } : p
+    ));
+    setHasChanges(true);
+  }, []);
+
+  const handleDeletePage = useCallback((pageId: string) => {
+    setPages(prev => prev.filter(p => p.id !== pageId));
+    setPagesSections(prev => {
+      const { [pageId]: _, ...rest } = prev;
+      return rest;
+    });
+    if (currentPageId === pageId) {
+      handleSelectPage('homepage');
+    }
+    setHasChanges(true);
+    toast({ title: 'Page Deleted' });
+  }, [currentPageId, handleSelectPage, toast]);
+
+  const handleDuplicatePage = useCallback((pageId: string) => {
+    const page = pages.find(p => p.id === pageId) || defaultPages.find(p => p.id === pageId);
+    if (!page) return;
+    
+    const newPage: CustomPage = {
+      ...page,
+      id: `page-${Date.now()}`,
+      name: `${page.name} (Copy)`,
+      slug: `${page.slug}-copy`,
+      type: 'custom',
+      isPublished: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    setPages(prev => [...prev, newPage]);
+    setPagesSections(prev => ({ 
+      ...prev, 
+      [newPage.id]: [...(pagesSections[pageId] || getDefaultSections(themeId))] 
+    }));
+    setHasChanges(true);
+    toast({ title: 'Page Duplicated' });
+  }, [pages, pagesSections, themeId, toast]);
+
+  // Media handlers
+  const handleUploadMedia = useCallback(async (files: File[]) => {
+    if (!store) return;
+    
+    for (const file of files) {
+      const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+      const filePath = `${store.id}/${fileName}`;
+      
+      const { error } = await supabase.storage
+        .from('store-media')
+        .upload(filePath, file);
+      
+      if (!error) {
+        const url = supabase.storage.from('store-media').getPublicUrl(filePath).data.publicUrl;
+        const newItem: MediaItem = {
+          id: `media-${Date.now()}`,
+          name: file.name,
+          url,
+          type: file.type.startsWith('video/') ? 'video' : 'image',
+          size: file.size,
+          createdAt: new Date().toISOString(),
+        };
+        setMedia(prev => [newItem, ...prev]);
+      }
+    }
+  }, [store]);
+
+  const handleDeleteMedia = useCallback(async (mediaId: string) => {
+    const item = media.find(m => m.id === mediaId);
+    if (!item || !store) return;
+    
+    // Extract filename from URL
+    const urlParts = item.url.split('/');
+    const fileName = urlParts[urlParts.length - 1];
+    
+    await supabase.storage.from('store-media').remove([`${store.id}/${fileName}`]);
+    setMedia(prev => prev.filter(m => m.id !== mediaId));
+    toast({ title: 'File Deleted' });
+  }, [media, store, toast]);
+
+  const openMediaPicker = useCallback((callback: (url: string) => void) => {
+    setMediaPickerCallback(() => callback);
+    setMediaPickerOpen(true);
+  }, []);
 
   // Save to history
   const pushToHistory = useCallback((newSections: SectionConfig[]) => {
@@ -1096,12 +1268,17 @@ export default function PageBuilder() {
     if (!store) return;
     setSaving(true);
 
+    // Update current page sections in pagesSections
+    const updatedPagesSections = { ...pagesSections, [currentPageId]: sections };
+
     const existingSettings = (store.settings as Record<string, unknown>) || {};
     const newSettings = {
       ...existingSettings,
       pageBuilderSections: JSON.parse(JSON.stringify(sections)),
       themeColors: themeColors,
       sectionTemplates: templates,
+      customPages: pages,
+      pagesSections: updatedPagesSections,
     };
 
     const { error } = await supabase
@@ -1132,6 +1309,8 @@ export default function PageBuilder() {
   const selectedSectionData = sections.find(s => s.id === selectedSection);
   const activeDragSection = sections.find(s => s.id === activeDragId);
 
+  const currentPage = pages.find(p => p.id === currentPageId) || defaultPages.find(p => p.id === currentPageId);
+
   return (
     <div className="h-screen flex flex-col bg-muted/30 overflow-hidden">
       {/* Top Bar */}
@@ -1142,7 +1321,18 @@ export default function PageBuilder() {
           </Button>
           <div>
             <h1 className="font-semibold">Page Builder</h1>
-            <p className="text-xs text-muted-foreground">{store?.name || 'Loading...'}</p>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>{store?.name || 'Loading...'}</span>
+              {currentPage && (
+                <>
+                  <span>•</span>
+                  <Badge variant="outline" className="text-[10px] py-0 h-4">
+                    <FileText className="h-2.5 w-2.5 mr-1" />
+                    {currentPage.name}
+                  </Badge>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -1205,27 +1395,77 @@ export default function PageBuilder() {
 
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden min-h-0">
-        {/* Left Panel */}
+        {/* Far Left Panel - Navigation */}
+        <aside className="w-12 bg-background border-r flex flex-col items-center py-4 gap-2 flex-shrink-0">
+          <Button
+            variant={leftPanelTab === 'pages' ? 'secondary' : 'ghost'}
+            size="icon"
+            onClick={() => setLeftPanelTab('pages')}
+            title="Pages"
+          >
+            <Globe className="h-4 w-4" />
+          </Button>
+          <Button
+            variant={leftPanelTab === 'editor' ? 'secondary' : 'ghost'}
+            size="icon"
+            onClick={() => setLeftPanelTab('editor')}
+            title="Editor"
+          >
+            <Layers className="h-4 w-4" />
+          </Button>
+          <Button
+            variant={leftPanelTab === 'media' ? 'secondary' : 'ghost'}
+            size="icon"
+            onClick={() => setLeftPanelTab('media')}
+            title="Media"
+          >
+            <Image className="h-4 w-4" />
+          </Button>
+        </aside>
+
+        {/* Left Panel Content */}
         <aside className="w-80 bg-background border-r flex flex-col overflow-hidden flex-shrink-0">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
-            <TabsList className="mx-4 mt-4 grid grid-cols-4">
-              <TabsTrigger value="sections" className="text-xs">
-                <Layers className="h-3 w-3 mr-1" />
-                Sections
-              </TabsTrigger>
-              <TabsTrigger value="add" className="text-xs">
-                <Plus className="h-3 w-3 mr-1" />
-                Add
-              </TabsTrigger>
-              <TabsTrigger value="templates" className="text-xs">
-                <BookMarked className="h-3 w-3 mr-1" />
-                Templates
-              </TabsTrigger>
-              <TabsTrigger value="style" className="text-xs">
-                <Palette className="h-3 w-3 mr-1" />
-                Style
-              </TabsTrigger>
-            </TabsList>
+          {leftPanelTab === 'pages' && (
+            <PageManager
+              pages={pages}
+              currentPageId={currentPageId}
+              onSelectPage={handleSelectPage}
+              onCreatePage={handleCreatePage}
+              onUpdatePage={handleUpdatePage}
+              onDeletePage={handleDeletePage}
+              onDuplicatePage={handleDuplicatePage}
+            />
+          )}
+          
+          {leftPanelTab === 'media' && store && (
+            <MediaLibrary
+              storeId={store.id}
+              media={media}
+              onUpload={handleUploadMedia}
+              onDelete={handleDeleteMedia}
+            />
+          )}
+          
+          {leftPanelTab === 'editor' && (
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+              <TabsList className="mx-4 mt-4 grid grid-cols-4">
+                <TabsTrigger value="sections" className="text-xs">
+                  <Layers className="h-3 w-3 mr-1" />
+                  Sections
+                </TabsTrigger>
+                <TabsTrigger value="add" className="text-xs">
+                  <Plus className="h-3 w-3 mr-1" />
+                  Add
+                </TabsTrigger>
+                <TabsTrigger value="templates" className="text-xs">
+                  <BookMarked className="h-3 w-3 mr-1" />
+                  Templates
+                </TabsTrigger>
+                <TabsTrigger value="style" className="text-xs">
+                  <Palette className="h-3 w-3 mr-1" />
+                  Style
+                </TabsTrigger>
+              </TabsList>
 
             <TabsContent value="sections" className="flex-1 overflow-hidden mt-0 p-4">
               <ScrollArea className="h-full">
@@ -1321,6 +1561,7 @@ export default function PageBuilder() {
               </ScrollArea>
             </TabsContent>
           </Tabs>
+          )}
         </aside>
 
         {/* Center - Live Preview */}
@@ -1407,6 +1648,24 @@ export default function PageBuilder() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Media Picker Dialog */}
+      {store && (
+        <MediaPicker
+          open={mediaPickerOpen}
+          onOpenChange={setMediaPickerOpen}
+          storeId={store.id}
+          media={media}
+          onUpload={handleUploadMedia}
+          onDelete={handleDeleteMedia}
+          onSelect={(url) => {
+            if (mediaPickerCallback) {
+              mediaPickerCallback(url);
+              setMediaPickerCallback(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
