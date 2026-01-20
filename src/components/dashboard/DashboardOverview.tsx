@@ -10,13 +10,9 @@ import {
   Users, 
   DollarSign,
   ArrowUpRight,
-  Plus,
-  Loader2,
-  Sparkles,
-  CheckCircle2
+  Plus
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { seedDemoStore } from '@/lib/demoStoreData';
 
 interface StoreStats {
   totalProducts: number;
@@ -41,7 +37,6 @@ export function DashboardOverview() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [storeId, setStoreId] = useState<string | null>(null);
-  const [seeding, setSeeding] = useState(false);
   const [stats, setStats] = useState<StoreStats>({
     totalProducts: 0,
     totalCategories: 0,
@@ -206,38 +201,6 @@ export function DashboardOverview() {
     }
   ];
 
-  const handleSeedDemo = async () => {
-    if (!storeId) return;
-    
-    setSeeding(true);
-    try {
-      const results = await seedDemoStore(storeId);
-      
-      if (results.errors.length > 0) {
-        toast({
-          variant: 'destructive',
-          title: 'Some items failed',
-          description: `Created ${results.categories} categories and ${results.products} products. Errors: ${results.errors.length}`
-        });
-      } else {
-        toast({
-          title: 'Demo data created!',
-          description: `Added ${results.categories} categories, ${results.products} products, and ${results.sectionsUpdated ? 'all PageBuilder sections' : 'failed to update sections'}.`
-        });
-        // Refresh the page to show new data
-        window.location.reload();
-      }
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Failed to seed demo data',
-        description: 'An unexpected error occurred.'
-      });
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* Welcome header */}
@@ -250,28 +213,12 @@ export function DashboardOverview() {
             Here's what's happening with your store today.
           </p>
         </div>
-        <div className="flex gap-2">
-          {stats.totalProducts === 0 && (
-            <Button 
-              variant="outline" 
-              onClick={handleSeedDemo} 
-              disabled={seeding || !storeId}
-            >
-              {seeding ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Sparkles className="mr-2 h-4 w-4" />
-              )}
-              Seed Demo Data
-            </Button>
-          )}
-          <Button asChild>
-            <Link to="/dashboard/products/new">
-              <Plus className="mr-2 h-4 w-4" />
-              Add Product
-            </Link>
-          </Button>
-        </div>
+        <Button asChild>
+          <Link to="/dashboard/products/new">
+            <Plus className="mr-2 h-4 w-4" />
+            Add Product
+          </Link>
+        </Button>
       </div>
 
       {/* Stats grid */}
