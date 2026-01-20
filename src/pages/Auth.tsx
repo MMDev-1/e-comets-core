@@ -58,7 +58,7 @@ export default function Auth() {
       return;
     }
 
-    const { error } = await signUp(email, password, fullName);
+    const { error, session } = await signUp(email, password, fullName);
 
     if (error) {
       if (error.message.includes('already registered')) {
@@ -74,10 +74,18 @@ export default function Auth() {
           description: error.message
         });
       }
-    } else {
+    } else if (session) {
+      // Auto-logged in - navigate to dashboard
       toast({
         title: 'Account created!',
         description: 'Welcome to E-COMETS! You are now signed in.'
+      });
+      navigate('/dashboard');
+    } else {
+      // Email confirmation required
+      toast({
+        title: 'Check your email',
+        description: 'We sent you a confirmation link. Please check your inbox to verify your account.'
       });
     }
 
