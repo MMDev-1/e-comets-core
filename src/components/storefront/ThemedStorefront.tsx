@@ -66,6 +66,7 @@ interface Category {
 
 export default function ThemedStorefront() {
   const { storeSlug } = useParams();
+  const location = useLocation();
   const [store, setStore] = useState<StoreData | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -74,8 +75,11 @@ export default function ThemedStorefront() {
 
   useEffect(() => {
     if (storeSlug) fetchStore();
-    return () => { removeStorefrontThemeStyles(); };
-  }, [storeSlug]);
+    return () => {
+      removeStorefrontThemeStyles();
+    };
+    // Re-fetch when preview_theme changes (Theme Preview iframe)
+  }, [storeSlug, location.search]);
 
   async function fetchStore() {
     try {
@@ -86,25 +90,38 @@ export default function ThemedStorefront() {
         .eq('is_active', true)
         .maybeSingle();
 
-      if (storeError || !storeData) { setLoading(false); return; }
+      if (storeError || !storeData) {
+        setLoading(false);
+        return;
+      }
 
       setStore(storeData as StoreData);
-      
+
+      const urlParams = new URLSearchParams(location.search);
+      const previewThemeId = urlParams.get('preview_theme') || undefined;
+
       // Apply theme styles based on configuration priority
       const settings = storeData.settings as any;
-      const selectedThemeId = settings?.selectedThemeId;
+      const selectedThemeId = previewThemeId ?? settings?.selectedThemeId;
       const storeThemeConfig = settings?.storeThemeConfig;
       const themeBuilderConfig = settings?.themeBuilderConfig;
       const merchantThemeConfig = settings?.themeConfig;
-      
+
+      // Priority 0: preview_theme query param (Theme Preview iframe)
+      if (previewThemeId) {
+        const productionTheme = getThemeById(previewThemeId);
+        if (productionTheme) {
+          applyProductionTheme(productionTheme);
+        }
+      }
       // Priority 1: Selected production theme ID
-      if (selectedThemeId) {
+      else if (selectedThemeId) {
         const productionTheme = getThemeById(selectedThemeId);
         if (productionTheme) {
           applyProductionTheme(productionTheme);
         }
       }
-      // Priority 2: Business type from storeThemeConfig  
+      // Priority 2: Business type from storeThemeConfig
       else if (storeThemeConfig?.businessType) {
         const categoryId = mapBusinessTypeToCategory(storeThemeConfig.businessType);
         const defaultTheme = getDefaultThemeForCategory(categoryId);
@@ -115,15 +132,15 @@ export default function ThemedStorefront() {
       // Priority 3: Full themeBuilderConfig (legacy)
       else if (themeBuilderConfig) {
         applyThemeStyles(themeBuilderConfig);
-      } 
+      }
       // Priority 4: Legacy merchantThemeConfig
       else if (merchantThemeConfig) {
         applyMerchantTheme(merchantThemeConfig, false);
-      } 
+      }
       // Priority 5: Default theme based on store.theme field
       else if (storeData.theme) {
-        const productionTheme = getThemeById(storeData.theme) || 
-          getDefaultThemeForCategory(mapBusinessTypeToCategory(storeData.theme));
+        const productionTheme =
+          getThemeById(storeData.theme) || getDefaultThemeForCategory(mapBusinessTypeToCategory(storeData.theme));
         if (productionTheme) {
           applyProductionTheme(productionTheme);
         }
