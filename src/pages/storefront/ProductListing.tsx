@@ -1,24 +1,30 @@
-// Product Listing with Filters - Fashion Style
+// Advanced Product Listing - Theme-aware with Filters, Sorting, Grid/List Toggle
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { ThemeProvider, applyTheme, getThemeOrDefault } from '@/themes';
+import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Product, Category } from '@/themes/types';
-import { FashionHeader } from '@/components/storefront/fashion/FashionHeader';
-import { FashionFooter } from '@/components/storefront/fashion/FashionFooter';
-import { FashionProductCard } from '@/components/storefront/fashion/FashionProductCard';
+import { ThemedHeader } from '@/components/storefront/common/ThemedHeader';
+import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
 import { WishlistDrawer } from '@/components/storefront/common/WishlistDrawer';
-import { MegaMenu } from '@/components/storefront/common/MegaMenu';
+import { getDemoContent } from '@/lib/demoContent';
+import { CartProvider, useCart } from '@/hooks/useCart';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Slider } from '@/components/ui/slider';
-import { useCart } from '@/hooks/useCart';
-import { Loader2, SlidersHorizontal, Grid3X3, LayoutGrid, X } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
+import { 
+  Loader2, SlidersHorizontal, Grid3X3, LayoutGrid, List, X, 
+  Search, Heart, ShoppingBag, ChevronDown, Star
+} from 'lucide-react';
 
-export default function ProductListing() {
+function ProductListingContent() {
   const { storeSlug, categorySlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [store, setStore] = useState<any>(null);
@@ -28,15 +34,27 @@ export default function ProductListing() {
   const [loading, setLoading] = useState(true);
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
-  const [megaMenuOpen, setMegaMenuOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const { cartItems } = useCart();
+  const { cartItems, addToCart } = useCart();
 
   // Filter state
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'newest');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000]);
+  const [maxPrice, setMaxPrice] = useState(1000);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [gridCols, setGridCols] = useState<2 | 3 | 4>(4);
+
+  const themeId = ((store?.settings as Record<string, unknown>)?.themeId as ThemeId) || 'fashion';
+  const demoContent = getDemoContent(themeId);
+
+  // Get all unique tags from products
+  const allTags = useMemo(() => {
+    const tags = new Set<string>();
+    products.forEach(p => p.tags?.forEach(t => tags.add(t)));
+    return Array.from(tags);
+  }, [products]);
 
   useEffect(() => {
     if (storeSlug) loadData();
@@ -44,10 +62,9 @@ export default function ProductListing() {
 
   useEffect(() => {
     if (store) {
-      const themeId = (store.settings as any)?.themeId || 'fashion';
       applyTheme(getThemeOrDefault(themeId));
     }
-  }, [store]);
+  }, [store, themeId]);
 
   async function loadData() {
     const { data: storeData } = await supabase
@@ -88,7 +105,7 @@ export default function ProductListing() {
     // Load products
     let query = supabase
       .from('products')
-      .select('id, name, slug, price, compare_at_price, images, description, tags, category_id')
+      .select('id, name, slug, price, compare_at_price, images, description, short_description, tags, category_id')
       .eq('store_id', storeData.id)
       .eq('is_active', true);
 
@@ -99,8 +116,8 @@ export default function ProductListing() {
 
     const { data: productsData } = await query.limit(100);
 
-    if (productsData) {
-      setProducts(productsData.map(p => ({
+    if (productsData && productsData.length > 0) {
+      const mappedProducts = productsData.map(p => ({
         id: p.id,
         name: p.name,
         slug: p.slug,
@@ -109,13 +126,26 @@ export default function ProductListing() {
         images: Array.isArray(p.images) ? p.images as string[] : [],
         tags: p.tags || [],
         category: p.category_id || undefined,
-      })));
-
+        shortDescription: p.short_description || undefined,
+      }));
+      setProducts(mappedProducts);
+      
       // Set price range based on products
-      if (productsData.length > 0) {
-        const prices = productsData.map(p => p.price);
-        setPriceRange([0, Math.max(...prices) + 50]);
-      }
+      const prices = productsData.map(p => p.price);
+      const max = Math.ceil(Math.max(...prices) / 50) * 50 + 50;
+      setMaxPrice(max);
+      setPriceRange([0, max]);
+    } else {
+      // Use demo products
+      setProducts(demoContent.products.map(p => ({
+        id: p.id,
+        name: p.name,
+        slug: p.slug,
+        price: p.price,
+        compareAtPrice: p.compareAtPrice,
+        images: p.images,
+        tags: p.tags,
+      })));
     }
 
     setLoading(false);
@@ -125,12 +155,26 @@ export default function ProductListing() {
   const filteredProducts = useMemo(() => {
     let result = [...products];
 
-    // Filter by price
+    // Search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(p => 
+        p.name.toLowerCase().includes(query) ||
+        p.tags?.some(t => t.toLowerCase().includes(query))
+      );
+    }
+
+    // Price filter
     result = result.filter(p => p.price >= priceRange[0] && p.price <= priceRange[1]);
 
-    // Filter by selected categories
+    // Category filter
     if (selectedCategories.length > 0) {
       result = result.filter(p => p.category && selectedCategories.includes(p.category));
+    }
+
+    // Tags filter
+    if (selectedTags.length > 0) {
+      result = result.filter(p => p.tags?.some(t => selectedTags.includes(t)));
     }
 
     // Sort
@@ -141,16 +185,27 @@ export default function ProductListing() {
       case 'price-high':
         result.sort((a, b) => b.price - a.price);
         break;
-      case 'name':
+      case 'name-az':
         result.sort((a, b) => a.name.localeCompare(b.name));
         break;
+      case 'name-za':
+        result.sort((a, b) => b.name.localeCompare(a.name));
+        break;
       default:
-        // newest - keep original order
         break;
     }
 
     return result;
-  }, [products, priceRange, selectedCategories, sortBy]);
+  }, [products, priceRange, selectedCategories, selectedTags, sortBy, searchQuery]);
+
+  const clearAllFilters = () => {
+    setSelectedCategories([]);
+    setSelectedTags([]);
+    setPriceRange([0, maxPrice]);
+    setSearchQuery('');
+  };
+
+  const hasActiveFilters = selectedCategories.length > 0 || selectedTags.length > 0 || priceRange[0] > 0 || priceRange[1] < maxPrice || searchQuery;
 
   if (loading) {
     return (
@@ -169,24 +224,38 @@ export default function ProductListing() {
   }
 
   const gridColsClass = {
-    2: 'grid-cols-2',
-    3: 'grid-cols-2 md:grid-cols-3',
+    2: 'grid-cols-1 sm:grid-cols-2',
+    3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
     4: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
   };
 
   return (
-    <ThemeProvider>
+    <ThemeProvider initialThemeId={themeId}>
       <div id="storefront-root" className="min-h-screen bg-background">
-        <FashionHeader
+        <ThemedHeader
           storeName={store.name}
           logoUrl={store.logo_url}
           storeSlug={store.slug}
+          themeId={themeId}
           cartCount={cartItems.length}
+          categories={categories.length > 0 ? categories : demoContent.categories}
           onCartClick={() => setCartOpen(true)}
           onWishlistClick={() => setWishlistOpen(true)}
-          onMenuClick={() => setMegaMenuOpen(true)}
-          categories={categories}
         />
+
+        {/* Category Banner */}
+        {currentCategory && (
+          <div className="relative h-48 md:h-64 bg-muted overflow-hidden">
+            <div className="absolute inset-0 flex items-center justify-center">
+              <h1 
+                className="text-4xl md:text-5xl font-bold"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                {currentCategory.name}
+              </h1>
+            </div>
+          </div>
+        )}
 
         <main className="container mx-auto px-4 py-8">
           {/* Breadcrumb */}
@@ -204,73 +273,135 @@ export default function ProductListing() {
             )}
           </nav>
 
-          {/* Page Title */}
-          <h1 className="text-3xl md:text-4xl font-bold mb-8 uppercase tracking-tight">
-            {currentCategory?.name || 'All Products'}
-          </h1>
+          {/* Page Title (if no category) */}
+          {!currentCategory && (
+            <h1 
+              className="text-3xl md:text-4xl font-bold mb-8"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              All Products
+            </h1>
+          )}
+
+          {/* Search Bar */}
+          <div className="relative mb-6">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+              placeholder="Search products..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-12"
+            />
+            {searchQuery && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute right-2 top-1/2 -translate-y-1/2"
+                onClick={() => setSearchQuery('')}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
 
           {/* Toolbar */}
-          <div className="flex items-center justify-between mb-6 pb-4 border-b">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b">
             <div className="flex items-center gap-4">
               {/* Mobile Filter Button */}
-              <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
+              <Sheet>
                 <SheetTrigger asChild>
                   <Button variant="outline" size="sm" className="lg:hidden">
                     <SlidersHorizontal className="h-4 w-4 mr-2" />
                     Filters
+                    {hasActiveFilters && <Badge className="ml-2">{selectedCategories.length + selectedTags.length}</Badge>}
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-80">
-                  <SheetHeader>
+                <SheetContent side="left" className="w-80 p-0">
+                  <SheetHeader className="p-4 border-b">
                     <SheetTitle>Filters</SheetTitle>
                   </SheetHeader>
-                  <FilterPanel
-                    categories={categories}
-                    selectedCategories={selectedCategories}
-                    setSelectedCategories={setSelectedCategories}
-                    priceRange={priceRange}
-                    setPriceRange={setPriceRange}
-                    maxPrice={Math.max(...products.map(p => p.price), 1000)}
-                  />
+                  <div className="p-4">
+                    <FilterPanel
+                      categories={categories.length > 0 ? categories : demoContent.categories}
+                      selectedCategories={selectedCategories}
+                      setSelectedCategories={setSelectedCategories}
+                      tags={allTags}
+                      selectedTags={selectedTags}
+                      setSelectedTags={setSelectedTags}
+                      priceRange={priceRange}
+                      setPriceRange={setPriceRange}
+                      maxPrice={maxPrice}
+                      onClear={clearAllFilters}
+                    />
+                  </div>
                 </SheetContent>
               </Sheet>
 
               <span className="text-sm text-muted-foreground">
-                {filteredProducts.length} products
+                {filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'}
               </span>
+
+              {hasActiveFilters && (
+                <Button variant="ghost" size="sm" onClick={clearAllFilters}>
+                  Clear All
+                </Button>
+              )}
             </div>
 
             <div className="flex items-center gap-4">
-              {/* Grid Toggle */}
-              <div className="hidden md:flex items-center gap-1">
+              {/* View Toggle */}
+              <div className="hidden md:flex items-center gap-1 bg-muted rounded-lg p-1">
                 <Button
-                  variant={gridCols === 3 ? 'secondary' : 'ghost'}
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setGridCols(3)}
-                >
-                  <Grid3X3 className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant={gridCols === 4 ? 'secondary' : 'ghost'}
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setGridCols(4)}
+                  variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  className="h-8"
+                  onClick={() => setViewMode('grid')}
                 >
                   <LayoutGrid className="h-4 w-4" />
                 </Button>
+                <Button
+                  variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  className="h-8"
+                  onClick={() => setViewMode('list')}
+                >
+                  <List className="h-4 w-4" />
+                </Button>
               </div>
+
+              {/* Grid Columns (Grid view only) */}
+              {viewMode === 'grid' && (
+                <div className="hidden lg:flex items-center gap-1">
+                  <Button
+                    variant={gridCols === 3 ? 'secondary' : 'ghost'}
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setGridCols(3)}
+                  >
+                    <Grid3X3 className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant={gridCols === 4 ? 'secondary' : 'ghost'}
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setGridCols(4)}
+                  >
+                    <LayoutGrid className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
 
               {/* Sort */}
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-[160px] h-9">
+                <SelectTrigger className="w-[180px] h-9">
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="newest">Newest</SelectItem>
                   <SelectItem value="price-low">Price: Low to High</SelectItem>
                   <SelectItem value="price-high">Price: High to Low</SelectItem>
-                  <SelectItem value="name">Name A-Z</SelectItem>
+                  <SelectItem value="name-az">Name: A-Z</SelectItem>
+                  <SelectItem value="name-za">Name: Z-A</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -280,38 +411,47 @@ export default function ProductListing() {
             {/* Desktop Filters */}
             <aside className="hidden lg:block w-64 flex-shrink-0">
               <FilterPanel
-                categories={categories}
+                categories={categories.length > 0 ? categories : demoContent.categories}
                 selectedCategories={selectedCategories}
                 setSelectedCategories={setSelectedCategories}
+                tags={allTags.length > 0 ? allTags : ['New', 'Sale', 'Trending', 'Bestseller']}
+                selectedTags={selectedTags}
+                setSelectedTags={setSelectedTags}
                 priceRange={priceRange}
                 setPriceRange={setPriceRange}
-                maxPrice={Math.max(...products.map(p => p.price), 1000)}
+                maxPrice={maxPrice}
+                onClear={clearAllFilters}
               />
             </aside>
 
-            {/* Product Grid */}
+            {/* Products */}
             <div className="flex-1">
               {filteredProducts.length === 0 ? (
                 <div className="text-center py-16">
-                  <p className="text-lg text-muted-foreground">No products found</p>
-                  <Button
-                    variant="outline"
-                    className="mt-4"
-                    onClick={() => {
-                      setSelectedCategories([]);
-                      setPriceRange([0, 1000]);
-                    }}
-                  >
+                  <p className="text-lg text-muted-foreground mb-4">No products found</p>
+                  <Button variant="outline" onClick={clearAllFilters}>
                     Clear Filters
                   </Button>
                 </div>
-              ) : (
-                <div className={`grid ${gridColsClass[gridCols]} gap-4 md:gap-6`}>
+              ) : viewMode === 'grid' ? (
+                <div className={cn("grid gap-4 md:gap-6", gridColsClass[gridCols])}>
                   {filteredProducts.map((product) => (
-                    <FashionProductCard
-                      key={product.id}
-                      product={product}
+                    <ProductCard 
+                      key={product.id} 
+                      product={product} 
                       storeSlug={storeSlug!}
+                      addToCart={addToCart}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredProducts.map((product) => (
+                    <ProductListItem 
+                      key={product.id} 
+                      product={product} 
+                      storeSlug={storeSlug!}
+                      addToCart={addToCart}
                     />
                   ))}
                 </div>
@@ -320,13 +460,172 @@ export default function ProductListing() {
           </div>
         </main>
 
-        <FashionFooter storeName={store.name} storeSlug={store.slug} />
+        <ThemedFooter storeName={store.name} storeSlug={store.slug} themeId={themeId} />
 
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} storeSlug={storeSlug!} />
         <WishlistDrawer open={wishlistOpen} onClose={() => setWishlistOpen(false)} storeSlug={storeSlug!} />
-        <MegaMenu open={megaMenuOpen} onClose={() => setMegaMenuOpen(false)} categories={categories} storeSlug={storeSlug!} />
       </div>
     </ThemeProvider>
+  );
+}
+
+// Product Card Component
+function ProductCard({ product, storeSlug, addToCart }: { product: Product; storeSlug: string; addToCart: any }) {
+  const [isHovered, setIsHovered] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  
+  const mainImage = product.images?.[0] || '/placeholder.svg';
+  const hoverImage = product.images?.[1] || mainImage;
+  const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
+  const discountPercent = hasDiscount ? Math.round((1 - product.price / product.compareAtPrice!) * 100) : 0;
+
+  return (
+    <div 
+      className="group"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      <Link to={`/store/${storeSlug}/product/${product.slug}`}>
+        <div className="relative aspect-[3/4] overflow-hidden bg-muted mb-3 rounded-sm">
+          <img
+            src={mainImage}
+            alt={product.name}
+            className={cn(
+              "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
+              isHovered ? "opacity-0" : "opacity-100"
+            )}
+          />
+          <img
+            src={hoverImage}
+            alt={product.name}
+            className={cn(
+              "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
+              isHovered ? "opacity-100" : "opacity-0"
+            )}
+          />
+          
+          {hasDiscount && (
+            <Badge className="absolute top-2 left-2 bg-destructive text-destructive-foreground">
+              -{discountPercent}%
+            </Badge>
+          )}
+          
+          {product.tags?.[0] && !hasDiscount && (
+            <Badge variant="secondary" className="absolute top-2 left-2">
+              {product.tags[0]}
+            </Badge>
+          )}
+
+          <div className={cn(
+            "absolute bottom-0 left-0 right-0 p-3 flex gap-2 transition-all duration-300",
+            isHovered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+          )}>
+            <Button
+              size="sm"
+              className="flex-1 text-xs"
+              onClick={(e) => {
+                e.preventDefault();
+                addToCart({
+                  id: product.id,
+                  name: product.name,
+                  price: product.price,
+                  image: mainImage,
+                });
+              }}
+            >
+              <ShoppingBag className="h-4 w-4 mr-1" />
+              Add to Bag
+            </Button>
+          </div>
+
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              setIsWishlisted(!isWishlisted);
+            }}
+            className={cn(
+              "absolute top-2 right-2 p-2 bg-background/80 rounded-full transition-all",
+              isHovered || isWishlisted ? "opacity-100" : "opacity-0"
+            )}
+          >
+            <Heart className={cn("h-4 w-4", isWishlisted ? "fill-destructive text-destructive" : "")} />
+          </button>
+        </div>
+
+        <div className="space-y-1">
+          <h3 className="text-sm font-medium line-clamp-1 group-hover:underline">{product.name}</h3>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold">${product.price.toFixed(2)}</span>
+            {hasDiscount && (
+              <span className="text-sm text-muted-foreground line-through">
+                ${product.compareAtPrice!.toFixed(2)}
+              </span>
+            )}
+          </div>
+        </div>
+      </Link>
+    </div>
+  );
+}
+
+// Product List Item Component (for list view)
+function ProductListItem({ product, storeSlug, addToCart }: { product: Product; storeSlug: string; addToCart: any }) {
+  const mainImage = product.images?.[0] || '/placeholder.svg';
+  const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
+  const discountPercent = hasDiscount ? Math.round((1 - product.price / product.compareAtPrice!) * 100) : 0;
+
+  return (
+    <Link 
+      to={`/store/${storeSlug}/product/${product.slug}`}
+      className="flex gap-6 p-4 bg-card border rounded-lg hover:shadow-md transition-shadow"
+    >
+      <div className="w-32 h-40 flex-shrink-0 bg-muted rounded overflow-hidden">
+        <img src={mainImage} alt={product.name} className="w-full h-full object-cover" />
+      </div>
+      <div className="flex-1 flex flex-col justify-between">
+        <div>
+          <div className="flex items-start justify-between mb-2">
+            <h3 className="font-semibold text-lg">{product.name}</h3>
+            {hasDiscount && (
+              <Badge className="bg-destructive text-destructive-foreground">-{discountPercent}%</Badge>
+            )}
+          </div>
+          {product.shortDescription && (
+            <p className="text-muted-foreground text-sm line-clamp-2 mb-2">{product.shortDescription}</p>
+          )}
+          {product.tags && product.tags.length > 0 && (
+            <div className="flex gap-1">
+              {product.tags.slice(0, 3).map(tag => (
+                <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-lg font-bold">${product.price.toFixed(2)}</span>
+            {hasDiscount && (
+              <span className="text-muted-foreground line-through">${product.compareAtPrice!.toFixed(2)}</span>
+            )}
+          </div>
+          <Button
+            size="sm"
+            onClick={(e) => {
+              e.preventDefault();
+              addToCart({
+                id: product.id,
+                name: product.name,
+                price: product.price,
+                image: mainImage,
+              });
+            }}
+          >
+            <ShoppingBag className="h-4 w-4 mr-2" />
+            Add to Bag
+          </Button>
+        </div>
+      </div>
+    </Link>
   );
 }
 
@@ -335,23 +634,31 @@ function FilterPanel({
   categories,
   selectedCategories,
   setSelectedCategories,
+  tags,
+  selectedTags,
+  setSelectedTags,
   priceRange,
   setPriceRange,
   maxPrice,
+  onClear,
 }: {
   categories: Category[];
   selectedCategories: string[];
   setSelectedCategories: (ids: string[]) => void;
+  tags: string[];
+  selectedTags: string[];
+  setSelectedTags: (tags: string[]) => void;
   priceRange: [number, number];
   setPriceRange: (range: [number, number]) => void;
   maxPrice: number;
+  onClear: () => void;
 }) {
   return (
     <div className="space-y-8">
       {/* Categories */}
       {categories.length > 0 && (
         <div>
-          <h3 className="font-semibold mb-4 uppercase text-sm tracking-wider">Categories</h3>
+          <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider">Categories</h3>
           <div className="space-y-3">
             {categories.map((category) => (
               <label key={category.id} className="flex items-center gap-3 cursor-pointer">
@@ -372,38 +679,67 @@ function FilterPanel({
         </div>
       )}
 
+      <Separator />
+
+      {/* Tags */}
+      {tags.length > 0 && (
+        <div>
+          <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider">Tags</h3>
+          <div className="flex flex-wrap gap-2">
+            {tags.map((tag) => (
+              <Badge
+                key={tag}
+                variant={selectedTags.includes(tag) ? 'default' : 'outline'}
+                className="cursor-pointer"
+                onClick={() => {
+                  if (selectedTags.includes(tag)) {
+                    setSelectedTags(selectedTags.filter(t => t !== tag));
+                  } else {
+                    setSelectedTags([...selectedTags, tag]);
+                  }
+                }}
+              >
+                {tag}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <Separator />
+
       {/* Price Range */}
       <div>
-        <h3 className="font-semibold mb-4 uppercase text-sm tracking-wider">Price</h3>
+        <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider">Price</h3>
         <div className="px-2">
           <Slider
-            value={[priceRange[1]]}
+            value={[priceRange[0], priceRange[1]]}
             max={maxPrice}
             step={10}
-            onValueChange={(value) => setPriceRange([0, value[0]])}
+            onValueChange={(value) => setPriceRange([value[0], value[1]])}
           />
-          <div className="flex justify-between mt-2 text-sm text-muted-foreground">
-            <span>$0</span>
-            <span>${priceRange[1]}</span>
+          <div className="flex justify-between mt-3 text-sm">
+            <span className="font-medium">${priceRange[0]}</span>
+            <span className="font-medium">${priceRange[1]}</span>
           </div>
         </div>
       </div>
 
       {/* Clear Filters */}
-      {(selectedCategories.length > 0 || priceRange[1] < maxPrice) && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full"
-          onClick={() => {
-            setSelectedCategories([]);
-            setPriceRange([0, maxPrice]);
-          }}
-        >
-          <X className="h-4 w-4 mr-2" />
-          Clear All
-        </Button>
-      )}
+      <Button variant="outline" size="sm" className="w-full" onClick={onClear}>
+        <X className="h-4 w-4 mr-2" />
+        Clear All Filters
+      </Button>
     </div>
+  );
+}
+
+export default function ProductListing() {
+  const { storeSlug } = useParams();
+  
+  return (
+    <CartProvider storeSlug={storeSlug}>
+      <ProductListingContent />
+    </CartProvider>
   );
 }

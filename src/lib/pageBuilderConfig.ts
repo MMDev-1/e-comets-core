@@ -19,7 +19,11 @@ export type SectionType =
   | 'text-block'
   | 'image-gallery'
   | 'countdown'
-  | 'announcement-bar';
+  | 'announcement-bar'
+  | 'brand-logos'
+  | 'before-after'
+  | 'featured-collection'
+  | 'marquee-banner';
 
 export interface SectionConfig {
   id: string;
@@ -106,10 +110,24 @@ export function getDefaultSections(themeId: ThemeId): SectionConfig[] {
           settings: {},
         },
         ...baseSections.slice(1),
+        {
+          id: 'instagram-1',
+          type: 'instagram-feed',
+          title: 'Instagram Feed',
+          enabled: true,
+          settings: {},
+        },
       ];
     case 'beauty':
       return [
         ...baseSections.slice(0, 2),
+        {
+          id: 'before-after-1',
+          type: 'before-after',
+          title: 'Before & After',
+          enabled: true,
+          settings: {},
+        },
         {
           id: 'testimonials-1',
           type: 'testimonials',
@@ -121,6 +139,13 @@ export function getDefaultSections(themeId: ThemeId): SectionConfig[] {
       ];
     case 'electronics':
       return [
+        {
+          id: 'countdown-1',
+          type: 'countdown',
+          title: 'Flash Sale Countdown',
+          enabled: true,
+          settings: { endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() },
+        },
         ...baseSections,
         {
           id: 'trust-badges-1',
@@ -129,6 +154,64 @@ export function getDefaultSections(themeId: ThemeId): SectionConfig[] {
           enabled: true,
           settings: {},
         },
+        {
+          id: 'brand-logos-1',
+          type: 'brand-logos',
+          title: 'Featured Brands',
+          enabled: true,
+          settings: {},
+        },
+      ];
+    case 'food':
+      return [
+        ...baseSections,
+        {
+          id: 'featured-collection-1',
+          type: 'featured-collection',
+          title: 'Featured Collection',
+          enabled: true,
+          settings: {},
+        },
+      ];
+    case 'jewelry':
+      return [
+        {
+          id: 'hero-video-1',
+          type: 'hero-video',
+          title: 'Video Hero',
+          enabled: true,
+          settings: {},
+        },
+        ...baseSections.slice(1),
+        {
+          id: 'testimonials-1',
+          type: 'testimonials',
+          title: 'Customer Stories',
+          enabled: true,
+          settings: {},
+        },
+      ];
+    case 'home':
+      return [
+        ...baseSections,
+        {
+          id: 'image-gallery-1',
+          type: 'image-gallery',
+          title: 'Room Inspiration',
+          enabled: true,
+          settings: {},
+        },
+      ];
+    case 'kids':
+      return [
+        {
+          id: 'marquee-1',
+          type: 'marquee-banner',
+          title: 'Announcement Marquee',
+          enabled: true,
+          settings: {},
+        },
+        ...baseSections,
       ];
     default:
       return baseSections;
@@ -200,4 +283,8 @@ export const sectionRegistry: Record<SectionType, {
   'image-gallery': { name: 'Image Gallery', description: 'Grid of images', icon: 'Images', category: 'content' },
   'countdown': { name: 'Countdown Timer', description: 'Sale countdown', icon: 'Timer', category: 'marketing' },
   'announcement-bar': { name: 'Announcement Bar', description: 'Top banner message', icon: 'Megaphone', category: 'marketing' },
+  'brand-logos': { name: 'Brand Logos', description: 'Partner/brand logo carousel', icon: 'Images', category: 'marketing' },
+  'before-after': { name: 'Before/After', description: 'Comparison slider', icon: 'Columns', category: 'content' },
+  'featured-collection': { name: 'Featured Collection', description: 'Highlighted collection', icon: 'Star', category: 'products' },
+  'marquee-banner': { name: 'Marquee Banner', description: 'Scrolling text banner', icon: 'Megaphone', category: 'marketing' },
 };
