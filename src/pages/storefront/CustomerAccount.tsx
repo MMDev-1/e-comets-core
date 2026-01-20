@@ -1,29 +1,45 @@
-// Customer Account Page
+// Theme-Aware Customer Account Page
 import { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { ThemeProvider, applyTheme, getThemeOrDefault } from '@/themes';
-import { Category } from '@/themes/types';
-import { FashionHeader } from '@/components/storefront/fashion/FashionHeader';
-import { FashionFooter } from '@/components/storefront/fashion/FashionFooter';
+import { ThemeId } from '@/themes/types';
+import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
+import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
 import { MegaMenu } from '@/components/storefront/common/MegaMenu';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useCart } from '@/hooks/useCart';
+import { CartProvider, useCart } from '@/hooks/useCart';
 import { useAuth } from '@/hooks/useAuth';
-import { Loader2, User, Package, Heart, MapPin, LogOut } from 'lucide-react';
+import { useHeaderCategories } from '@/components/storefront/headers/useHeaderCategories';
+import { Button } from '@/components/ui/button';
+import { Loader2, User, Package, Heart, MapPin, LogOut, Settings } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-export default function CustomerAccount() {
+// Account components
+import { 
+  ThemedAccountContainer, 
+  ThemedAccountCard, 
+  ThemedTabs,
+  getAccountConfig 
+} from '@/components/storefront/account/ThemedAccountLayout';
+import { StorefrontAuth } from '@/components/storefront/account/StorefrontAuth';
+import { OrderHistory } from '@/components/storefront/account/OrderHistory';
+import { AddressBook } from '@/components/storefront/account/AddressBook';
+
+function CustomerAccountContent() {
   const { storeSlug } = useParams();
-  const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const [store, setStore] = useState<any>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [customer, setCustomer] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [cartOpen, setCartOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('orders');
   const { cartItems } = useCart();
+
+  const themeId: ThemeId = ((store?.settings as any)?.themeId as ThemeId) || 'fashion';
+  const { categories } = useHeaderCategories(store?.id, themeId);
+  const config = getAccountConfig(themeId);
 
   useEffect(() => {
     if (storeSlug) loadStore();
@@ -31,10 +47,15 @@ export default function CustomerAccount() {
 
   useEffect(() => {
     if (store) {
-      const themeId = (store.settings as any)?.themeId || 'fashion';
       applyTheme(getThemeOrDefault(themeId));
     }
-  }, [store]);
+  }, [store, themeId]);
+
+  useEffect(() => {
+    if (store && user) {
+      loadCustomer();
+    }
+  }, [store, user]);
 
   async function loadStore() {
     const { data: storeData } = await supabase
@@ -43,31 +64,51 @@ export default function CustomerAccount() {
       .eq('slug', storeSlug)
       .single();
 
-    if (storeData) {
-      setStore(storeData);
-
-      const { data: categoriesData } = await supabase
-        .from('categories')
-        .select('id, name, slug, image_url')
-        .eq('store_id', storeData.id)
-        .eq('is_active', true);
-
-      if (categoriesData) {
-        setCategories(categoriesData.map(c => ({
-          id: c.id,
-          name: c.name,
-          slug: c.slug,
-          image: c.image_url || undefined,
-        })));
-      }
-    }
+    if (storeData) setStore(storeData);
     setLoading(false);
+  }
+
+  async function loadCustomer() {
+    if (!store || !user) return;
+
+    const { data: customerData } = await supabase
+      .from('customers')
+      .select('*')
+      .eq('store_id', store.id)
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (customerData) {
+      setCustomer(customerData);
+    } else {
+      // Auto-create customer record if doesn't exist
+      const { data: newCustomer } = await supabase
+        .from('customers')
+        .insert({
+          store_id: store.id,
+          user_id: user.id,
+          email: user.email || '',
+          first_name: user.user_metadata?.first_name || '',
+          last_name: user.user_metadata?.last_name || '',
+        })
+        .select()
+        .single();
+
+      if (newCustomer) setCustomer(newCustomer);
+    }
   }
 
   const handleSignOut = async () => {
     await signOut();
-    navigate(`/store/${storeSlug}`);
+    window.location.reload();
   };
+
+  const accountTabs = [
+    { id: 'orders', label: 'Orders', icon: Package },
+    { id: 'addresses', label: 'Addresses', icon: MapPin },
+    { id: 'wishlist', label: 'Wishlist', icon: Heart },
+    { id: 'settings', label: 'Settings', icon: Settings },
+  ];
 
   if (loading) {
     return (
@@ -82,113 +123,160 @@ export default function CustomerAccount() {
   }
 
   return (
-    <ThemeProvider>
-      <div id="storefront-root" className="min-h-screen bg-background">
-        <FashionHeader
+    <ThemeProvider initialThemeId={themeId}>
+      <div id="storefront-root" className="min-h-screen bg-background flex flex-col">
+        <ThemeAwareHeader
+          themeId={themeId}
           storeName={store.name}
           logoUrl={store.logo_url}
           storeSlug={store.slug}
+          storeId={store.id}
           cartCount={cartItems.length}
           onCartClick={() => setCartOpen(true)}
           onWishlistClick={() => {}}
-          onMenuClick={() => setMegaMenuOpen(true)}
           categories={categories}
         />
 
-        <main className="container mx-auto px-4 py-8">
-          <h1 className="text-3xl font-bold mb-8 uppercase tracking-tight">My Account</h1>
-
+        <main className="flex-1">
           {!user ? (
-            <div className="max-w-md mx-auto text-center py-16">
-              <User className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-              <h2 className="text-xl font-semibold mb-2">Sign in to your account</h2>
-              <p className="text-muted-foreground mb-6">
-                Access your orders, wishlist, and account settings
-              </p>
-              <Button asChild className="w-full mb-2">
-                <Link to="/auth">Sign In</Link>
-              </Button>
-              <Button asChild variant="outline" className="w-full">
-                <Link to="/auth?mode=signup">Create Account</Link>
-              </Button>
-            </div>
+            <ThemedAccountContainer themeId={themeId}>
+              <StorefrontAuth 
+                themeId={themeId} 
+                storeSlug={storeSlug!} 
+                storeId={store.id}
+                onSuccess={() => window.location.reload()}
+              />
+            </ThemedAccountContainer>
           ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <User className="h-5 w-5" />
-                    Profile
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground mb-4">{user.email}</p>
-                  <Button variant="outline" size="sm">Edit Profile</Button>
-                </CardContent>
-              </Card>
+            <ThemedAccountContainer themeId={themeId}>
+              {/* Account Header */}
+              <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-4">
+                  <div className={cn(
+                    'w-14 h-14 rounded-full flex items-center justify-center',
+                    'bg-primary/10'
+                  )}>
+                    <User className={cn('h-7 w-7', config.accentClass)} />
+                  </div>
+                  <div>
+                    <h1 className={cn('text-foreground', config.headerClass)}>
+                      {customer?.first_name 
+                        ? `Hello, ${customer.first_name}!` 
+                        : 'My Account'}
+                    </h1>
+                    <p className="text-sm text-muted-foreground">{user.email}</p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSignOut}
+                  className={cn(config.buttonClass)}
+                >
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Sign Out
+                </Button>
+              </div>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Package className="h-5 w-5" />
-                    Orders
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground mb-4">View your order history</p>
-                  <Button variant="outline" size="sm">View Orders</Button>
-                </CardContent>
-              </Card>
+              {/* Navigation Tabs */}
+              <div className="flex flex-wrap gap-2 mb-8 border-b border-border pb-4">
+                {accountTabs.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+                  
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={cn(
+                        'flex items-center gap-2 px-4 py-2 rounded-lg transition-colors',
+                        isActive 
+                          ? 'bg-primary text-primary-foreground' 
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span className="text-sm font-medium">{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Heart className="h-5 w-5" />
-                    Wishlist
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground mb-4">Your saved items</p>
-                  <Button variant="outline" size="sm" asChild>
+              {/* Tab Content */}
+              {activeTab === 'orders' && customer && (
+                <OrderHistory 
+                  themeId={themeId} 
+                  storeSlug={storeSlug!} 
+                  storeId={store.id}
+                  customerId={customer.id}
+                />
+              )}
+
+              {activeTab === 'addresses' && customer && (
+                <AddressBook themeId={themeId} customerId={customer.id} />
+              )}
+
+              {activeTab === 'wishlist' && (
+                <ThemedAccountCard themeId={themeId} className="text-center py-12">
+                  <Heart className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-medium mb-2">Your Wishlist</h3>
+                  <p className="text-muted-foreground mb-4">
+                    Items you've saved for later
+                  </p>
+                  <Button asChild className={cn(config.buttonClass)}>
                     <Link to={`/store/${storeSlug}/wishlist`}>View Wishlist</Link>
                   </Button>
-                </CardContent>
-              </Card>
+                </ThemedAccountCard>
+              )}
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <MapPin className="h-5 w-5" />
-                    Addresses
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground mb-4">Manage shipping addresses</p>
-                  <Button variant="outline" size="sm">Manage Addresses</Button>
-                </CardContent>
-              </Card>
-
-              <Card className="md:col-span-2 lg:col-span-1">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <LogOut className="h-5 w-5" />
-                    Sign Out
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Button variant="outline" size="sm" onClick={handleSignOut}>
-                    Sign Out
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
+              {activeTab === 'settings' && customer && (
+                <ThemedAccountCard themeId={themeId}>
+                  <h3 className="font-medium mb-4">Account Settings</h3>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-sm text-muted-foreground">Email</label>
+                      <p className="font-medium">{user.email}</p>
+                    </div>
+                    <div>
+                      <label className="text-sm text-muted-foreground">Name</label>
+                      <p className="font-medium">
+                        {customer.first_name || customer.last_name 
+                          ? `${customer.first_name || ''} ${customer.last_name || ''}`.trim()
+                          : 'Not set'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm text-muted-foreground">Marketing Emails</label>
+                      <p className="font-medium">
+                        {customer.accepts_marketing ? 'Subscribed' : 'Not subscribed'}
+                      </p>
+                    </div>
+                  </div>
+                </ThemedAccountCard>
+              )}
+            </ThemedAccountContainer>
           )}
         </main>
 
-        <FashionFooter storeName={store.name} storeSlug={store.slug} />
+        <ThemedFooter storeName={store.name} storeSlug={store.slug} themeId={themeId} />
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} storeSlug={storeSlug!} />
-        <MegaMenu open={megaMenuOpen} onClose={() => setMegaMenuOpen(false)} categories={categories} storeSlug={storeSlug!} />
+        <MegaMenu 
+          open={megaMenuOpen} 
+          onClose={() => setMegaMenuOpen(false)} 
+          categories={categories} 
+          storeSlug={storeSlug!} 
+        />
       </div>
     </ThemeProvider>
+  );
+}
+
+export default function CustomerAccount() {
+  const { storeSlug } = useParams();
+  
+  return (
+    <CartProvider storeSlug={storeSlug}>
+      <CustomerAccountContent />
+    </CartProvider>
   );
 }
