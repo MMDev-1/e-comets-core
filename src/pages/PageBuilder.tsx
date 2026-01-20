@@ -499,13 +499,16 @@ export default function PageBuilder() {
     if (!store) return;
     setSaving(true);
 
+    const existingSettings = (store.settings as Record<string, unknown>) || {};
+    const newSettings = {
+      ...existingSettings,
+      pageBuilderSections: JSON.parse(JSON.stringify(sections)),
+    };
+
     const { error } = await supabase
       .from('stores')
       .update({
-        settings: {
-          ...(store.settings as object || {}),
-          pageBuilderSections: sections,
-        },
+        settings: newSettings as unknown as Record<string, never>,
       })
       .eq('id', store.id);
 
