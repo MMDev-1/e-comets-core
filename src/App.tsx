@@ -24,6 +24,7 @@ import Wishlist from "./pages/storefront/Wishlist";
 import CustomerAccount from "./pages/storefront/CustomerAccount";
 // Dashboard pages
 import ThemeSelector from "./pages/dashboard/ThemeSelector";
+import PageBuilder from "./pages/PageBuilder";
 
 const queryClient = new QueryClient();
 
@@ -41,6 +42,7 @@ const App = () => (
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/dashboard/themes" element={<ThemeSelector />} />
+                <Route path="/dashboard/page-builder" element={<PageBuilder />} />
                 <Route path="/dashboard/*" element={<Dashboard />} />
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/*" element={<AdminDashboard />} />

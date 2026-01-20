@@ -14,6 +14,15 @@ import {
 import { useCart } from '@/hooks/useCart';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import {
+  VideoHeroSection,
+  CountdownSection,
+  InstagramFeedSection,
+  BrandLogosSection,
+  BeforeAfterSection,
+  MarqueeBannerSection,
+  FeaturedCollectionSection
+} from './AdvancedSections';
 
 interface StorefrontSectionProps {
   section: SectionConfig;
@@ -58,6 +67,17 @@ export function StorefrontSection({
       return <HeroSection hero={demoContent.hero} storeSlug={storeSlug} themeId={themeId} />;
     case 'hero-split':
       return <SplitHeroSection hero={demoContent.hero} banners={demoContent.banners} storeSlug={storeSlug} />;
+    case 'hero-video':
+      return (
+        <VideoHeroSection 
+          themeId={themeId} 
+          storeSlug={storeSlug}
+          title={section.settings?.title as string}
+          subtitle={section.settings?.subtitle as string}
+          videoUrl={section.settings?.videoUrl as string}
+          ctaText={section.settings?.ctaText as string}
+        />
+      );
     case 'category-grid':
       return <CategoryGridSection categories={displayCategories} storeSlug={storeSlug} title={section.title} />;
     case 'category-carousel':
@@ -68,6 +88,50 @@ export function StorefrontSection({
       return <ProductCarouselSection products={displayProducts} storeSlug={storeSlug} title={section.title} addToCart={addToCart} />;
     case 'banner-split':
       return <SplitBannerSection banners={demoContent.banners} storeSlug={storeSlug} />;
+    case 'countdown':
+      return (
+        <CountdownSection 
+          endDate={new Date(section.settings?.endDate as string || Date.now() + 3 * 24 * 60 * 60 * 1000)}
+          title={section.settings?.title as string}
+          subtitle={section.settings?.subtitle as string}
+        />
+      );
+    case 'instagram-feed':
+      return (
+        <InstagramFeedSection 
+          username={section.settings?.username as string}
+          images={section.settings?.images as string[]}
+        />
+      );
+    case 'brand-logos':
+      return <BrandLogosSection logos={section.settings?.logos as { name: string; url: string }[]} />;
+    case 'before-after':
+      return (
+        <BeforeAfterSection 
+          beforeImage={section.settings?.beforeImage as string}
+          afterImage={section.settings?.afterImage as string}
+          title={section.settings?.title as string}
+          description={section.settings?.description as string}
+        />
+      );
+    case 'marquee-banner':
+      return (
+        <MarqueeBannerSection 
+          text={section.settings?.text as string}
+          speed={section.settings?.speed as 'slow' | 'normal' | 'fast'}
+        />
+      );
+    case 'featured-collection':
+      return (
+        <FeaturedCollectionSection 
+          title={section.settings?.title as string || 'Featured Collection'}
+          description={section.settings?.description as string || ''}
+          image={section.settings?.image as string || demoContent.hero.image}
+          link={section.settings?.link as string || '/products'}
+          storeSlug={storeSlug}
+          alignment={section.settings?.alignment as 'left' | 'right'}
+        />
+      );
     case 'testimonials':
       return <TestimonialsSection themeId={themeId} />;
     case 'newsletter':
