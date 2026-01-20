@@ -1,18 +1,17 @@
-// Fashion Storefront - Zara/ASOS Inspired
+// Unified Storefront - Renders Any Theme
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { ThemeProvider, applyTheme, getThemeOrDefault } from '@/themes';
-import { Product, Category } from '@/themes/types';
-import { FashionHeader } from '@/components/storefront/fashion/FashionHeader';
-import { FashionHero } from '@/components/storefront/fashion/FashionHero';
-import { FashionCategories } from '@/components/storefront/fashion/FashionCategories';
-import { FashionProductGrid } from '@/components/storefront/fashion/FashionProductGrid';
-import { FashionFooter } from '@/components/storefront/fashion/FashionFooter';
+import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
+import { Category, Product } from '@/themes/types';
+import { ThemedHeader } from '@/components/storefront/common/ThemedHeader';
+import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
+import { StorefrontSection } from '@/components/storefront/common/StorefrontSection';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
 import { WishlistDrawer } from '@/components/storefront/common/WishlistDrawer';
-import { MegaMenu } from '@/components/storefront/common/MegaMenu';
-import { useCart } from '@/hooks/useCart';
+import { CartProvider, useCart } from '@/hooks/useCart';
+import { getDefaultSections } from '@/lib/pageBuilderConfig';
+import { getDemoContent } from '@/lib/demoContent';
 import { Loader2 } from 'lucide-react';
 
 interface StoreData {
@@ -23,7 +22,7 @@ interface StoreData {
   settings: unknown;
 }
 
-export default function Storefront() {
+function StorefrontContent() {
   const { storeSlug } = useParams();
   const [store, setStore] = useState<StoreData | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -31,8 +30,11 @@ export default function Storefront() {
   const [loading, setLoading] = useState(true);
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
-  const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const { cartItems } = useCart();
+
+  const themeId = ((store?.settings as Record<string, unknown>)?.themeId as ThemeId) || 'fashion';
+  const theme = getThemeOrDefault(themeId);
+  const sections = getDefaultSections(themeId);
 
   useEffect(() => {
     if (storeSlug) {
@@ -42,11 +44,9 @@ export default function Storefront() {
 
   useEffect(() => {
     if (store) {
-      const themeId = (store.settings as { themeId?: string })?.themeId || 'fashion';
-      const theme = getThemeOrDefault(themeId);
       applyTheme(theme);
     }
-  }, [store]);
+  }, [store, theme]);
 
   async function loadStore() {
     const { data: storeData } = await supabase
@@ -127,44 +127,51 @@ export default function Storefront() {
   }
 
   return (
-    <ThemeProvider initialThemeId={((store.settings as Record<string, unknown>)?.themeId as any) || 'fashion'}>
+    <ThemeProvider initialThemeId={themeId}>
       <div id="storefront-root" className="min-h-screen bg-background text-foreground">
-        <FashionHeader
+        <ThemedHeader
           storeName={store.name}
           logoUrl={store.logo_url}
           storeSlug={store.slug}
+          themeId={themeId}
           cartCount={cartItems.length}
+          categories={categories}
           onCartClick={() => setCartOpen(true)}
           onWishlistClick={() => setWishlistOpen(true)}
-          onMenuClick={() => setMegaMenuOpen(true)}
-          categories={categories}
         />
 
         <main>
-          <FashionHero storeSlug={store.slug} />
-          
-          {categories.length > 0 && (
-            <FashionCategories categories={categories} storeSlug={store.slug} />
-          )}
-
-          <FashionProductGrid 
-            products={products} 
-            storeSlug={store.slug}
-            title="New Arrivals"
-          />
+          {sections.filter(s => s.enabled).map((section) => (
+            <StorefrontSection
+              key={section.id}
+              section={section}
+              themeId={themeId}
+              storeSlug={store.slug}
+              products={products}
+              categories={categories}
+            />
+          ))}
         </main>
 
-        <FashionFooter storeName={store.name} storeSlug={store.slug} />
+        <ThemedFooter 
+          storeName={store.name} 
+          storeSlug={store.slug} 
+          themeId={themeId} 
+        />
 
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} storeSlug={store.slug} />
         <WishlistDrawer open={wishlistOpen} onClose={() => setWishlistOpen(false)} storeSlug={store.slug} />
-        <MegaMenu 
-          open={megaMenuOpen} 
-          onClose={() => setMegaMenuOpen(false)} 
-          categories={categories}
-          storeSlug={store.slug}
-        />
       </div>
     </ThemeProvider>
+  );
+}
+
+export default function Storefront() {
+  const { storeSlug } = useParams();
+  
+  return (
+    <CartProvider storeSlug={storeSlug}>
+      <StorefrontContent />
+    </CartProvider>
   );
 }
