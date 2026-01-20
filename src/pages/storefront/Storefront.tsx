@@ -4,7 +4,7 @@ import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Category, Product } from '@/themes/types';
-import { UnifiedStorefrontHeader } from '@/components/storefront/common/UnifiedStorefrontHeader';
+import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
 import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
 import { StorefrontSection } from '@/components/storefront/common/StorefrontSection';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
@@ -190,7 +190,7 @@ function StorefrontContent() {
   return (
     <ThemeProvider initialThemeId={themeId}>
       <div id="storefront-root" className="min-h-screen bg-background text-foreground">
-        <UnifiedStorefrontHeader
+        <ThemeAwareHeader
           storeName={store.name}
           logoUrl={store.logo_url}
           storeSlug={store.slug}

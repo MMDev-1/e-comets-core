@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
-import { UnifiedStorefrontHeader } from '@/components/storefront/common/UnifiedStorefrontHeader';
+import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
 import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
 import { Button } from '@/components/ui/button';
@@ -147,7 +147,7 @@ function CartContent() {
   return (
     <ThemeProvider initialThemeId={themeId}>
       <div id="storefront-root" className="min-h-screen bg-background">
-        <UnifiedStorefrontHeader
+        <ThemeAwareHeader
           storeName={store.name}
           logoUrl={store.logo_url}
           storeSlug={store.slug}
