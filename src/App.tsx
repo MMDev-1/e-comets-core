@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
-import { CartProvider } from "@/hooks/useCart";
+// CartProvider moved to individual storefront pages for store-specific cart isolation
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -36,33 +36,31 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <CartProvider>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/auth" element={<Auth />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/dashboard/themes" element={<ThemeSelector />} />
-                <Route path="/dashboard/page-builder" element={<PageBuilder />} />
-                <Route path="/dashboard/*" element={<Dashboard />} />
-                <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/*" element={<AdminDashboard />} />
-                <Route path="/track-order" element={<TrackOrder />} />
-                {/* Storefront Routes */}
-                <Route path="/store/:storeSlug" element={<Storefront />} />
-                <Route path="/store/:storeSlug/products" element={<ProductListing />} />
-                <Route path="/store/:storeSlug/products/:categorySlug" element={<ProductListing />} />
-                <Route path="/store/:storeSlug/category/:categorySlug" element={<ProductListing />} />
-                <Route path="/store/:storeSlug/product/:productSlug" element={<ProductDetail />} />
-                <Route path="/store/:storeSlug/cart" element={<Cart />} />
-                <Route path="/store/:storeSlug/wishlist" element={<Wishlist />} />
-                <Route path="/store/:storeSlug/checkout" element={<Checkout />} />
-                <Route path="/store/:storeSlug/account" element={<CustomerAccount />} />
-                <Route path="/store/:storeSlug/order-confirmation/:orderId" element={<OrderConfirmation />} />
-                <Route path="/instagram-to-website" element={<InstagramLanding />} />
-                {/* Catch-all */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </CartProvider>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard/themes" element={<ThemeSelector />} />
+              <Route path="/dashboard/page-builder" element={<PageBuilder />} />
+              <Route path="/dashboard/*" element={<Dashboard />} />
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/*" element={<AdminDashboard />} />
+              <Route path="/track-order" element={<TrackOrder />} />
+              {/* Storefront Routes - Each wrapped with store-specific CartProvider */}
+              <Route path="/store/:storeSlug" element={<Storefront />} />
+              <Route path="/store/:storeSlug/products" element={<ProductListing />} />
+              <Route path="/store/:storeSlug/products/:categorySlug" element={<ProductListing />} />
+              <Route path="/store/:storeSlug/category/:categorySlug" element={<ProductListing />} />
+              <Route path="/store/:storeSlug/product/:productSlug" element={<ProductDetail />} />
+              <Route path="/store/:storeSlug/cart" element={<Cart />} />
+              <Route path="/store/:storeSlug/wishlist" element={<Wishlist />} />
+              <Route path="/store/:storeSlug/checkout" element={<Checkout />} />
+              <Route path="/store/:storeSlug/account" element={<CustomerAccount />} />
+              <Route path="/store/:storeSlug/order-confirmation/:orderId" element={<OrderConfirmation />} />
+              <Route path="/instagram-to-website" element={<InstagramLanding />} />
+              {/* Catch-all */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>

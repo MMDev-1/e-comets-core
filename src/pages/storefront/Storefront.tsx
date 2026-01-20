@@ -4,7 +4,7 @@ import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Category, Product } from '@/themes/types';
-import { ThemedHeader } from '@/components/storefront/common/ThemedHeader';
+import { UnifiedStorefrontHeader } from '@/components/storefront/common/UnifiedStorefrontHeader';
 import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
 import { StorefrontSection } from '@/components/storefront/common/StorefrontSection';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
@@ -190,13 +190,13 @@ function StorefrontContent() {
   return (
     <ThemeProvider initialThemeId={themeId}>
       <div id="storefront-root" className="min-h-screen bg-background text-foreground">
-        <ThemedHeader
+        <UnifiedStorefrontHeader
           storeName={store.name}
           logoUrl={store.logo_url}
           storeSlug={store.slug}
           themeId={themeId}
           cartCount={cartItems.length}
-          categories={categories}
+          storeId={store.id}
           onCartClick={() => setCartOpen(true)}
           onWishlistClick={() => setWishlistOpen(true)}
         />
