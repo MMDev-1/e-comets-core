@@ -53,42 +53,80 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
-// Theme system
-import {
-  allProductionThemes,
-  getThemeById,
-  getDefaultThemeForCategory,
-  ProductionTheme,
-  SectionConfig,
-} from '@/lib/themes';
+// Import types directly to avoid module resolution issues
+import { ProductionTheme, SectionConfig, PageLayout, ThemeCategoryId } from '@/lib/themes/types';
+import { fashionThemes } from '@/lib/themes/presets/fashion';
+import { electronicsThemes } from '@/lib/themes/presets/electronics';
+import { beautyThemes } from '@/lib/themes/presets/beauty';
+import { jewelryThemes } from '@/lib/themes/presets/jewelry';
+import { foodThemes } from '@/lib/themes/presets/food';
+import { homeThemes } from '@/lib/themes/presets/home';
+import { toysThemes } from '@/lib/themes/presets/toys';
 
-// Simplified ThemeGrid inline for now
-function ThemeGrid({ selectedThemeId, onSelectTheme }: { selectedThemeId: string | null; onSelectTheme: (theme: ProductionTheme) => void }) {
+// Combine all themes
+const allProductionThemes: ProductionTheme[] = [
+  ...fashionThemes,
+  ...electronicsThemes,
+  ...beautyThemes,
+  ...jewelryThemes,
+  ...foodThemes,
+  ...homeThemes,
+  ...toysThemes,
+];
+
+const getThemeById = (id: string) => allProductionThemes.find(t => t.id === id);
+const getDefaultThemeForCategory = (category: ThemeCategoryId) => 
+  allProductionThemes.find(t => t.category === category && t.isDefault);
+
+// Simplified ThemeGrid inline
+function ThemeGrid({ 
+  selectedThemeId, 
+  onSelectTheme 
+}: { 
+  selectedThemeId: string | null; 
+  onSelectTheme: (theme: ProductionTheme) => void;
+}) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-      {allProductionThemes.map((theme) => (
-        <div
-          key={theme.id}
-          className={cn(
-            'p-4 rounded-lg border cursor-pointer transition-all hover:shadow-md',
-            selectedThemeId === theme.id ? 'ring-2 ring-primary border-primary' : 'border-border'
-          )}
-          onClick={() => onSelectTheme(theme)}
-        >
-          <div className="aspect-video bg-muted rounded mb-3" style={{ backgroundColor: `hsl(${theme.tokens.colors.secondary})` }}>
-            <div className="h-6 px-2 flex items-center" style={{ backgroundColor: `hsl(${theme.tokens.colors.primary})` }}>
-              <div className="h-2 w-12 rounded bg-white/50" />
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">Theme Gallery</h2>
+        <p className="text-muted-foreground">Choose from {allProductionThemes.length} production-ready themes</p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        {allProductionThemes.map((theme) => (
+          <div
+            key={theme.id}
+            className={cn(
+              'p-4 rounded-lg border cursor-pointer transition-all hover:shadow-md group',
+              selectedThemeId === theme.id ? 'ring-2 ring-primary border-primary' : 'border-border'
+            )}
+            onClick={() => onSelectTheme(theme)}
+          >
+            <div className="aspect-video bg-muted rounded mb-3 overflow-hidden" style={{ backgroundColor: `hsl(${theme.tokens.colors.secondary})` }}>
+              <div className="h-6 px-2 flex items-center" style={{ backgroundColor: `hsl(${theme.tokens.colors.primary})` }}>
+                <div className="h-2 w-12 rounded bg-white/50" />
+              </div>
+              <div className="p-2 grid grid-cols-3 gap-1">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="aspect-square rounded" style={{ backgroundColor: `hsl(${theme.tokens.colors.muted})` }} />
+                ))}
+              </div>
+            </div>
+            <h3 className="font-semibold">{theme.name}</h3>
+            <p className="text-sm text-muted-foreground line-clamp-1">{theme.description}</p>
+            <div className="flex items-center justify-between mt-2">
+              <div className="flex gap-1">
+                {['primary', 'secondary', 'accent'].map((c) => (
+                  <div key={c} className="h-4 w-4 rounded-full border" style={{ backgroundColor: `hsl(${theme.tokens.colors[c as keyof typeof theme.tokens.colors]})` }} />
+                ))}
+              </div>
+              {theme.isPremium && (
+                <Badge variant="secondary" className="text-xs">Premium</Badge>
+              )}
             </div>
           </div>
-          <h3 className="font-semibold">{theme.name}</h3>
-          <p className="text-sm text-muted-foreground line-clamp-1">{theme.description}</p>
-          <div className="flex gap-1 mt-2">
-            {['primary', 'secondary', 'accent'].map((c) => (
-              <div key={c} className="h-4 w-4 rounded-full border" style={{ backgroundColor: `hsl(${theme.tokens.colors[c as keyof typeof theme.tokens.colors]})` }} />
-            ))}
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
@@ -97,6 +135,16 @@ function ThemeGrid({ selectedThemeId, onSelectTheme }: { selectedThemeId: string
 type PageType = 'homepage' | 'collection' | 'product' | 'cart' | 'checkout' | 'account';
 type PreviewDevice = 'desktop' | 'tablet' | 'mobile';
 type BuilderView = 'themes' | 'sections' | 'settings';
+
+// Helper to extract sections from PageLayout
+const extractSections = (pages: ProductionTheme['pages']): Record<PageType, SectionConfig[]> => ({
+  homepage: pages.homepage.sections,
+  collection: pages.collection.sections,
+  product: pages.product.sections,
+  cart: pages.cart.sections,
+  checkout: pages.checkout.sections,
+  account: pages.account.sections,
+});
 
 interface PageBuilderState {
   selectedThemeId: string | null;
@@ -177,7 +225,7 @@ export default function PageBuilder() {
           setState((prev) => ({
             ...prev,
             selectedThemeId: savedThemeId,
-            sections: savedSections || theme.pages,
+            sections: savedSections || extractSections(theme.pages),
           }));
         }
       } else {
@@ -187,7 +235,7 @@ export default function PageBuilder() {
           setState((prev) => ({
             ...prev,
             selectedThemeId: defaultTheme.id,
-            sections: defaultTheme.pages,
+            sections: extractSections(defaultTheme.pages),
           }));
         }
       }
@@ -214,7 +262,7 @@ export default function PageBuilder() {
     setState((prev) => ({
       ...prev,
       selectedThemeId: theme.id,
-      sections: theme.pages,
+      sections: extractSections(theme.pages),
       hasUnsavedChanges: true,
     }));
     toast.success(`Applied ${theme.name} theme`);
@@ -625,8 +673,6 @@ export default function PageBuilder() {
               <ThemeGrid
                 selectedThemeId={state.selectedThemeId}
                 onSelectTheme={handleSelectTheme}
-                onCloneTheme={handleCloneTheme}
-                onGenerateTheme={() => setShowAIGenerator(true)}
               />
             </div>
           ) : (

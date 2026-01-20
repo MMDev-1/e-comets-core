@@ -103,5 +103,8 @@ export const themeCategories: Record<ThemeCategoryId, ThemeCategory> = {
   },
 };
 
+// Export as array for components that need iteration
+export const themeCategoriesArray: ThemeCategory[] = Object.values(themeCategories);
+
 export const getCategoryById = (id: ThemeCategoryId): ThemeCategory => themeCategories[id];
 export const getAllCategories = (): ThemeCategory[] => Object.values(themeCategories);
