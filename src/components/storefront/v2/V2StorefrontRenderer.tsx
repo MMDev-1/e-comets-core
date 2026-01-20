@@ -175,10 +175,12 @@ export function V2StorefrontRenderer({
       ...section.settings,
     };
 
-    // Add store data for components that need it
+    // Add store data for components that need it.
+    // IMPORTANT: section.settings should take precedence over store fallbacks.
     const storeProps: Record<string, unknown> = {};
-    
+
     if (section.type === 'v2-header') {
+      // Header should always reflect the actual store
       storeProps.logo = storeData?.logoUrl;
       storeProps.storeName = storeData?.name;
       storeProps.navigation = storeData?.navigation || [
@@ -189,15 +191,20 @@ export function V2StorefrontRenderer({
     }
 
     if (section.type === 'v2-footer') {
+      // Footer should always reflect the actual store
       storeProps.storeName = storeData?.name;
     }
 
-    if (['v2-product-grid', 'v2-product-carousel', 'v2-featured-collection'].includes(section.type)) {
-      storeProps.products = storeData?.products;
+    if (['v2-product-grid', 'v2-product-carousel', 'v2-featured-collection', 'v2-flash-deals'].includes(section.type)) {
+      const storeProducts = normalizeProducts(storeData?.products ?? []);
+      const settingsProducts = normalizeProducts((mergedSettings as any)?.products ?? []);
+      storeProps.products = storeProducts.length > 0 ? storeProducts : settingsProducts;
     }
 
     if (['v2-category-grid', 'v2-category-carousel'].includes(section.type)) {
-      storeProps.categories = storeData?.categories;
+      const storeCategories = normalizeCategories(storeData?.categories ?? []);
+      const settingsCategories = normalizeCategories((mergedSettings as any)?.categories ?? []);
+      storeProps.categories = storeCategories.length > 0 ? storeCategories : settingsCategories;
     }
 
     // Section wrapper for editing mode
