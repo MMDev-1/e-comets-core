@@ -6,7 +6,11 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signUp: (email: string, password: string, fullName?: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, fullName?: string) => Promise<{ 
+    error: Error | null; 
+    user?: User | null;
+    session?: Session | null;
+  }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
@@ -41,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (email: string, password: string, fullName?: string) => {
     const redirectUrl = `${window.location.origin}/`;
     
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -50,7 +54,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
     
-    return { error };
+    // If signup successful and user is confirmed (auto-confirm enabled or email confirmed)
+    // the session will be set automatically by onAuthStateChange listener
+    // Return both error and user for the caller to handle
+    return { error, user: data?.user, session: data?.session };
   };
 
   const signIn = async (email: string, password: string) => {

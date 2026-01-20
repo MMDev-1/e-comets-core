@@ -106,8 +106,16 @@ export function CustomerAuth({ storeSlug, storeId, storeName, onSuccess, onClose
           .from('user_roles')
           .insert({ user_id: authData.user.id, role: 'customer' });
 
-        toast({ title: 'Account created!', description: 'You can now track orders and save addresses.' });
-        onSuccess();
+        // Check if session was returned (auto-confirmed) or email verification needed
+        if (authData.session) {
+          toast({ title: 'Account created!', description: 'Welcome! You are now signed in.' });
+          onSuccess();
+        } else {
+          toast({ 
+            title: 'Check your email', 
+            description: 'We sent you a confirmation link. Please verify your email to complete signup.' 
+          });
+        }
       }
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Signup failed', description: error.message });
