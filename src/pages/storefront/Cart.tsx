@@ -2,9 +2,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { ThemeProvider, applyTheme, getThemeOrDefault } from '@/themes';
-import { Category } from '@/themes/types';
-import { ThemedHeader } from '@/components/storefront/common/ThemedHeader';
+import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
+import { UnifiedStorefrontHeader } from '@/components/storefront/common/UnifiedStorefrontHeader';
 import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
 import { Button } from '@/components/ui/button';
@@ -14,10 +13,10 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { useCart } from '@/hooks/useCart';
+import { CartProvider, useCart } from '@/hooks/useCart';
 import { useToast } from '@/hooks/use-toast';
 import { 
-  Loader2, Minus, Plus, Trash2, ShoppingBag, Tag, Truck, 
+  Loader2, Minus, Plus, ShoppingBag, Tag, Truck, 
   Gift, ShieldCheck, ChevronRight, Clock, Package, X
 } from 'lucide-react';
 
@@ -35,15 +34,14 @@ const SHIPPING_OPTIONS: ShippingOption[] = [
   { id: 'overnight', name: 'Overnight Shipping', description: 'Next business day delivery', price: 24.99, estimatedDays: '1 day' },
 ];
 
-export default function Cart() {
+function CartContent() {
   const { storeSlug } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [store, setStore] = useState<any>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [cartOpen, setCartOpen] = useState(false);
-  const { cartItems, removeFromCart, updateQuantity, cartTotal, clearCart } = useCart();
+  const { cartItems, removeFromCart, updateQuantity, cartTotal } = useCart();
 
   // Promo code state
   const [promoCode, setPromoCode] = useState('');
@@ -53,7 +51,7 @@ export default function Cart() {
   // Shipping state
   const [selectedShipping, setSelectedShipping] = useState<string>('standard');
 
-  const themeId = (store?.settings as any)?.themeId || 'fashion';
+  const themeId = ((store?.settings as any)?.themeId as ThemeId) || 'fashion';
 
   useEffect(() => {
     if (storeSlug) loadStore();
@@ -74,21 +72,6 @@ export default function Cart() {
 
     if (storeData) {
       setStore(storeData);
-
-      const { data: categoriesData } = await supabase
-        .from('categories')
-        .select('id, name, slug, image_url')
-        .eq('store_id', storeData.id)
-        .eq('is_active', true);
-
-      if (categoriesData) {
-        setCategories(categoriesData.map(c => ({
-          id: c.id,
-          name: c.name,
-          slug: c.slug,
-          image: c.image_url || undefined,
-        })));
-      }
     }
     setLoading(false);
   }
@@ -98,7 +81,6 @@ export default function Cart() {
     
     setPromoLoading(true);
     
-    // Check discount codes table
     const { data: discount } = await supabase
       .from('discount_codes')
       .select('*')
@@ -108,7 +90,6 @@ export default function Cart() {
       .single();
 
     if (discount) {
-      // Check if code is valid (within date range, not maxed out)
       const now = new Date();
       const startsAt = discount.starts_at ? new Date(discount.starts_at) : null;
       const endsAt = discount.ends_at ? new Date(discount.ends_at) : null;
@@ -164,15 +145,15 @@ export default function Cart() {
   }
 
   return (
-    <ThemeProvider>
+    <ThemeProvider initialThemeId={themeId}>
       <div id="storefront-root" className="min-h-screen bg-background">
-        <ThemedHeader
+        <UnifiedStorefrontHeader
           storeName={store.name}
           logoUrl={store.logo_url}
           storeSlug={store.slug}
           themeId={themeId}
           cartCount={cartItems.length}
-          categories={categories}
+          storeId={store.id}
           onCartClick={() => setCartOpen(true)}
           onWishlistClick={() => {}}
         />
@@ -454,5 +435,15 @@ export default function Cart() {
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} storeSlug={storeSlug!} />
       </div>
     </ThemeProvider>
+  );
+}
+
+export default function Cart() {
+  const { storeSlug } = useParams();
+  
+  return (
+    <CartProvider storeSlug={storeSlug}>
+      <CartContent />
+    </CartProvider>
   );
 }

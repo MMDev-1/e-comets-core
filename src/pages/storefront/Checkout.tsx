@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { ThemeProvider, applyTheme, getThemeOrDefault } from '@/themes';
+import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { useCart } from '@/hooks/useCart';
+import { CartProvider, useCart } from '@/hooks/useCart';
 import { useToast } from '@/hooks/use-toast';
 import { 
   Loader2, Lock, ArrowLeft, CreditCard, Truck, ShieldCheck, 
@@ -25,7 +25,7 @@ interface CheckoutState {
   shippingCost?: number;
 }
 
-export default function Checkout() {
+function CheckoutContent() {
   const { storeSlug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,7 +37,7 @@ export default function Checkout() {
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState<'contact' | 'shipping' | 'payment'>('contact');
   const { cartItems, cartTotal, clearCart } = useCart();
-  
+  const themeId = ((store?.settings as any)?.themeId as ThemeId) || 'fashion';
   const [formData, setFormData] = useState({
     email: '',
     firstName: '',
@@ -56,7 +56,6 @@ export default function Checkout() {
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [billingAddressSame, setBillingAddressSame] = useState(true);
 
-  const themeId = (store?.settings as any)?.themeId || 'fashion';
   const shippingCost = checkoutState.shippingCost || 0;
   const discountAmount = checkoutState.discountAmount || 0;
   const total = cartTotal - discountAmount + shippingCost;
@@ -623,5 +622,15 @@ export default function Checkout() {
         </main>
       </div>
     </ThemeProvider>
+  );
+}
+
+export default function Checkout() {
+  const { storeSlug } = useParams();
+  
+  return (
+    <CartProvider storeSlug={storeSlug}>
+      <CheckoutContent />
+    </CartProvider>
   );
 }
