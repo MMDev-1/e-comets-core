@@ -73,7 +73,7 @@ const marketingMenuItems = [
 const settingsMenuItems = [
   { title: 'Settings', url: '/dashboard/store', icon: Store },
   { title: 'Themes', url: '/dashboard/themes', icon: Palette },
-  { title: 'Page Builder', url: '/new-page-builder', icon: Blocks },
+  { title: 'Page Builder', url: '/dashboard/page-builder', icon: Blocks },
   { title: 'Pages', url: '/dashboard/pages', icon: FileText },
   { title: 'Shipping', url: '/dashboard/shipping', icon: Truck },
   { title: 'Payments', url: '/dashboard/payments', icon: CreditCard },
