@@ -22,6 +22,7 @@ import { PageLoader } from './PageTransitions';
 import { V2StorefrontRenderer } from './v2/V2StorefrontRenderer';
 import { V2SectionConfig } from './v2/registry';
 import { SectionInstance, StoreThemeConfig, BusinessType } from '@/lib/business-types/types';
+import { getHomepageSections as getThemeHomepageSections } from '@/lib/themes/utils';
 
 interface StoreData {
   id: string;
@@ -203,27 +204,50 @@ export default function ThemedStorefront() {
     );
   }
 
+  // Check if we're in theme preview mode
+  const urlParams = new URLSearchParams(location.search);
+  const previewThemeId = urlParams.get('preview_theme');
+
   // Get page sections from multiple possible sources (priority order)
-  const homepageSections = getHomepageSections(store);
+  // In preview mode, use the theme's pre-built sections with demo data
+  const homepageSections = previewThemeId 
+    ? getPreviewThemeSections(previewThemeId)
+    : getHomepageSections(store);
 
   return (
     <WishlistProvider storeId={store.id}>
       <V2StorefrontRenderer
         sections={homepageSections}
         storeData={{
-          name: store.name,
+          name: previewThemeId ? 'Preview Store' : store.name,
           slug: store.slug,
           logoUrl: store.logo_url || undefined,
           navigation: [
             { label: 'Shop', href: `/store/${store.slug}/products` },
             { label: 'Categories', href: `/store/${store.slug}/categories` },
           ],
-          categories: categories,
-          products: products,
+          // In preview mode, don't pass store data so sections use their demo data
+          categories: previewThemeId ? [] : categories,
+          products: previewThemeId ? [] : products,
         }}
       />
     </WishlistProvider>
   );
+}
+
+// Get theme sections for preview mode - converts theme layout to V2 sections
+function getPreviewThemeSections(themeId: string): V2SectionConfig[] {
+  const themeSections = getThemeHomepageSections(themeId);
+  
+  // Convert theme SectionConfig to V2SectionConfig format
+  return themeSections.map(section => ({
+    id: section.id,
+    type: mapSectionType(section.type),
+    enabled: section.enabled,
+    settings: section.settings,
+    visibleOnDesktop: true,
+    visibleOnMobile: true,
+  }));
 }
 
 // Get homepage sections from various config sources

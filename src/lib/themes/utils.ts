@@ -842,7 +842,7 @@ const getToysRocketsLayout = (): SectionConfig[] => [
 // MAIN LAYOUT GENERATOR
 // ============================================
 
-const getHomepageSections = (themeId: string): SectionConfig[] => {
+export const getHomepageSections = (themeId: string): SectionConfig[] => {
   // Exact theme ID matches
   const themeLayouts: Record<string, () => SectionConfig[]> = {
     // Fashion
