@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 import { 
   Loader2, Heart, Share2, Truck, RotateCcw, ShieldCheck, 
   Minus, Plus, ChevronLeft, ChevronRight, Star, Check,
-  ZoomIn
+  ZoomIn, Cpu, HardDrive, Battery, Monitor
 } from 'lucide-react';
 
 // Theme-specific components
@@ -30,6 +30,8 @@ import { FoodNutritionFacts, FoodDietaryBadges, FoodFreshnessIndicator } from '@
 import { JewelryRingSizeGuide, JewelryCertification, JewelryTrustBadges, JewelryMaterialCare } from '@/components/storefront/jewelry/JewelryComponents';
 import { HomeDimensionsGuide, HomeAssemblyInfo, HomeMaterialSwatches } from '@/components/storefront/home/HomeComponents';
 import { KidsAgeFilter, KidsSafetyCertifications, KidsLearningTags, KidsProductWarning } from '@/components/storefront/kids/KidsComponents';
+import { ElectronicsTechSpecs, ElectronicsCompatibilityChecker, ElectronicsWarrantyInfo, ElectronicsKeyFeatures } from '@/components/storefront/electronics/ElectronicsProductComponents';
+import { FashionSizeGuide, FashionCustomerFit, FashionStyleTags, FashionSustainability } from '@/components/storefront/fashion/FashionProductComponents';
 
 function ProductDetailContent() {
   const { storeSlug, productSlug } = useParams();
@@ -452,7 +454,7 @@ function ProductDetailContent() {
               </div>
 
               {/* Theme-Specific Content */}
-              {themeId === 'cosmetics' && (
+              {themeId === 'beauty' && (
                 <div className="space-y-6 mt-6">
                   <BeautyCleanBadges badges={['cruelty-free', 'vegan', 'paraben-free']} />
                   <BeautyIngredientHighlights 
@@ -507,7 +509,7 @@ function ProductDetailContent() {
                 </div>
               )}
 
-              {themeId === 'toys' && (
+              {themeId === 'kids' && (
                 <div className="space-y-6 mt-6">
                   <KidsProductWarning
                     chokeHazard={true}
@@ -519,6 +521,83 @@ function ProductDetailContent() {
                     certifications={['ASTM', 'CPSC', 'non-toxic', 'bpa-free']}
                   />
                   <KidsLearningTags skills={['creativity', 'motor-skills', 'problem-solving']} />
+                </div>
+              )}
+
+              {themeId === 'electronics' && (
+                <div className="space-y-6 mt-6">
+                  <ElectronicsKeyFeatures
+                    features={[
+                      { icon: <Cpu className="h-5 w-5 text-primary" />, title: 'Fast Processor', description: 'Latest gen chip', value: 'M3 Pro' },
+                      { icon: <HardDrive className="h-5 w-5 text-primary" />, title: 'Storage', description: 'SSD included', value: '512GB' },
+                      { icon: <Battery className="h-5 w-5 text-primary" />, title: 'Battery', description: 'All-day power', value: '18hr' },
+                      { icon: <Monitor className="h-5 w-5 text-primary" />, title: 'Display', description: 'Retina XDR', value: '14.2"' },
+                    ]}
+                  />
+                  <ElectronicsWarrantyInfo
+                    warrantyLength="1 Year"
+                    warrantyType="limited"
+                    coverage={[
+                      'Manufacturing defects',
+                      'Hardware malfunctions',
+                      'Battery replacement (under 80% capacity)',
+                    ]}
+                    exclusions={['Accidental damage', 'Water damage', 'Unauthorized repairs']}
+                    extendedOptions={[
+                      { length: '2 Years', price: 149 },
+                      { length: '3 Years', price: 249 },
+                    ]}
+                  />
+                </div>
+              )}
+
+              {themeId === 'jewelry' && (
+                <div className="space-y-6 mt-6">
+                  <JewelryTrustBadges />
+                  <JewelryMaterialCare
+                    material="18K White Gold"
+                    purity="750"
+                    weight="4.2g"
+                    gemstones={[
+                      { name: 'Diamond', carat: '0.75ct' },
+                    ]}
+                    careInstructions={[
+                      'Store in a soft pouch or jewelry box',
+                      'Remove before swimming or bathing',
+                      'Clean with mild soap and soft brush',
+                      'Professional cleaning recommended yearly',
+                    ]}
+                  />
+                </div>
+              )}
+
+              {themeId === 'fashion' && (
+                <div className="space-y-6 mt-6">
+                  <FashionStyleTags 
+                    tags={['casual', 'streetwear']} 
+                    occasions={['Weekend', 'Travel', 'Everyday']}
+                  />
+                  <FashionCustomerFit
+                    fitData={[
+                      { rating: 'runs-small', count: 45 },
+                      { rating: 'true-to-size', count: 180 },
+                      { rating: 'runs-large', count: 25 },
+                    ]}
+                    sizePurchased={[
+                      { size: 'M', count: 89 },
+                      { size: 'L', count: 76 },
+                      { size: 'S', count: 54 },
+                    ]}
+                    totalReviews={250}
+                  />
+                  <FashionSustainability
+                    materials={[
+                      { name: 'Organic Cotton', percentage: 65, sustainable: true },
+                      { name: 'Recycled Polyester', percentage: 30, sustainable: true },
+                      { name: 'Elastane', percentage: 5 },
+                    ]}
+                    certifications={['GOTS Certified', 'Fair Trade', 'OEKO-TEX']}
+                  />
                 </div>
               )}
               <Accordion type="single" collapsible className="mt-6">
