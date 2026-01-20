@@ -11,7 +11,7 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import TrackOrder from "./pages/TrackOrder";
-import OrderConfirmation from "./pages/OrderConfirmation";
+import OrderConfirmation from "./pages/storefront/OrderConfirmation";
 import InstagramLanding from "./pages/InstagramLanding";
 import NotFound from "./pages/NotFound";
 // New storefront pages
