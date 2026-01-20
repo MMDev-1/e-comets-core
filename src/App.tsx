@@ -6,28 +6,24 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { CartProvider } from "@/hooks/useCart";
-import { DomainBasedStoreResolver } from "@/components/storefront/DomainBasedStoreResolver";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/AdminDashboard";
-import Storefront from "./pages/Storefront";
-import ProductDetail from "./pages/ProductDetail";
-import ProductListing from "./pages/ProductListing";
-import Cart from "./pages/Cart";
-import Checkout from "./pages/Checkout";
 import TrackOrder from "./pages/TrackOrder";
 import OrderConfirmation from "./pages/OrderConfirmation";
-import Wishlist from "./pages/Wishlist";
-import CMSPage from "./pages/CMSPage";
-import CustomerAccountPage from "./pages/CustomerAccountPage";
 import InstagramLanding from "./pages/InstagramLanding";
-import V2StorefrontDemo from "./pages/V2StorefrontDemo";
-import PageBuilderEditor from "./pages/PageBuilderEditor";
-import NewPageBuilder from "./pages/NewPageBuilder";
-import PageBuilder from "./pages/PageBuilder";
-import DashboardThemes from "./pages/DashboardThemes";
 import NotFound from "./pages/NotFound";
+// New storefront pages
+import Storefront from "./pages/storefront/Storefront";
+import ProductListing from "./pages/storefront/ProductListing";
+import ProductDetail from "./pages/storefront/ProductDetail";
+import Cart from "./pages/storefront/Cart";
+import Checkout from "./pages/storefront/Checkout";
+import Wishlist from "./pages/storefront/Wishlist";
+import CustomerAccount from "./pages/storefront/CustomerAccount";
+// Dashboard pages
+import ThemeSelector from "./pages/dashboard/ThemeSelector";
 
 const queryClient = new QueryClient();
 
@@ -41,14 +37,15 @@ const App = () => (
           <BrowserRouter>
             <CartProvider>
               <Routes>
-                <Route path="/" element={<DomainBasedStoreResolver fallback={<Index />} />} />
+                <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/dashboard/themes" element={<DashboardThemes />} />
+                <Route path="/dashboard/themes" element={<ThemeSelector />} />
                 <Route path="/dashboard/*" element={<Dashboard />} />
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/*" element={<AdminDashboard />} />
                 <Route path="/track-order" element={<TrackOrder />} />
+                {/* Storefront Routes */}
                 <Route path="/store/:storeSlug" element={<Storefront />} />
                 <Route path="/store/:storeSlug/products" element={<ProductListing />} />
                 <Route path="/store/:storeSlug/products/:categorySlug" element={<ProductListing />} />
@@ -57,15 +54,10 @@ const App = () => (
                 <Route path="/store/:storeSlug/cart" element={<Cart />} />
                 <Route path="/store/:storeSlug/wishlist" element={<Wishlist />} />
                 <Route path="/store/:storeSlug/checkout" element={<Checkout />} />
-                <Route path="/store/:storeSlug/account" element={<CustomerAccountPage />} />
-                <Route path="/store/:storeSlug/page/:pageSlug" element={<CMSPage />} />
+                <Route path="/store/:storeSlug/account" element={<CustomerAccount />} />
                 <Route path="/store/:storeSlug/order-confirmation/:orderId" element={<OrderConfirmation />} />
                 <Route path="/instagram-to-website" element={<InstagramLanding />} />
-                <Route path="/page-builder-editor" element={<PageBuilderEditor />} />
-                <Route path="/new-page-builder" element={<NewPageBuilder />} />
-                <Route path="/page-builder" element={<PageBuilder />} />
-                <Route path="/v2-demo" element={<V2StorefrontDemo />} />
-                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                {/* Catch-all */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </CartProvider>
@@ -77,4 +69,3 @@ const App = () => (
 );
 
 export default App;
-
