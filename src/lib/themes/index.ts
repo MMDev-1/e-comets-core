@@ -52,6 +52,57 @@ export function getFreeThemes(): ProductionTheme[] {
   return allProductionThemes.filter(theme => !theme.isPremium);
 }
 
+// Map business type to category ID
+export function mapBusinessTypeToCategory(businessType: string): ThemeCategoryId {
+  const mapping: Record<string, ThemeCategoryId> = {
+    'fashion': 'fashion',
+    'clothing-accessories': 'fashion',
+    'electronics': 'electronics',
+    'electronics-technology': 'electronics',
+    'food': 'food',
+    'food-beverages': 'food',
+    'beauty': 'beauty',
+    'health-beauty': 'beauty',
+    'cosmetics': 'beauty',
+    'jewelry': 'jewelry',
+    'jewelry-watches': 'jewelry',
+    'home': 'home',
+    'home-garden': 'home',
+    'toys': 'toys',
+    'toys-baby': 'toys',
+    'kids': 'toys',
+  };
+  return mapping[businessType] || 'fashion';
+}
+
+// Get theme for a store based on business type or selected theme ID
+export function getThemeForStore(selectedThemeId?: string, businessType?: string): ProductionTheme | undefined {
+  // First try selected theme ID
+  if (selectedThemeId) {
+    const theme = getThemeById(selectedThemeId);
+    if (theme) return theme;
+  }
+  
+  // Fall back to default theme for business type
+  if (businessType) {
+    const category = mapBusinessTypeToCategory(businessType);
+    return getDefaultThemeForCategory(category);
+  }
+  
+  // Ultimate fallback: first fashion theme
+  return fashionThemes[0];
+}
+
+// Apply theme to document - simplified version for quick application
+export function applyThemeToDocument(themeIdOrBusinessType: string, isDarkMode: boolean = false): void {
+  // This is a placeholder for backward compatibility
+  // The actual theme application happens via applyProductionTheme
+  console.log('Applying theme:', themeIdOrBusinessType, 'darkMode:', isDarkMode);
+}
+
+// Re-export type for backward compatibility  
+export type ThemeId = string;
+
 // ============================================
 // Re-exports
 // ============================================

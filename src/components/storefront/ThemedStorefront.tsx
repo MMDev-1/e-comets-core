@@ -6,7 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { useCart } from '@/hooks/useCart';
 import { WishlistProvider } from '@/hooks/useWishlist';
-import { ThemeId, applyThemeToDocument } from '@/lib/themes';
+import { 
+  allProductionThemes,
+  getThemeById,
+  getDefaultThemeForCategory,
+  mapBusinessTypeToCategory,
+} from '@/lib/themes/index';
+import { applyProductionTheme } from '@/lib/themes/applyTheme';
+import type { ThemeCategoryId } from '@/lib/themes/types';
 import { fetchPriceRules, applyPriceRule, AppliedPrice } from '@/lib/priceRules';
 import { applyMerchantTheme } from '@/lib/themeConfig';
 import { ThemeBuilderConfig, applyThemeStyles, removeStorefrontThemeStyles } from '@/lib/themeBuilder';
@@ -21,13 +28,14 @@ interface StoreData {
   name: string;
   slug: string;
   description: string | null;
-  theme: ThemeId;
+  theme: string;
   logo_url: string | null;
   banner_url: string | null;
   primary_color: string;
   settings: {
+    selectedThemeId?: string;
     pageBuilderConfig?: { pages: Record<string, V2SectionConfig[]>; updatedAt?: string };
-    storeThemeConfig?: StoreThemeConfig; // New PageBuilder config
+    storeThemeConfig?: StoreThemeConfig;
     themeBuilderConfig?: ThemeBuilderConfig & { pages?: Record<string, any[]> };
     themeConfig?: any;
     pageLayout?: { sections: any[] };
@@ -83,43 +91,42 @@ export default function ThemedStorefront() {
       setStore(storeData as StoreData);
       
       // Apply theme styles based on configuration priority
-      const storeThemeConfig = (storeData.settings as any)?.storeThemeConfig;
-      const themeBuilderConfig = (storeData.settings as any)?.themeBuilderConfig;
-      const merchantThemeConfig = (storeData.settings as any)?.themeConfig;
+      const settings = storeData.settings as any;
+      const selectedThemeId = settings?.selectedThemeId;
+      const storeThemeConfig = settings?.storeThemeConfig;
+      const themeBuilderConfig = settings?.themeBuilderConfig;
+      const merchantThemeConfig = settings?.themeConfig;
       
-      // Priority 1: storeThemeConfig.businessType (new PageBuilder)
-      if (storeThemeConfig?.businessType) {
-        // Import and apply theme from businessThemes based on businessType
-        import('@/lib/themeBuilder').then(({ businessThemes, createDefaultThemeBuilderConfig, applyThemeStyles: applyStyles }) => {
-          const businessType = storeThemeConfig.businessType as BusinessType;
-          // Map business type to theme key
-          const themeKeyMap: Record<string, string> = {
-            'fashion': 'clothing-accessories',
-            'electronics': 'electronics-technology',
-            'food': 'food-beverages',
-            'beauty': 'health-beauty',
-            'jewelry': 'jewelry-watches',
-            'home': 'home-garden',
-            'kids': 'toys-baby',
-          };
-          const themeKey = themeKeyMap[businessType] || businessType;
-          if (businessThemes[themeKey as keyof typeof businessThemes]) {
-            const config = createDefaultThemeBuilderConfig(themeKey as any);
-            applyStyles(config);
-          }
-        });
+      // Priority 1: Selected production theme ID
+      if (selectedThemeId) {
+        const productionTheme = getThemeById(selectedThemeId);
+        if (productionTheme) {
+          applyProductionTheme(productionTheme);
+        }
       }
-      // Priority 2: Full themeBuilderConfig
+      // Priority 2: Business type from storeThemeConfig  
+      else if (storeThemeConfig?.businessType) {
+        const categoryId = mapBusinessTypeToCategory(storeThemeConfig.businessType);
+        const defaultTheme = getDefaultThemeForCategory(categoryId);
+        if (defaultTheme) {
+          applyProductionTheme(defaultTheme);
+        }
+      }
+      // Priority 3: Full themeBuilderConfig (legacy)
       else if (themeBuilderConfig) {
         applyThemeStyles(themeBuilderConfig);
       } 
-      // Priority 3: Legacy merchantThemeConfig
+      // Priority 4: Legacy merchantThemeConfig
       else if (merchantThemeConfig) {
         applyMerchantTheme(merchantThemeConfig, false);
       } 
-      // Priority 4: Default theme from store.theme
-      else {
-        applyThemeToDocument(storeData.theme as ThemeId, false);
+      // Priority 5: Default theme based on store.theme field
+      else if (storeData.theme) {
+        const productionTheme = getThemeById(storeData.theme) || 
+          getDefaultThemeForCategory(mapBusinessTypeToCategory(storeData.theme));
+        if (productionTheme) {
+          applyProductionTheme(productionTheme);
+        }
       }
 
       // Fetch categories
