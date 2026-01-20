@@ -12,7 +12,7 @@ import { Check, ArrowLeft, ExternalLink } from 'lucide-react';
 
 export default function ThemeSelector() {
   const navigate = useNavigate();
-  const { store, refetch } = useStore();
+  const { store, refetchStore } = useStore();
   const { toast } = useToast();
   const [selectedTheme, setSelectedTheme] = useState<string>(
     (store?.settings as { themeId?: string })?.themeId || 'fashion'
@@ -38,7 +38,7 @@ export default function ThemeSelector() {
     } else {
       setSelectedTheme(themeId);
       toast({ title: 'Theme Applied!', description: 'Your storefront has been updated.' });
-      refetch();
+      refetchStore();
     }
     setSaving(false);
   };
