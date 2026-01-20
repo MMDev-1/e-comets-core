@@ -59,6 +59,8 @@ export function getFreeThemes(): ProductionTheme[] {
 export * from './types';
 export * from './categories';
 export * from './utils';
+export * from './unifiedSections';
+export { applyProductionTheme, removeThemeStyles, applyThemeById } from './applyTheme';
 export { fashionThemes } from './presets/fashion';
 export { electronicsThemes } from './presets/electronics';
 export { beautyThemes } from './presets/beauty';
