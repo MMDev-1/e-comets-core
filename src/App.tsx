@@ -28,7 +28,6 @@ import NewPageBuilder from "./pages/NewPageBuilder";
 import PageBuilder from "./pages/PageBuilder";
 import DashboardThemes from "./pages/DashboardThemes";
 import NotFound from "./pages/NotFound";
-import { HelmetProvider } from 'react-helmet-async';
 
 const queryClient = new QueryClient();
 
