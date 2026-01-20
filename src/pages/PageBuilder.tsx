@@ -1434,6 +1434,7 @@ export default function PageBuilder() {
               onUpdatePage={handleUpdatePage}
               onDeletePage={handleDeletePage}
               onDuplicatePage={handleDuplicatePage}
+              onOpenMediaPicker={openMediaPicker}
             />
           )}
           

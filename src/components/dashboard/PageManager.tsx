@@ -1,10 +1,12 @@
-// Page Management Panel for PageBuilder
+// Page Management Panel for PageBuilder with SEO Settings
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -33,8 +35,15 @@ import {
 import { cn } from '@/lib/utils';
 import {
   FileText, Plus, MoreVertical, Trash2, Copy, 
-  Home, Info, Phone, FileQuestion, Pencil, Check, Globe
+  Home, Info, Phone, FileQuestion, Pencil, Check, Globe,
+  Search, Image
 } from 'lucide-react';
+
+export interface PageSEO {
+  metaTitle: string;
+  metaDescription: string;
+  ogImage: string;
+}
 
 export interface CustomPage {
   id: string;
@@ -44,6 +53,7 @@ export interface CustomPage {
   isPublished: boolean;
   createdAt: string;
   updatedAt: string;
+  seo?: PageSEO;
 }
 
 const defaultPages: CustomPage[] = [
@@ -68,6 +78,7 @@ interface PageManagerProps {
   onUpdatePage: (pageId: string, updates: Partial<CustomPage>) => void;
   onDeletePage: (pageId: string) => void;
   onDuplicatePage: (pageId: string) => void;
+  onOpenMediaPicker?: (callback: (url: string) => void) => void;
 }
 
 export function PageManager({
@@ -78,12 +89,14 @@ export function PageManager({
   onUpdatePage,
   onDeletePage,
   onDuplicatePage,
+  onOpenMediaPicker,
 }: PageManagerProps) {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editingPage, setEditingPage] = useState<CustomPage | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [newPageName, setNewPageName] = useState('');
   const [newPageSlug, setNewPageSlug] = useState('');
+  const [editTab, setEditTab] = useState('details');
 
   const allPages = [...defaultPages.filter(dp => !pages.find(p => p.id === dp.id)), ...pages];
 
@@ -110,6 +123,7 @@ export function PageManager({
     onUpdatePage(editingPage.id, {
       name: editingPage.name,
       slug: editingPage.slug,
+      seo: editingPage.seo,
     });
     
     setEditingPage(null);
@@ -117,6 +131,17 @@ export function PageManager({
 
   const generateSlug = (name: string) => {
     return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  };
+
+  const handleSelectOgImage = () => {
+    if (onOpenMediaPicker && editingPage) {
+      onOpenMediaPicker((url) => {
+        setEditingPage({
+          ...editingPage,
+          seo: { ...(editingPage.seo || { metaTitle: '', metaDescription: '', ogImage: '' }), ogImage: url }
+        });
+      });
+    }
   };
 
   return (
@@ -198,10 +223,21 @@ export function PageManager({
                         onClick={(e) => {
                           e.stopPropagation();
                           setEditingPage(isFromPages || page);
+                          setEditTab('details');
                         }}
                       >
                         <Pencil className="h-4 w-4 mr-2" />
                         Edit Details
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingPage(isFromPages || page);
+                          setEditTab('seo');
+                        }}
+                      >
+                        <Search className="h-4 w-4 mr-2" />
+                        SEO Settings
                       </DropdownMenuItem>
                       <DropdownMenuItem 
                         onClick={(e) => {
@@ -298,37 +334,109 @@ export function PageManager({
         </DialogContent>
       </Dialog>
 
-      {/* Edit Page Dialog */}
+      {/* Edit Page Dialog with SEO */}
       <Dialog open={!!editingPage} onOpenChange={(open) => !open && setEditingPage(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Edit Page</DialogTitle>
             <DialogDescription>
-              Update the page name and URL slug.
+              Update page details and SEO settings.
             </DialogDescription>
           </DialogHeader>
           {editingPage && (
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>Page Name</Label>
-                <Input
-                  value={editingPage.name}
-                  onChange={(e) => setEditingPage({ ...editingPage, name: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>URL Slug</Label>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">/</span>
+            <Tabs value={editTab} onValueChange={setEditTab}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="details">Details</TabsTrigger>
+                <TabsTrigger value="seo">SEO</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="details" className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label>Page Name</Label>
                   <Input
-                    value={editingPage.slug}
-                    onChange={(e) => setEditingPage({ ...editingPage, slug: generateSlug(e.target.value) })}
-                    className="flex-1"
-                    disabled={editingPage.id === 'homepage'}
+                    value={editingPage.name}
+                    onChange={(e) => setEditingPage({ ...editingPage, name: e.target.value })}
                   />
                 </div>
-              </div>
-            </div>
+                <div className="space-y-2">
+                  <Label>URL Slug</Label>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-muted-foreground">/</span>
+                    <Input
+                      value={editingPage.slug}
+                      onChange={(e) => setEditingPage({ ...editingPage, slug: generateSlug(e.target.value) })}
+                      className="flex-1"
+                      disabled={editingPage.id === 'homepage'}
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="seo" className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label>Meta Title</Label>
+                  <Input
+                    value={editingPage.seo?.metaTitle || ''}
+                    onChange={(e) => setEditingPage({
+                      ...editingPage,
+                      seo: { ...(editingPage.seo || { metaTitle: '', metaDescription: '', ogImage: '' }), metaTitle: e.target.value }
+                    })}
+                    placeholder="Page title for search engines"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {(editingPage.seo?.metaTitle || '').length}/60 characters
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Meta Description</Label>
+                  <Textarea
+                    value={editingPage.seo?.metaDescription || ''}
+                    onChange={(e) => setEditingPage({
+                      ...editingPage,
+                      seo: { ...(editingPage.seo || { metaTitle: '', metaDescription: '', ogImage: '' }), metaDescription: e.target.value }
+                    })}
+                    placeholder="Brief description for search results"
+                    rows={3}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {(editingPage.seo?.metaDescription || '').length}/160 characters
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label>OG Image</Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={editingPage.seo?.ogImage || ''}
+                      onChange={(e) => setEditingPage({
+                        ...editingPage,
+                        seo: { ...(editingPage.seo || { metaTitle: '', metaDescription: '', ogImage: '' }), ogImage: e.target.value }
+                      })}
+                      placeholder="Image URL for social sharing"
+                      className="flex-1"
+                    />
+                    {onOpenMediaPicker && (
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        size="icon"
+                        onClick={handleSelectOgImage}
+                      >
+                        <Image className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                  {editingPage.seo?.ogImage && (
+                    <div className="mt-2 rounded border overflow-hidden">
+                      <img 
+                        src={editingPage.seo.ogImage} 
+                        alt="OG Preview" 
+                        className="w-full h-32 object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+            </Tabs>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditingPage(null)}>
