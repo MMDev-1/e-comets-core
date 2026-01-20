@@ -54,6 +54,7 @@ import { foodThemes } from '@/lib/themes/presets/food';
 import { homeThemes } from '@/lib/themes/presets/home';
 import { toysThemes } from '@/lib/themes/presets/toys';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 
 // Combine all themes
 const allProductionThemes: ProductionTheme[] = [
@@ -469,10 +470,11 @@ export default function DashboardThemes() {
   }
 
   return (
-    <div className="flex h-screen bg-background">
-      <DashboardSidebar />
+    <SidebarProvider>
+      <div className="flex h-screen w-full bg-background">
+        <DashboardSidebar />
 
-      <main className="flex-1 overflow-hidden flex flex-col">
+        <main className="flex-1 overflow-hidden flex flex-col">
         {/* Header */}
         <header className="h-16 border-b bg-card px-6 flex items-center justify-between shrink-0">
           <div>
@@ -701,6 +703,7 @@ export default function DashboardThemes() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </SidebarProvider>
   );
 }
