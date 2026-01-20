@@ -24,6 +24,13 @@ import {
   ZoomIn
 } from 'lucide-react';
 
+// Theme-specific components
+import { BeautyIngredientHighlights, BeautyShadeFinder, BeautyCleanBadges } from '@/components/storefront/beauty/BeautyComponents';
+import { FoodNutritionFacts, FoodDietaryBadges, FoodFreshnessIndicator } from '@/components/storefront/food/FoodComponents';
+import { JewelryRingSizeGuide, JewelryCertification, JewelryTrustBadges, JewelryMaterialCare } from '@/components/storefront/jewelry/JewelryComponents';
+import { HomeDimensionsGuide, HomeAssemblyInfo, HomeMaterialSwatches } from '@/components/storefront/home/HomeComponents';
+import { KidsAgeFilter, KidsSafetyCertifications, KidsLearningTags, KidsProductWarning } from '@/components/storefront/kids/KidsComponents';
+
 function ProductDetailContent() {
   const { storeSlug, productSlug } = useParams();
   const [store, setStore] = useState<any>(null);
@@ -444,7 +451,76 @@ function ProductDetailContent() {
                 </div>
               </div>
 
-              {/* Accordion Info */}
+              {/* Theme-Specific Content */}
+              {themeId === 'cosmetics' && (
+                <div className="space-y-6 mt-6">
+                  <BeautyCleanBadges badges={['cruelty-free', 'vegan', 'paraben-free']} />
+                  <BeautyIngredientHighlights 
+                    ingredients={[
+                      { name: 'Hyaluronic Acid', benefit: 'Deep hydration' },
+                      { name: 'Vitamin C', benefit: 'Brightening' },
+                      { name: 'Niacinamide', benefit: 'Pore refining' },
+                      { name: 'Retinol', benefit: 'Anti-aging' },
+                    ]}
+                  />
+                </div>
+              )}
+
+              {themeId === 'food' && (
+                <div className="space-y-6 mt-6">
+                  <FoodDietaryBadges badges={['organic', 'non-gmo', 'gluten-free']} />
+                  <FoodFreshnessIndicator 
+                    bestBefore="2026-02-15"
+                    origin="California, USA"
+                  />
+                  <FoodNutritionFacts
+                    servingSize="1 cup (240ml)"
+                    servingsPerContainer={4}
+                    calories={120}
+                    facts={[
+                      { name: 'Total Fat', value: '2', unit: 'g', dailyValue: 3 },
+                      { name: 'Sodium', value: '140', unit: 'mg', dailyValue: 6 },
+                      { name: 'Total Carb.', value: '22', unit: 'g', dailyValue: 8 },
+                      { name: 'Protein', value: '4', unit: 'g' },
+                    ]}
+                  />
+                </div>
+              )}
+
+              {themeId === 'home' && (
+                <div className="space-y-6 mt-6">
+                  <HomeDimensionsGuide
+                    dimensions={[
+                      { label: 'Width', value: '72', unit: 'inches' },
+                      { label: 'Depth', value: '36', unit: 'inches' },
+                      { label: 'Height', value: '32', unit: 'inches' },
+                    ]}
+                    weight="85 lbs"
+                  />
+                  <HomeAssemblyInfo
+                    assemblyRequired={true}
+                    estimatedTime="45-60 min"
+                    difficulty="moderate"
+                    toolsNeeded={['Phillips screwdriver', 'Allen wrench (included)']}
+                    includesHardware={true}
+                  />
+                </div>
+              )}
+
+              {themeId === 'toys' && (
+                <div className="space-y-6 mt-6">
+                  <KidsProductWarning
+                    chokeHazard={true}
+                    supervisionRequired={false}
+                    smallParts={true}
+                    ageWarning="Not suitable for children under 3 years"
+                  />
+                  <KidsSafetyCertifications
+                    certifications={['ASTM', 'CPSC', 'non-toxic', 'bpa-free']}
+                  />
+                  <KidsLearningTags skills={['creativity', 'motor-skills', 'problem-solving']} />
+                </div>
+              )}
               <Accordion type="single" collapsible className="mt-6">
                 <AccordionItem value="description">
                   <AccordionTrigger className="text-sm uppercase tracking-wider">
