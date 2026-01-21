@@ -12,7 +12,7 @@ import { CartProvider, useCart } from '@/hooks/useCart';
 import { useAuth } from '@/hooks/useAuth';
 import { useHeaderCategories } from '@/components/storefront/headers/useHeaderCategories';
 import { Button } from '@/components/ui/button';
-import { Loader2, User, Package, Heart, MapPin, LogOut, Settings } from 'lucide-react';
+import { Loader2, User, Package, Heart, MapPin, LogOut, Settings, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Account components
@@ -60,7 +60,7 @@ function CustomerAccountContent() {
   async function loadStore() {
     const { data: storeData } = await supabase
       .from('stores')
-      .select('id, name, slug, logo_url, settings')
+      .select('id, name, slug, logo_url, settings, owner_id')
       .eq('slug', storeSlug)
       .single();
 
@@ -144,8 +144,22 @@ function CustomerAccountContent() {
                 themeId={themeId} 
                 storeSlug={storeSlug!} 
                 storeId={store.id}
+                storeOwnerId={store.owner_id}
                 onSuccess={() => window.location.reload()}
               />
+            </ThemedAccountContainer>
+          ) : user.id === store.owner_id ? (
+            <ThemedAccountContainer themeId={themeId}>
+              <ThemedAccountCard themeId={themeId} className="text-center py-12">
+                <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto mb-4" />
+                <h3 className="text-lg font-medium mb-2">Merchant Account Detected</h3>
+                <p className="text-muted-foreground mb-4">
+                  Store owners cannot access customer accounts. Please use your merchant dashboard instead.
+                </p>
+                <Button asChild className={cn(config.buttonClass)}>
+                  <Link to="/dashboard">Go to Dashboard</Link>
+                </Button>
+              </ThemedAccountCard>
             </ThemedAccountContainer>
           ) : (
             <ThemedAccountContainer themeId={themeId}>

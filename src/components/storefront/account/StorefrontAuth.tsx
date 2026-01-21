@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Eye, EyeOff, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getAccountConfig, ThemedAuthHeader, ThemedAccountCard } from './ThemedAccountLayout';
 
@@ -16,6 +16,7 @@ interface StorefrontAuthProps {
   themeId: ThemeId;
   storeSlug: string;
   storeId: string;
+  storeOwnerId: string;
   initialMode?: 'login' | 'register';
   onSuccess?: () => void;
 }
@@ -24,6 +25,7 @@ export function StorefrontAuth({
   themeId, 
   storeSlug, 
   storeId,
+  storeOwnerId,
   initialMode = 'login',
   onSuccess 
 }: StorefrontAuthProps) {
@@ -48,12 +50,23 @@ export function StorefrontAuth({
 
     try {
       if (mode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email: formData.email,
           password: formData.password,
         });
         
         if (error) throw error;
+        
+        // Check if this user is the store owner - merchants cannot login as customers
+        if (data.user?.id === storeOwnerId) {
+          await supabase.auth.signOut();
+          toast({ 
+            title: 'Access Denied', 
+            description: 'Store owners cannot use customer accounts. Please use the merchant dashboard.',
+            variant: 'destructive'
+          });
+          return;
+        }
         
         toast({ title: 'Welcome back!', description: 'You have been signed in.' });
         onSuccess?.();
