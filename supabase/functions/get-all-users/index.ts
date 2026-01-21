@@ -20,30 +20,24 @@ Deno.serve(async (req) => {
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     
-    // Create client with user's auth header to validate
-    const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    // Create service client for admin operations
+    const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Validate token using getClaims
+    // Validate token using getUser with service client
     const token = authHeader.replace('Bearer ', '');
-    const { data: claimsData, error: claimsError } = await supabaseAuth.auth.getClaims(token);
+    const { data: { user: authUser }, error: userError } = await supabaseClient.auth.getUser(token);
     
-    if (claimsError || !claimsData?.claims) {
-      console.error('getClaims error:', claimsError);
+    if (userError || !authUser) {
+      console.error('getUser error:', userError);
       return new Response(JSON.stringify({ error: 'Invalid token' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const userId = claimsData.claims.sub as string;
-    
-    // Create service client for admin operations
-    const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
+    const userId = authUser.id;
 
     // Check admin role
     const { data: adminRole } = await supabaseClient

@@ -308,19 +308,17 @@ export function AdminUserManagement() {
     }
   };
 
-  const filteredUsers = allUsers.filter(u => {
+  // This page now shows only admins
+  const adminUsers = allUsers.filter(u => u.roles.includes('admin'));
+  
+  const filteredUsers = adminUsers.filter(u => {
     const matchesSearch = 
       u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
       u.full_name?.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    if (filterRole === 'all') return matchesSearch;
-    if (filterRole === 'no-role') return matchesSearch && u.roles.length === 0;
-    if (filterRole === 'has-store') return matchesSearch && u.stores_count > 0;
-    if (filterRole === 'no-store') return matchesSearch && u.stores_count === 0;
-    return matchesSearch && u.roles.includes(filterRole);
+    return matchesSearch;
   });
 
-  const adminCount = allUsers.filter(u => u.roles.includes('admin')).length;
+  const adminCount = adminUsers.length;
   const merchantCount = allUsers.filter(u => u.roles.includes('merchant')).length;
   const customerCount = allUsers.filter(u => u.roles.includes('customer')).length;
   const noRoleCount = allUsers.filter(u => u.roles.length === 0).length;
@@ -351,10 +349,10 @@ export function AdminUserManagement() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Shield className="h-6 w-6 text-muted-foreground" />
-            User Management
+            <Crown className="h-6 w-6 text-purple-500" />
+            Admin Users
           </h2>
-          <p className="text-muted-foreground">Manage all registered users and their roles</p>
+          <p className="text-muted-foreground">Manage platform administrators</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={fetchData}>

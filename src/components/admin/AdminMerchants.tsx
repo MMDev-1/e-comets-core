@@ -56,10 +56,36 @@ export function AdminMerchants() {
     setLoading(true);
 
     try {
-      // Get ALL stores - each store owner is a merchant
+      // First get users who have the merchant role
+      const { data: merchantRoles, error: rolesError } = await supabase
+        .from('user_roles')
+        .select('user_id')
+        .eq('role', 'merchant');
+
+      if (rolesError) {
+        console.error('Error fetching merchant roles:', rolesError);
+        toast({
+          title: 'Error',
+          description: 'Failed to fetch merchant data',
+          variant: 'destructive',
+        });
+        setLoading(false);
+        return;
+      }
+
+      const merchantUserIds = merchantRoles?.map(r => r.user_id) || [];
+
+      if (merchantUserIds.length === 0) {
+        setMerchants([]);
+        setLoading(false);
+        return;
+      }
+
+      // Get stores owned by merchants only
       const { data: stores, error: storesError } = await supabase
         .from('stores')
-        .select('*');
+        .select('*')
+        .in('owner_id', merchantUserIds);
 
       if (storesError) {
         console.error('Error fetching stores:', storesError);
@@ -72,14 +98,8 @@ export function AdminMerchants() {
         return;
       }
 
-      if (!stores?.length) {
-        setMerchants([]);
-        setLoading(false);
-        return;
-      }
-
-      // Get unique owner IDs (these are the merchants)
-      const ownerIds = [...new Set(stores.map(s => s.owner_id))];
+      // Only include merchants (users with merchant role)
+      const ownerIds = [...new Set(stores?.map(s => s.owner_id) || [])].filter(id => merchantUserIds.includes(id));
 
       // Try to get profiles (may be empty or partial)
       const { data: profiles } = await supabase
