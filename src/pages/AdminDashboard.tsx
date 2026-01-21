@@ -11,6 +11,8 @@ import { AdminMerchants } from '@/components/admin/AdminMerchants';
 import { AdminStoreAnalytics } from '@/components/admin/AdminStoreAnalytics';
 import { AdminAccessControl } from '@/components/admin/AdminAccessControl';
 import { AdminNewsletterBroadcast } from '@/components/admin/AdminNewsletterBroadcast';
+import { AdminActivityLog } from '@/components/admin/AdminActivityLog';
+import { AdminReports } from '@/components/admin/AdminReports';
 import { AdminSubscriptions } from '@/components/dashboard/AdminSubscriptions';
 import { SubscriptionSettings } from '@/components/dashboard/SubscriptionSettings';
 import { Loader2, ShieldAlert } from 'lucide-react';
@@ -77,45 +79,33 @@ export default function AdminDashboard() {
   const getContent = () => {
     const path = location.pathname;
     
-    if (path === '/admin/users') {
-      return <AdminUserManagement />;
-    }
-    if (path === '/admin/merchants') {
-      return <AdminMerchants />;
-    }
-    if (path === '/admin/stores') {
-      return <AdminStoreManagement />;
-    }
-    if (path === '/admin/analytics') {
-      return <AdminStoreAnalytics />;
-    }
-    if (path === '/admin/access') {
-      return <AdminAccessControl />;
-    }
-    if (path === '/admin/newsletter') {
-      return <AdminNewsletterBroadcast />;
-    }
-    if (path === '/admin/subscriptions') {
-      return <AdminSubscriptions />;
-    }
-    if (path === '/admin/settings') {
-      return <SubscriptionSettings />;
-    }
+    if (path === '/admin/users') return <AdminUserManagement />;
+    if (path === '/admin/merchants') return <AdminMerchants />;
+    if (path === '/admin/stores') return <AdminStoreManagement />;
+    if (path === '/admin/analytics') return <AdminStoreAnalytics />;
+    if (path === '/admin/access') return <AdminAccessControl />;
+    if (path === '/admin/newsletter') return <AdminNewsletterBroadcast />;
+    if (path === '/admin/subscriptions') return <AdminSubscriptions />;
+    if (path === '/admin/settings') return <SubscriptionSettings />;
+    if (path === '/admin/activity') return <AdminActivityLog />;
+    if (path === '/admin/reports') return <AdminReports />;
     
     return <AdminOverview />;
   };
 
   const getTitle = () => {
     const path = location.pathname;
-    if (path.includes('/users')) return 'User Management';
-    if (path.includes('/merchants')) return 'Registered Merchants';
-    if (path.includes('/stores')) return 'Store Management';
-    if (path.includes('/analytics')) return 'Platform Analytics';
-    if (path.includes('/access')) return 'Access Control';
-    if (path.includes('/newsletter')) return 'Newsletter Broadcast';
-    if (path.includes('/subscriptions')) return 'Subscriptions';
-    if (path.includes('/settings')) return 'Platform Settings';
-    return 'Admin Dashboard';
+    if (path === '/admin/users') return 'All Users';
+    if (path === '/admin/merchants') return 'Merchants';
+    if (path === '/admin/stores') return 'All Stores';
+    if (path === '/admin/analytics') return 'Analytics';
+    if (path === '/admin/access') return 'Access Control';
+    if (path === '/admin/newsletter') return 'Newsletter';
+    if (path === '/admin/subscriptions') return 'Subscriptions';
+    if (path === '/admin/settings') return 'Plan Settings';
+    if (path === '/admin/activity') return 'Activity Log';
+    if (path === '/admin/reports') return 'Reports';
+    return 'Overview';
   };
 
   return (
