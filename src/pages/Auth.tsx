@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { trackEvent } from '@/hooks/useFacebookPixel';
 import { Loader2, Rocket } from 'lucide-react';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 
@@ -75,7 +76,12 @@ export default function Auth() {
         });
       }
     } else if (session) {
-      // Auto-logged in - navigate to dashboard
+      // Auto-logged in - track Checkout event and navigate to dashboard
+      trackEvent('Checkout', {
+        content_name: 'Merchant Registration',
+        content_category: 'Registration',
+        content_type: 'merchant_signup',
+      });
       toast({
         title: 'Account created!',
         description: 'Welcome to E-COMETS! You are now signed in.'
