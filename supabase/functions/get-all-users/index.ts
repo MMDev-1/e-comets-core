@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return new Response(JSON.stringify({ error: 'No authorization header' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -20,24 +20,28 @@ Deno.serve(async (req) => {
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    
-    // Create service client for admin operations
-    const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Validate token using getUser with service client
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user: authUser }, error: userError } = await supabaseClient.auth.getUser(token);
-    
-    if (userError || !authUser) {
-      console.error('getUser error:', userError);
+    // Validate JWT using signing keys (verify_jwt is disabled in config.toml)
+    const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false },
+    });
+
+    const { data: claimsData, error: claimsError } = await supabaseAuth.auth.getClaims();
+    if (claimsError || !claimsData?.claims?.sub) {
+      console.error('getClaims error:', claimsError);
       return new Response(JSON.stringify({ error: 'Invalid token' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const userId = authUser.id;
+    const userId = claimsData.claims.sub as string;
+
+    // Create service client for admin operations
+    const supabaseClient = createClient(supabaseUrl, supabaseServiceKey);
 
     // Check admin role
     const { data: adminRole } = await supabaseClient
