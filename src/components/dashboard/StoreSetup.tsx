@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
+import { trackCustomEvent } from '@/hooks/useFacebookPixel';
 import { Loader2, Sparkles, Store, ShieldAlert, UserX, Lock, Crown } from 'lucide-react';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 import { getPlanName } from '@/hooks/useSubscription';
@@ -145,6 +146,12 @@ export function StoreSetup({ onComplete }: StoreSetupProps) {
         }
         throw storeError;
       }
+
+      // Track Start Trial event
+      trackCustomEvent('Start trial event', {
+        store_name: storeName.trim(),
+        theme: selectedTheme,
+      });
 
       toast({
         title: 'Store created!',
