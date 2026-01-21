@@ -6,8 +6,10 @@ import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminOverview } from '@/components/admin/AdminOverview';
 import { AdminStoreManagement } from '@/components/admin/AdminStoreManagement';
-import { AdminActivityLog } from '@/components/admin/AdminActivityLog';
-import { SuperAdminPanel } from '@/components/dashboard/SuperAdminPanel';
+import { AdminUserManagement } from '@/components/admin/AdminUserManagement';
+import { AdminStoreAnalytics } from '@/components/admin/AdminStoreAnalytics';
+import { AdminAccessControl } from '@/components/admin/AdminAccessControl';
+import { AdminNewsletterBroadcast } from '@/components/admin/AdminNewsletterBroadcast';
 import { AdminSubscriptions } from '@/components/dashboard/AdminSubscriptions';
 import { SubscriptionSettings } from '@/components/dashboard/SubscriptionSettings';
 import { Loader2, ShieldAlert } from 'lucide-react';
@@ -74,17 +76,23 @@ export default function AdminDashboard() {
   const getContent = () => {
     const path = location.pathname;
     
-    if (path === '/admin/roles') {
-      return <SuperAdminPanel />;
+    if (path === '/admin/users') {
+      return <AdminUserManagement />;
     }
     if (path === '/admin/stores') {
       return <AdminStoreManagement />;
     }
+    if (path === '/admin/analytics') {
+      return <AdminStoreAnalytics />;
+    }
+    if (path === '/admin/access') {
+      return <AdminAccessControl />;
+    }
+    if (path === '/admin/newsletter') {
+      return <AdminNewsletterBroadcast />;
+    }
     if (path === '/admin/subscriptions') {
       return <AdminSubscriptions />;
-    }
-    if (path === '/admin/activity') {
-      return <AdminActivityLog />;
     }
     if (path === '/admin/settings') {
       return <SubscriptionSettings />;
@@ -95,10 +103,12 @@ export default function AdminDashboard() {
 
   const getTitle = () => {
     const path = location.pathname;
-    if (path.includes('/roles')) return 'User Roles Management';
+    if (path.includes('/users')) return 'User Management';
     if (path.includes('/stores')) return 'Store Management';
+    if (path.includes('/analytics')) return 'Platform Analytics';
+    if (path.includes('/access')) return 'Access Control';
+    if (path.includes('/newsletter')) return 'Newsletter Broadcast';
     if (path.includes('/subscriptions')) return 'Subscriptions';
-    if (path.includes('/activity')) return 'Activity Log';
     if (path.includes('/settings')) return 'Platform Settings';
     return 'Admin Dashboard';
   };
