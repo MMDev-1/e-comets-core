@@ -6,8 +6,10 @@ import {
   Settings,
   LogOut,
   Store,
-  Activity,
-  ShieldCheck
+  BarChart3,
+  ShieldCheck,
+  Mail,
+  UserCheck
 } from 'lucide-react';
 import {
   Sidebar,
@@ -37,6 +39,11 @@ const adminMenuItems = [
     icon: Users,
   },
   {
+    title: 'Merchants',
+    url: '/admin/merchants',
+    icon: UserCheck,
+  },
+  {
     title: 'Store Management',
     url: '/admin/stores',
     icon: Store,
@@ -44,7 +51,7 @@ const adminMenuItems = [
   {
     title: 'Analytics',
     url: '/admin/analytics',
-    icon: Activity,
+    icon: BarChart3,
   },
   {
     title: 'Access Control',
@@ -54,7 +61,7 @@ const adminMenuItems = [
   {
     title: 'Newsletter',
     url: '/admin/newsletter',
-    icon: Activity,
+    icon: Mail,
   },
   {
     title: 'Subscriptions',

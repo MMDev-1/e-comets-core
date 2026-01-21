@@ -7,6 +7,7 @@ import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminOverview } from '@/components/admin/AdminOverview';
 import { AdminStoreManagement } from '@/components/admin/AdminStoreManagement';
 import { AdminUserManagement } from '@/components/admin/AdminUserManagement';
+import { AdminMerchants } from '@/components/admin/AdminMerchants';
 import { AdminStoreAnalytics } from '@/components/admin/AdminStoreAnalytics';
 import { AdminAccessControl } from '@/components/admin/AdminAccessControl';
 import { AdminNewsletterBroadcast } from '@/components/admin/AdminNewsletterBroadcast';
@@ -79,6 +80,9 @@ export default function AdminDashboard() {
     if (path === '/admin/users') {
       return <AdminUserManagement />;
     }
+    if (path === '/admin/merchants') {
+      return <AdminMerchants />;
+    }
     if (path === '/admin/stores') {
       return <AdminStoreManagement />;
     }
@@ -104,6 +108,7 @@ export default function AdminDashboard() {
   const getTitle = () => {
     const path = location.pathname;
     if (path.includes('/users')) return 'User Management';
+    if (path.includes('/merchants')) return 'Registered Merchants';
     if (path.includes('/stores')) return 'Store Management';
     if (path.includes('/analytics')) return 'Platform Analytics';
     if (path.includes('/access')) return 'Access Control';
