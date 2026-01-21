@@ -32,8 +32,8 @@ const adminMenuItems = [
     icon: LayoutDashboard,
   },
   {
-    title: 'User Roles',
-    url: '/admin/roles',
+    title: 'User Management',
+    url: '/admin/users',
     icon: Users,
   },
   {
@@ -42,14 +42,24 @@ const adminMenuItems = [
     icon: Store,
   },
   {
+    title: 'Analytics',
+    url: '/admin/analytics',
+    icon: Activity,
+  },
+  {
+    title: 'Access Control',
+    url: '/admin/access',
+    icon: ShieldCheck,
+  },
+  {
+    title: 'Newsletter',
+    url: '/admin/newsletter',
+    icon: Activity,
+  },
+  {
     title: 'Subscriptions',
     url: '/admin/subscriptions',
     icon: CreditCard,
-  },
-  {
-    title: 'Activity Log',
-    url: '/admin/activity',
-    icon: Activity,
   },
   {
     title: 'Platform Settings',
