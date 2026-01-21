@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { HelmetProvider } from 'react-helmet-async';
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -5,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
+import { initFacebookPixel } from "@/hooks/useFacebookPixel";
 // CartProvider moved to individual storefront pages for store-specific cart isolation
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -28,7 +30,18 @@ import PageBuilder from "./pages/PageBuilder";
 
 const queryClient = new QueryClient();
 
-const App = () => (
+// Facebook Pixel ID from environment
+const FACEBOOK_PIXEL_ID = import.meta.env.VITE_FACEBOOK_PIXEL_ID || "";
+
+const App = () => {
+  // Initialize Facebook Pixel on app load
+  useEffect(() => {
+    if (FACEBOOK_PIXEL_ID) {
+      initFacebookPixel(FACEBOOK_PIXEL_ID);
+    }
+  }, []);
+
+  return (
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -66,6 +79,7 @@ const App = () => (
       </AuthProvider>
     </QueryClientProvider>
   </HelmetProvider>
-);
+  );
+};
 
 export default App;
