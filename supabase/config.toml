@@ -44,3 +44,6 @@ verify_jwt = false
 
 [functions.send-newsletter-broadcast]
 verify_jwt = false
+
+[functions.get-all-users]
+verify_jwt = false
