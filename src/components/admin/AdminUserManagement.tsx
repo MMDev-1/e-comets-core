@@ -349,7 +349,7 @@ export function AdminUserManagement() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Crown className="h-6 w-6 text-purple-500" />
+            <Crown className="h-6 w-6 text-primary" />
             Admin Users
           </h2>
           <p className="text-muted-foreground">Manage platform administrators</p>

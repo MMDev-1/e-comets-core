@@ -24,12 +24,13 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
     // Validate JWT using signing keys (verify_jwt is disabled in config.toml)
+    const token = authHeader.slice('Bearer '.length).trim();
     const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
-      auth: { persistSession: false },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
 
-    const { data: claimsData, error: claimsError } = await supabaseAuth.auth.getClaims();
+    const { data: claimsData, error: claimsError } = await supabaseAuth.auth.getClaims(token);
     if (claimsError || !claimsData?.claims?.sub) {
       console.error('getClaims error:', claimsError);
       return new Response(JSON.stringify({ error: 'Invalid token' }), {
