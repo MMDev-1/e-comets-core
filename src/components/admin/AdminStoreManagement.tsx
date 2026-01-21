@@ -149,22 +149,80 @@ export function AdminStoreManagement() {
     if (!storeToDelete) return;
     
     setDeleting(true);
+    const storeId = storeToDelete.id;
 
-    // Delete related data first
-    await (supabase as any).from('products').delete().eq('store_id', storeToDelete.id);
-    await (supabase as any).from('categories').delete().eq('store_id', storeToDelete.id);
-    await (supabase as any).from('orders').delete().eq('store_id', storeToDelete.id);
-    
-    const { error } = await (supabase as any)
-      .from('stores')
-      .delete()
-      .eq('id', storeToDelete.id);
+    try {
+      // Delete all related data first (order matters due to foreign keys)
+      // Order items depend on orders, so delete orders will cascade
+      await (supabase as any).from('order_items').delete().in('order_id', 
+        (supabase as any).from('orders').select('id').eq('store_id', storeId)
+      );
+      await (supabase as any).from('order_status_history').delete().in('order_id',
+        (supabase as any).from('orders').select('id').eq('store_id', storeId)
+      );
+      await (supabase as any).from('shipping_labels').delete().in('order_id',
+        (supabase as any).from('orders').select('id').eq('store_id', storeId)
+      );
+      await (supabase as any).from('orders').delete().eq('store_id', storeId);
+      
+      // Product related
+      await (supabase as any).from('product_categories').delete().in('product_id',
+        (supabase as any).from('products').select('id').eq('store_id', storeId)
+      );
+      await (supabase as any).from('product_label_assignments').delete().in('product_id',
+        (supabase as any).from('products').select('id').eq('store_id', storeId)
+      );
+      await (supabase as any).from('product_variants').delete().in('product_id',
+        (supabase as any).from('products').select('id').eq('store_id', storeId)
+      );
+      await (supabase as any).from('related_products').delete().in('product_id',
+        (supabase as any).from('products').select('id').eq('store_id', storeId)
+      );
+      await (supabase as any).from('inventory_movements').delete().eq('store_id', storeId);
+      await (supabase as any).from('products').delete().eq('store_id', storeId);
+      
+      // Customer related
+      await (supabase as any).from('customer_addresses').delete().in('customer_id',
+        (supabase as any).from('customers').select('id').eq('store_id', storeId)
+      );
+      await (supabase as any).from('customer_segment_assignments').delete().in('customer_id',
+        (supabase as any).from('customers').select('id').eq('store_id', storeId)
+      );
+      await (supabase as any).from('customer_activities').delete().eq('store_id', storeId);
+      await (supabase as any).from('customer_segments').delete().eq('store_id', storeId);
+      await (supabase as any).from('customers').delete().eq('store_id', storeId);
+      
+      // Store settings and config
+      await (supabase as any).from('categories').delete().eq('store_id', storeId);
+      await (supabase as any).from('shipping_methods').delete().eq('store_id', storeId);
+      await (supabase as any).from('payment_methods').delete().eq('store_id', storeId);
+      await (supabase as any).from('discount_codes').delete().eq('store_id', storeId);
+      await (supabase as any).from('catalog_price_rules').delete().eq('store_id', storeId);
+      await (supabase as any).from('product_labels').delete().eq('store_id', storeId);
+      await (supabase as any).from('promo_banners').delete().eq('store_id', storeId);
+      await (supabase as any).from('cms_pages').delete().eq('store_id', storeId);
+      await (supabase as any).from('newsletter_subscribers').delete().eq('store_id', storeId);
+      await (supabase as any).from('store_domains').delete().eq('store_id', storeId);
+      await (supabase as any).from('ai_usage').delete().eq('store_id', storeId);
+      await (supabase as any).from('import_history').delete().eq('store_id', storeId);
+      await (supabase as any).from('admin_notifications').delete().eq('store_id', storeId);
+      
+      // Finally delete the store
+      const { error } = await (supabase as any)
+        .from('stores')
+        .delete()
+        .eq('id', storeId);
 
-    if (error) {
+      if (error) {
+        console.error('Delete store error:', error);
+        toast({ title: 'Error', description: `Failed to delete store: ${error.message}`, variant: 'destructive' });
+      } else {
+        toast({ title: 'Store deleted successfully' });
+        fetchStores();
+      }
+    } catch (err: any) {
+      console.error('Delete store exception:', err);
       toast({ title: 'Error', description: 'Failed to delete store', variant: 'destructive' });
-    } else {
-      toast({ title: 'Store deleted successfully' });
-      fetchStores();
     }
 
     setDeleting(false);
