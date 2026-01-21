@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
+import { trackEvent } from '@/hooks/useFacebookPixel';
 import { 
   Sparkles, Zap, Check, X, ArrowRight, 
   MessageSquare, ShoppingBag, CreditCard, 
@@ -33,7 +35,15 @@ function FadeIn({
 }
 
 export default function InstagramLanding() {
-  
+  // Track ViewContent event for Facebook Pixel
+  useEffect(() => {
+    trackEvent('ViewContent', {
+      content_name: 'Instagram to Website Landing Page',
+      content_category: 'Landing Page',
+      content_type: 'page',
+    });
+  }, []);
+
   const stats = [
     { value: '15 min', label: 'Average Build Time' },
     { value: '300%', label: 'Sales Increase' },
