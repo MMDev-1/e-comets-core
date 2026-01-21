@@ -55,76 +55,96 @@ export function AdminMerchants() {
   async function fetchMerchants() {
     setLoading(true);
 
-    // Get all users with merchant role
-    const { data: merchantRoles } = await supabase
-      .from('user_roles')
-      .select('user_id')
-      .eq('role', 'merchant');
+    try {
+      // Get ALL stores - each store owner is a merchant
+      const { data: stores, error: storesError } = await supabase
+        .from('stores')
+        .select('*');
 
-    if (!merchantRoles?.length) {
-      setMerchants([]);
-      setLoading(false);
-      return;
+      if (storesError) {
+        console.error('Error fetching stores:', storesError);
+        toast({
+          title: 'Error',
+          description: 'Failed to fetch merchant data',
+          variant: 'destructive',
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (!stores?.length) {
+        setMerchants([]);
+        setLoading(false);
+        return;
+      }
+
+      // Get unique owner IDs (these are the merchants)
+      const ownerIds = [...new Set(stores.map(s => s.owner_id))];
+
+      // Try to get profiles (may be empty or partial)
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('*')
+        .in('user_id', ownerIds);
+
+      // Get products count per store
+      const storeIds = stores.map(s => s.id);
+      const { data: products } = await supabase
+        .from('products')
+        .select('store_id')
+        .in('store_id', storeIds);
+
+      // Get orders per store
+      const { data: orders } = await supabase
+        .from('orders')
+        .select('store_id, total')
+        .in('store_id', storeIds);
+
+      // Build merchant data from store owners
+      const merchantData: MerchantData[] = ownerIds.map(ownerId => {
+        const profile = (profiles || []).find(p => p.user_id === ownerId);
+        const merchantStores = stores.filter(s => s.owner_id === ownerId);
+        const merchantStoreIds = merchantStores.map(s => s.id);
+        const merchantProducts = (products || []).filter(p => merchantStoreIds.includes(p.store_id));
+        const merchantOrders = (orders || []).filter(o => merchantStoreIds.includes(o.store_id));
+        const totalRevenue = merchantOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+        // Get email from profile, or use first store settings if available
+        const storeSettings = merchantStores[0]?.settings as Record<string, any> | null;
+        const email = profile?.email || storeSettings?.contact_email || `User: ${ownerId.slice(0, 8)}...`;
+
+        return {
+          user_id: ownerId,
+          email: email,
+          full_name: profile?.full_name || storeSettings?.contact_name || null,
+          phone: profile?.phone || storeSettings?.contact_phone || null,
+          avatar_url: profile?.avatar_url || null,
+          created_at: profile?.created_at || merchantStores[0]?.created_at || '',
+          stores: merchantStores.map(s => ({
+            id: s.id,
+            name: s.name,
+            slug: s.slug,
+            is_active: s.is_active ?? true,
+            subscription_plan: s.subscription_plan || 'starter',
+            subscription_status: s.subscription_status || 'trial',
+            created_at: s.created_at || '',
+          })),
+          total_products: merchantProducts.length,
+          total_orders: merchantOrders.length,
+          total_revenue: totalRevenue,
+        };
+      });
+
+      setMerchants(merchantData);
+    } catch (error) {
+      console.error('Error fetching merchants:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch merchant data',
+        variant: 'destructive',
+      });
     }
-
-    const merchantUserIds = merchantRoles.map(r => r.user_id);
-
-    // Get profiles for merchants
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('*')
-      .in('user_id', merchantUserIds);
-
-    // Get stores owned by merchants
-    const { data: stores } = await supabase
-      .from('stores')
-      .select('*')
-      .in('owner_id', merchantUserIds);
-
-    // Get products count per store
-    const storeIds = stores?.map(s => s.id) || [];
-    const { data: products } = await supabase
-      .from('products')
-      .select('store_id')
-      .in('store_id', storeIds);
-
-    // Get orders per store
-    const { data: orders } = await supabase
-      .from('orders')
-      .select('store_id, total')
-      .in('store_id', storeIds);
-
-    // Build merchant data
-    const merchantData: MerchantData[] = (profiles || []).map(profile => {
-      const merchantStores = (stores || []).filter(s => s.owner_id === profile.user_id);
-      const merchantStoreIds = merchantStores.map(s => s.id);
-      const merchantProducts = (products || []).filter(p => merchantStoreIds.includes(p.store_id));
-      const merchantOrders = (orders || []).filter(o => merchantStoreIds.includes(o.store_id));
-      const totalRevenue = merchantOrders.reduce((sum, o) => sum + (o.total || 0), 0);
-
-      return {
-        user_id: profile.user_id,
-        email: profile.email,
-        full_name: profile.full_name,
-        phone: profile.phone,
-        avatar_url: profile.avatar_url,
-        created_at: profile.created_at || '',
-        stores: merchantStores.map(s => ({
-          id: s.id,
-          name: s.name,
-          slug: s.slug,
-          is_active: s.is_active ?? true,
-          subscription_plan: s.subscription_plan || 'starter',
-          subscription_status: s.subscription_status || 'trial',
-          created_at: s.created_at || '',
-        })),
-        total_products: merchantProducts.length,
-        total_orders: merchantOrders.length,
-        total_revenue: totalRevenue,
-      };
-    });
-
-    setMerchants(merchantData);
+    
     setLoading(false);
   }
 
