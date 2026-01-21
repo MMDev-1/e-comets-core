@@ -50,7 +50,7 @@ export function AdminAccessControl() {
 
   // Form state
   const [selectedUser, setSelectedUser] = useState('');
-  const [selectedStore, setSelectedStore] = useState('');
+  const [selectedStores, setSelectedStores] = useState<string[]>([]);
   const [accessLevel, setAccessLevel] = useState<'view' | 'edit' | 'admin'>('view');
   const [userSearch, setUserSearch] = useState('');
   const [foundUsers, setFoundUsers] = useState<UserInfo[]>([]);
@@ -115,53 +115,65 @@ export function AdminAccessControl() {
   }
 
   async function grantAccess() {
-    if (!selectedUser || !selectedStore) {
-      toast({ title: 'Error', description: 'Please select a user and store', variant: 'destructive' });
+    if (!selectedUser || selectedStores.length === 0) {
+      toast({ title: 'Error', description: 'Please select a user and at least one store', variant: 'destructive' });
       return;
     }
 
     setAdding(true);
 
-    // Check if access already exists
-    const { data: existing } = await supabase
-      .from('user_store_access')
-      .select('id')
-      .eq('user_id', selectedUser)
-      .eq('store_id', selectedStore)
-      .maybeSingle();
+    let updatedCount = 0;
+    let createdCount = 0;
+    let errorCount = 0;
 
-    if (existing) {
-      // Update existing access
-      const { error } = await supabase
+    for (const storeId of selectedStores) {
+      // Check if access already exists
+      const { data: existing } = await supabase
         .from('user_store_access')
-        .update({ access_level: accessLevel, updated_at: new Date().toISOString() })
-        .eq('id', existing.id);
+        .select('id')
+        .eq('user_id', selectedUser)
+        .eq('store_id', storeId)
+        .maybeSingle();
 
-      if (error) {
-        toast({ title: 'Error', description: 'Failed to update access', variant: 'destructive' });
+      if (existing) {
+        // Update existing access
+        const { error } = await supabase
+          .from('user_store_access')
+          .update({ access_level: accessLevel, updated_at: new Date().toISOString() })
+          .eq('id', existing.id);
+
+        if (error) {
+          errorCount++;
+        } else {
+          updatedCount++;
+        }
       } else {
-        toast({ title: 'Access updated!' });
+        // Create new access
+        const { error } = await supabase
+          .from('user_store_access')
+          .insert({ 
+            user_id: selectedUser, 
+            store_id: storeId, 
+            access_level: accessLevel 
+          });
+
+        if (error) {
+          errorCount++;
+        } else {
+          createdCount++;
+        }
       }
+    }
+
+    if (errorCount > 0) {
+      toast({ title: 'Partial success', description: `${createdCount} created, ${updatedCount} updated, ${errorCount} failed`, variant: 'destructive' });
     } else {
-      // Create new access
-      const { error } = await supabase
-        .from('user_store_access')
-        .insert({ 
-          user_id: selectedUser, 
-          store_id: selectedStore, 
-          access_level: accessLevel 
-        });
-
-      if (error) {
-        toast({ title: 'Error', description: 'Failed to grant access', variant: 'destructive' });
-      } else {
-        toast({ title: 'Access granted!' });
-      }
+      toast({ title: 'Access granted!', description: `${createdCount} created, ${updatedCount} updated` });
     }
 
     setDialogOpen(false);
     setSelectedUser('');
-    setSelectedStore('');
+    setSelectedStores([]);
     setAccessLevel('view');
     setUserSearch('');
     setFoundUsers([]);
@@ -288,22 +300,40 @@ export function AdminAccessControl() {
               )}
 
               <div className="space-y-2">
-                <Label>Select Store</Label>
-                <Select value={selectedStore} onValueChange={setSelectedStore}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose a store..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {stores.map(store => (
-                      <SelectItem key={store.id} value={store.id}>
-                        <div className="flex items-center gap-2">
-                          <Store className="h-4 w-4" />
-                          {store.name}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label>Select Stores</Label>
+                <div className="border rounded-lg max-h-48 overflow-y-auto">
+                  {stores.map(store => {
+                    const isSelected = selectedStores.includes(store.id);
+                    return (
+                      <button
+                        key={store.id}
+                        type="button"
+                        onClick={() => {
+                          if (isSelected) {
+                            setSelectedStores(selectedStores.filter(id => id !== store.id));
+                          } else {
+                            setSelectedStores([...selectedStores, store.id]);
+                          }
+                        }}
+                        className={`w-full p-3 text-left hover:bg-muted transition-colors flex items-center gap-2 ${
+                          isSelected ? 'bg-primary/10 border-l-2 border-primary' : ''
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          readOnly
+                          className="h-4 w-4 rounded border-muted-foreground"
+                        />
+                        <Store className="h-4 w-4 text-muted-foreground" />
+                        <span>{store.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedStores.length > 0 && (
+                  <p className="text-xs text-muted-foreground">{selectedStores.length} store(s) selected</p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -346,11 +376,11 @@ export function AdminAccessControl() {
 
               <Button 
                 onClick={grantAccess} 
-                disabled={!selectedUser || !selectedStore || adding} 
+                disabled={!selectedUser || selectedStores.length === 0 || adding} 
                 className="w-full"
               >
                 {adding && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Grant Access
+                Grant Access to {selectedStores.length} Store(s)
               </Button>
             </div>
           </DialogContent>
