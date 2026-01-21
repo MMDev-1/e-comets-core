@@ -75,24 +75,24 @@ export default function Auth() {
           description: error.message
         });
       }
-    } else if (session) {
-      // Auto-logged in - track Checkout event and navigate to dashboard
+    } else {
+      // Track Checkout event and navigate to dashboard
       trackEvent('Checkout', {
         content_name: 'Merchant Registration',
         content_category: 'Registration',
         content_type: 'merchant_signup',
       });
+      
+      // Auto sign-in after registration if no session yet
+      if (!session) {
+        await signIn(email, password);
+      }
+      
       toast({
         title: 'Account created!',
         description: 'Welcome to E-COMETS! You are now signed in.'
       });
       navigate('/dashboard');
-    } else {
-      // Email confirmation required
-      toast({
-        title: 'Check your email',
-        description: 'We sent you a confirmation link. Please check your inbox to verify your account.'
-      });
     }
 
     setIsLoading(false);
