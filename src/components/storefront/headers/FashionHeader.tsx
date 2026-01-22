@@ -1,6 +1,6 @@
 // Fashion Header - Zara/ASOS Inspired
 // Split navigation, centered logo, minimal mega menu with children on hover
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
@@ -29,6 +29,37 @@ export function FashionHeader({
   const [hoveredChild, setHoveredChild] = useState<string | null>(null);
   const { categories } = useHeaderCategories(storeId, themeId);
   const demoContent = getDemoContent(themeId);
+  
+  // Timeout ref to prevent flickering on hover
+  const hoverTimeoutRef = useRef<number | null>(null);
+
+  const handleCategoryEnter = useCallback((categoryId: string) => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+    setHoveredCategory(categoryId);
+  }, []);
+
+  const handleCategoryLeave = useCallback(() => {
+    // Small delay before closing to allow mouse to reach dropdown
+    hoverTimeoutRef.current = window.setTimeout(() => {
+      setHoveredCategory(null);
+      setHoveredChild(null);
+    }, 150);
+  }, []);
+
+  const handleDropdownEnter = useCallback(() => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+  }, []);
+
+  const handleDropdownLeave = useCallback(() => {
+    setHoveredCategory(null);
+    setHoveredChild(null);
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,15 +97,12 @@ export function FashionHeader({
                   <div
                     key={category.id}
                     className="relative"
-                    onMouseEnter={() => setHoveredCategory(category.id)}
-                    onMouseLeave={() => {
-                      setHoveredCategory(null);
-                      setHoveredChild(null);
-                    }}
+                    onMouseEnter={() => handleCategoryEnter(category.id)}
+                    onMouseLeave={handleCategoryLeave}
                   >
                     <Link
                       to={`/store/${storeSlug}/category/${category.slug}`}
-                      className="text-xs font-medium tracking-[0.1em] uppercase hover:opacity-60 transition-opacity py-4"
+                      className="text-xs font-medium tracking-[0.1em] uppercase hover:opacity-60 transition-opacity py-4 block"
                     >
                       {category.name}
                     </Link>
@@ -107,15 +135,12 @@ export function FashionHeader({
                   <div
                     key={category.id}
                     className="relative"
-                    onMouseEnter={() => setHoveredCategory(category.id)}
-                    onMouseLeave={() => {
-                      setHoveredCategory(null);
-                      setHoveredChild(null);
-                    }}
+                    onMouseEnter={() => handleCategoryEnter(category.id)}
+                    onMouseLeave={handleCategoryLeave}
                   >
                     <Link
                       to={`/store/${storeSlug}/category/${category.slug}`}
-                      className="text-xs font-medium tracking-[0.1em] uppercase hover:opacity-60 transition-opacity py-4"
+                      className="text-xs font-medium tracking-[0.1em] uppercase hover:opacity-60 transition-opacity py-4 block"
                     >
                       {category.name}
                     </Link>
@@ -152,12 +177,9 @@ export function FashionHeader({
         {/* Mega Menu Dropdown - Full Width */}
         {hoveredCategory && (
           <div 
-            className="absolute left-0 right-0 bg-background border-b border-border shadow-sm z-40"
-            onMouseEnter={() => {/* keep open */}}
-            onMouseLeave={() => {
-              setHoveredCategory(null);
-              setHoveredChild(null);
-            }}
+            className="absolute left-0 right-0 bg-background border-b border-border shadow-lg z-[60]"
+            onMouseEnter={handleDropdownEnter}
+            onMouseLeave={handleDropdownLeave}
           >
             <div className="container mx-auto px-4 py-8">
               <div className="flex gap-12">

@@ -85,13 +85,40 @@ export function StorefrontSection({
         />
       );
     case 'category-grid':
-      return <CategoryGridSection categories={displayCategories} storeSlug={storeSlug} title={section.title} />;
+      return <CategoryGridSection 
+        categories={displayCategories} 
+        storeSlug={storeSlug} 
+        title={section.title}
+        limit={section.settings?.limit as number}
+        showCount={section.settings?.showCount as boolean}
+      />;
     case 'category-carousel':
-      return <CategoryCarouselSection categories={displayCategories} storeSlug={storeSlug} title={section.title} />;
+      return <CategoryCarouselSection 
+        categories={displayCategories} 
+        storeSlug={storeSlug} 
+        title={section.title}
+        limit={section.settings?.limit as number}
+      />;
     case 'product-grid':
-      return <ProductGridSection products={displayProducts} storeSlug={storeSlug} title={section.title} addToCart={addToCart} />;
+      return <ProductGridSection 
+        products={displayProducts} 
+        storeSlug={storeSlug} 
+        title={section.title} 
+        addToCart={addToCart}
+        limit={section.settings?.limit as number}
+        columns={section.settings?.columns as number}
+        showViewAll={section.settings?.showViewAll as boolean}
+        showQuickAdd={section.settings?.showQuickAdd as boolean}
+      />;
     case 'product-carousel':
-      return <ProductCarouselSection products={displayProducts} storeSlug={storeSlug} title={section.title} addToCart={addToCart} />;
+      return <ProductCarouselSection 
+        products={displayProducts} 
+        storeSlug={storeSlug} 
+        title={section.title} 
+        addToCart={addToCart}
+        limit={section.settings?.limit as number}
+        showViewAll={section.settings?.showViewAll as boolean}
+      />;
     case 'banner-split':
       return <SplitBannerSection banners={demoContent.banners} storeSlug={storeSlug} />;
     case 'countdown':
@@ -207,15 +234,30 @@ function SplitHeroSection({ hero, banners, storeSlug }: { hero: any; banners: an
 }
 
 // Category Grid Section
-function CategoryGridSection({ categories, storeSlug, title }: { categories: any[]; storeSlug: string; title: string }) {
+function CategoryGridSection({ 
+  categories, 
+  storeSlug, 
+  title,
+  limit = 4,
+  showCount = true
+}: { 
+  categories: any[]; 
+  storeSlug: string; 
+  title: string;
+  limit?: number;
+  showCount?: boolean;
+}) {
   return (
     <section className="py-16 px-4">
       <div className="container mx-auto">
         <h2 className="text-2xl md:text-3xl font-bold text-center mb-10" style={{ fontFamily: 'var(--font-display)' }}>
-          Shop by Category
+          {title || 'Shop by Category'}
         </h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          {categories.slice(0, 4).map((category) => (
+        <div className={cn(
+          "grid gap-4 md:gap-6",
+          limit <= 3 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-2 md:grid-cols-4"
+        )}>
+          {categories.slice(0, limit).map((category) => (
             <Link
               key={category.id}
               to={`/store/${storeSlug}/category/${category.slug}`}
@@ -229,7 +271,7 @@ function CategoryGridSection({ categories, storeSlug, title }: { categories: any
               <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 to-transparent" />
               <div className="absolute bottom-0 left-0 right-0 p-4">
                 <h3 className="text-background text-lg font-semibold">{category.name}</h3>
-                {category.productCount && (
+                {showCount && category.productCount && (
                   <p className="text-background/70 text-sm">{category.productCount} Products</p>
                 )}
               </div>
@@ -242,20 +284,32 @@ function CategoryGridSection({ categories, storeSlug, title }: { categories: any
 }
 
 // Category Carousel Section
-function CategoryCarouselSection({ categories, storeSlug, title }: { categories: any[]; storeSlug: string; title: string }) {
+function CategoryCarouselSection({ 
+  categories, 
+  storeSlug, 
+  title,
+  limit
+}: { 
+  categories: any[]; 
+  storeSlug: string; 
+  title: string;
+  limit?: number;
+}) {
+  const displayCategories = limit ? categories.slice(0, limit) : categories;
+  
   return (
     <section className="py-16 px-4 overflow-hidden">
       <div className="container mx-auto">
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-2xl md:text-3xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
-            Categories
+            {title || 'Categories'}
           </h2>
           <Link to={`/store/${storeSlug}/products`} className="text-sm font-medium hover:underline">
             View All
           </Link>
         </div>
         <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
-          {categories.map((category) => (
+          {displayCategories.map((category) => (
             <Link
               key={category.id}
               to={`/store/${storeSlug}/category/${category.slug}`}
@@ -278,7 +332,33 @@ function CategoryCarouselSection({ categories, storeSlug, title }: { categories:
 }
 
 // Product Grid Section
-function ProductGridSection({ products, storeSlug, title, addToCart }: { products: any[]; storeSlug: string; title: string; addToCart: any }) {
+function ProductGridSection({ 
+  products, 
+  storeSlug, 
+  title, 
+  addToCart,
+  limit = 8,
+  columns = 4,
+  showViewAll = true,
+  showQuickAdd = true
+}: { 
+  products: any[]; 
+  storeSlug: string; 
+  title: string; 
+  addToCart: any;
+  limit?: number;
+  columns?: number;
+  showViewAll?: boolean;
+  showQuickAdd?: boolean;
+}) {
+  const gridColsClass = {
+    2: 'grid-cols-1 sm:grid-cols-2',
+    3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+    4: 'grid-cols-2 md:grid-cols-4',
+    5: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5',
+    6: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6',
+  };
+  
   return (
     <section className="py-16 px-4">
       <div className="container mx-auto">
@@ -286,13 +366,15 @@ function ProductGridSection({ products, storeSlug, title, addToCart }: { product
           <h2 className="text-2xl md:text-3xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
             {title || 'New Arrivals'}
           </h2>
-          <Link to={`/store/${storeSlug}/products`} className="text-sm font-medium hover:underline flex items-center gap-1">
-            View All <ArrowRight className="h-4 w-4" />
-          </Link>
+          {showViewAll && (
+            <Link to={`/store/${storeSlug}/products`} className="text-sm font-medium hover:underline flex items-center gap-1">
+              View All <ArrowRight className="h-4 w-4" />
+            </Link>
+          )}
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          {products.slice(0, 8).map((product) => (
-            <ProductCard key={product.id} product={product} storeSlug={storeSlug} addToCart={addToCart} />
+        <div className={cn("grid gap-4 md:gap-6", gridColsClass[columns as keyof typeof gridColsClass] || gridColsClass[4])}>
+          {products.slice(0, limit).map((product) => (
+            <ProductCard key={product.id} product={product} storeSlug={storeSlug} addToCart={addToCart} showQuickAdd={showQuickAdd} />
           ))}
         </div>
       </div>
@@ -301,7 +383,23 @@ function ProductGridSection({ products, storeSlug, title, addToCart }: { product
 }
 
 // Product Carousel Section
-function ProductCarouselSection({ products, storeSlug, title, addToCart }: { products: any[]; storeSlug: string; title: string; addToCart: any }) {
+function ProductCarouselSection({ 
+  products, 
+  storeSlug, 
+  title, 
+  addToCart,
+  limit,
+  showViewAll = true
+}: { 
+  products: any[]; 
+  storeSlug: string; 
+  title: string; 
+  addToCart: any;
+  limit?: number;
+  showViewAll?: boolean;
+}) {
+  const displayProducts = limit ? products.slice(0, limit) : products;
+  
   return (
     <section className="py-16 px-4 overflow-hidden">
       <div className="container mx-auto">
@@ -309,12 +407,14 @@ function ProductCarouselSection({ products, storeSlug, title, addToCart }: { pro
           <h2 className="text-2xl md:text-3xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
             {title || 'Trending Now'}
           </h2>
-          <Link to={`/store/${storeSlug}/products`} className="text-sm font-medium hover:underline">
-            View All
-          </Link>
+          {showViewAll && (
+            <Link to={`/store/${storeSlug}/products`} className="text-sm font-medium hover:underline">
+              View All
+            </Link>
+          )}
         </div>
         <div className="flex gap-4 md:gap-6 overflow-x-auto pb-4 scrollbar-hide">
-          {products.map((product) => (
+          {displayProducts.map((product) => (
             <div key={product.id} className="flex-shrink-0 w-64">
               <ProductCard product={product} storeSlug={storeSlug} addToCart={addToCart} />
             </div>
@@ -326,7 +426,17 @@ function ProductCarouselSection({ products, storeSlug, title, addToCart }: { pro
 }
 
 // Product Card Component
-function ProductCard({ product, storeSlug, addToCart }: { product: any; storeSlug: string; addToCart: any }) {
+function ProductCard({ 
+  product, 
+  storeSlug, 
+  addToCart,
+  showQuickAdd = true
+}: { 
+  product: any; 
+  storeSlug: string; 
+  addToCart: any;
+  showQuickAdd?: boolean;
+}) {
   const [isHovered, setIsHovered] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const mainImage = product.images?.[0] || '/placeholder.svg';
@@ -371,27 +481,29 @@ function ProductCard({ product, storeSlug, addToCart }: { product: any; storeSlu
             </Badge>
           )}
 
-          <div className={cn(
-            "absolute bottom-0 left-0 right-0 p-3 flex gap-2 transition-all duration-300",
-            isHovered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-          )}>
-            <Button
-              size="sm"
-              className="flex-1 text-xs"
-              onClick={(e) => {
-                e.preventDefault();
-                addToCart({
-                  id: product.id,
-                  name: product.name,
-                  price: product.price,
-                  image: mainImage,
-                });
-              }}
-            >
-              <ShoppingBag className="h-4 w-4 mr-1" />
-              Add to Bag
-            </Button>
-          </div>
+          {showQuickAdd && (
+            <div className={cn(
+              "absolute bottom-0 left-0 right-0 p-3 flex gap-2 transition-all duration-300",
+              isHovered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+            )}>
+              <Button
+                size="sm"
+                className="flex-1 text-xs"
+                onClick={(e) => {
+                  e.preventDefault();
+                  addToCart({
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    image: mainImage,
+                  });
+                }}
+              >
+                <ShoppingBag className="h-4 w-4 mr-1" />
+                Add to Bag
+              </Button>
+            </div>
+          )}
 
           <button
             onClick={(e) => {
