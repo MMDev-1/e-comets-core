@@ -161,8 +161,8 @@ export function StoreSettings() {
     const fileName = `${store.id}/${type}-${Date.now()}.${fileExt}`;
     
     const { error: uploadError } = await supabase.storage
-      .from('product-images')
-      .upload(fileName, file);
+      .from('store-media')
+      .upload(fileName, file, { upsert: true });
 
     if (uploadError) {
       toast({ title: 'Error', description: 'Failed to upload image', variant: 'destructive' });
@@ -170,7 +170,7 @@ export function StoreSettings() {
     }
 
     const { data: { publicUrl } } = supabase.storage
-      .from('product-images')
+      .from('store-media')
       .getPublicUrl(fileName);
 
     return publicUrl;

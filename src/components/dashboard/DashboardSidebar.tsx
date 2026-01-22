@@ -48,7 +48,6 @@ const marketingMenuItems: MenuItem[] = [
   { title: 'Discounts', url: '/dashboard/discounts', icon: Tag },
   { title: 'Price Rules', url: '/dashboard/price-rules', icon: Percent, requiredFeature: 'catalogPriceRules' },
   { title: 'Labels', url: '/dashboard/labels', icon: BadgeCheck },
-  { title: 'Banners', url: '/dashboard/banners', icon: Image },
   { title: 'Newsletter', url: '/dashboard/newsletter', icon: Mail },
 ];
 
