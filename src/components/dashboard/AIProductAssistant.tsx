@@ -9,9 +9,11 @@ import { Sparkles, Loader2, Wand2, AlertTriangle, Lock, RefreshCw } from 'lucide
 import { useToast } from '@/hooks/use-toast';
 import { useAIUsage } from '@/hooks/useAIUsage';
 
+import { PlanId } from '@/lib/planConfig';
+
 interface AIProductAssistantProps {
   storeId: string;
-  plan: string;
+  plan: PlanId;
   productName: string;
   shortDescription?: string;
   category?: string;

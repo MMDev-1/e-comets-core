@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Dialog,
   DialogContent,
@@ -20,10 +21,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Sparkles, Wand2, Loader2, RefreshCw, Check } from 'lucide-react';
+import { Sparkles, Wand2, Loader2, RefreshCw, Check, Lock, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { SectionType } from '@/lib/pageBuilderConfig';
+import { useAIUsage } from '@/hooks/useAIUsage';
+import { PlanId, PLANS } from '@/lib/planConfig';
 
 interface AIContentGeneratorProps {
   sectionType: SectionType;
@@ -31,6 +34,7 @@ interface AIContentGeneratorProps {
   onGenerate: (newSettings: Record<string, unknown>) => void;
   storeId?: string;
   businessType?: string;
+  plan?: PlanId;
 }
 
 const TONE_OPTIONS = [
@@ -67,6 +71,7 @@ export function AIContentGenerator({
   onGenerate,
   storeId,
   businessType = 'fashion',
+  plan = 'starter',
 }: AIContentGeneratorProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -74,9 +79,14 @@ export function AIContentGenerator({
   const [context, setContext] = useState('');
   const [generatedContent, setGeneratedContent] = useState<Record<string, unknown> | null>(null);
   const { toast } = useToast();
+  const { usage, refreshUsage } = useAIUsage(storeId, plan);
 
   const isSupported = SUPPORTED_SECTIONS.includes(sectionType);
   const mappedType = SECTION_TYPE_MAP[sectionType] || sectionType;
+  
+  // Check if AI is available for this plan
+  const hasAIAccess = PLANS[plan]?.features.aiFeatures ?? false;
+  const canUseAI = usage.canUseAI;
 
   const generateContent = async () => {
     setLoading(true);
@@ -199,12 +209,27 @@ export function AIContentGenerator({
 
   if (!isSupported) return null;
 
+  // Show locked state for non-AI plans
+  if (!hasAIAccess) {
+    return (
+      <Button variant="outline" size="sm" className="gap-1.5 opacity-60" disabled>
+        <Lock className="h-3.5 w-3.5" />
+        AI (Grow+)
+      </Button>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5">
+        <Button variant="outline" size="sm" className="gap-1.5" disabled={!canUseAI}>
           <Sparkles className="h-3.5 w-3.5" />
           AI Generate
+          {usage.remainingRequests !== 'unlimited' && (
+            <Badge variant="secondary" className="ml-1 text-[10px] px-1 py-0 h-4">
+              {usage.remainingRequests}
+            </Badge>
+          )}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
@@ -217,7 +242,15 @@ export function AIContentGenerator({
             Generate professional content for your {sectionType.replace(/-/g, ' ')} section using AI.
           </DialogDescription>
         </DialogHeader>
-
+        
+        {!canUseAI && (
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              You've used all your AI credits for this month. Credits reset at the start of next month.
+            </AlertDescription>
+          </Alert>
+        )}
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <Label>Content Tone</Label>

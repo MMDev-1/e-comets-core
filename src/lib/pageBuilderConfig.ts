@@ -278,63 +278,76 @@ export function getDefaultPageConfig(themeId: ThemeId): StoreThemeConfig {
   };
 }
 
-// Section Registry for PageBuilder
+// Section Registry for PageBuilder with plan-based gating
 export const sectionRegistry: Record<SectionType, { 
   name: string; 
   description: string; 
   icon: string;
   category: 'hero' | 'content' | 'products' | 'marketing' | 'advanced';
-  isPro?: boolean;
+  minPlan?: 'starter' | 'grow' | 'business' | 'enterprise';
 }> = {
-  // Hero sections
+  // Hero sections - mostly available to all
   'hero': { name: 'Hero Banner', description: 'Full-width hero with image and CTA', icon: 'Image', category: 'hero' },
   'hero-split': { name: 'Split Hero', description: 'Two-column hero layout', icon: 'Columns', category: 'hero' },
-  'hero-video': { name: 'Video Hero', description: 'Hero with background video', icon: 'Play', category: 'hero' },
-  'hero-slider': { name: 'Hero Slider', description: 'Carousel hero with multiple slides', icon: 'GalleryHorizontal', category: 'hero', isPro: true },
+  'hero-video': { name: 'Video Hero', description: 'Hero with background video', icon: 'Play', category: 'hero', minPlan: 'grow' },
+  'hero-slider': { name: 'Hero Slider', description: 'Carousel hero with multiple slides', icon: 'GalleryHorizontal', category: 'hero', minPlan: 'grow' },
   
   // Product sections
   'product-grid': { name: 'Product Grid', description: 'Grid of product cards', icon: 'LayoutGrid', category: 'products' },
   'product-carousel': { name: 'Product Carousel', description: 'Scrolling product cards', icon: 'GalleryHorizontal', category: 'products' },
   'featured-products': { name: 'Featured Products', description: 'Highlighted products section', icon: 'Star', category: 'products' },
-  'trending-products': { name: 'Trending Products', description: 'Popular items this week', icon: 'TrendingUp', category: 'products', isPro: true },
-  'new-arrivals': { name: 'New Arrivals', description: 'Latest additions to store', icon: 'Sparkles', category: 'products', isPro: true },
+  'trending-products': { name: 'Trending Products', description: 'Popular items this week', icon: 'TrendingUp', category: 'products', minPlan: 'grow' },
+  'new-arrivals': { name: 'New Arrivals', description: 'Latest additions to store', icon: 'Sparkles', category: 'products', minPlan: 'grow' },
   'featured-collection': { name: 'Featured Collection', description: 'Highlighted collection', icon: 'Star', category: 'products' },
-  'collection-tabs': { name: 'Collection Tabs', description: 'Tabbed product collections', icon: 'Layers', category: 'products', isPro: true },
+  'collection-tabs': { name: 'Collection Tabs', description: 'Tabbed product collections', icon: 'Layers', category: 'products', minPlan: 'grow' },
   
   // Content sections
   'category-grid': { name: 'Category Grid', description: 'Grid of category cards', icon: 'Grid3X3', category: 'content' },
   'category-carousel': { name: 'Category Carousel', description: 'Scrolling category cards', icon: 'GalleryHorizontal', category: 'content' },
   'text-block': { name: 'Text Block', description: 'Rich text content', icon: 'Type', category: 'content' },
-  'rich-content': { name: 'Rich Content', description: 'Text with images and media', icon: 'FileText', category: 'content', isPro: true },
+  'rich-content': { name: 'Rich Content', description: 'Text with images and media', icon: 'FileText', category: 'content', minPlan: 'grow' },
   'image-gallery': { name: 'Image Gallery', description: 'Grid of images', icon: 'Images', category: 'content' },
-  'video-showcase': { name: 'Video Showcase', description: 'Featured video section', icon: 'Play', category: 'content', isPro: true },
+  'video-showcase': { name: 'Video Showcase', description: 'Featured video section', icon: 'Play', category: 'content', minPlan: 'grow' },
   'before-after': { name: 'Before/After', description: 'Comparison slider', icon: 'Columns', category: 'content' },
-  'faq-accordion': { name: 'FAQ Accordion', description: 'Collapsible Q&A section', icon: 'HelpCircle', category: 'content', isPro: true },
-  'timeline': { name: 'Timeline', description: 'Chronological events display', icon: 'Clock', category: 'content', isPro: true },
+  'faq-accordion': { name: 'FAQ Accordion', description: 'Collapsible Q&A section', icon: 'HelpCircle', category: 'content', minPlan: 'grow' },
+  'timeline': { name: 'Timeline', description: 'Chronological events display', icon: 'Clock', category: 'content', minPlan: 'business' },
   
   // Marketing sections
   'banner-full': { name: 'Full Banner', description: 'Full-width promotional banner', icon: 'RectangleHorizontal', category: 'marketing' },
   'banner-split': { name: 'Split Banner', description: 'Two-column banner', icon: 'Columns', category: 'marketing' },
-  'promo-cards': { name: 'Promo Cards', description: 'Multiple promotional cards', icon: 'LayoutGrid', category: 'marketing', isPro: true },
+  'promo-cards': { name: 'Promo Cards', description: 'Multiple promotional cards', icon: 'LayoutGrid', category: 'marketing', minPlan: 'grow' },
   'testimonials': { name: 'Testimonials', description: 'Customer reviews carousel', icon: 'MessageSquare', category: 'marketing' },
-  'reviews-grid': { name: 'Reviews Grid', description: 'Customer reviews in grid', icon: 'Star', category: 'marketing', isPro: true },
+  'reviews-grid': { name: 'Reviews Grid', description: 'Customer reviews in grid', icon: 'Star', category: 'marketing', minPlan: 'grow' },
   'newsletter': { name: 'Newsletter', description: 'Email signup form', icon: 'Mail', category: 'marketing' },
   'trust-badges': { name: 'Trust Badges', description: 'Security and trust icons', icon: 'Shield', category: 'marketing' },
-  'instagram-feed': { name: 'Instagram Feed', description: 'Social media gallery', icon: 'Instagram', category: 'marketing' },
+  'instagram-feed': { name: 'Instagram Feed', description: 'Social media gallery', icon: 'Instagram', category: 'marketing', minPlan: 'grow' },
   'countdown': { name: 'Countdown Timer', description: 'Sale countdown', icon: 'Timer', category: 'marketing' },
   'announcement-bar': { name: 'Announcement Bar', description: 'Top banner message', icon: 'Megaphone', category: 'marketing' },
   'brand-logos': { name: 'Brand Logos', description: 'Partner/brand logo carousel', icon: 'Images', category: 'marketing' },
   'marquee-banner': { name: 'Marquee Banner', description: 'Scrolling text banner', icon: 'Megaphone', category: 'marketing' },
-  'cta-banner': { name: 'CTA Banner', description: 'Call-to-action banner', icon: 'MousePointer', category: 'marketing', isPro: true },
+  'cta-banner': { name: 'CTA Banner', description: 'Call-to-action banner', icon: 'MousePointer', category: 'marketing', minPlan: 'grow' },
   
-  // Advanced sections
-  'team-members': { name: 'Team Members', description: 'Team/staff profiles grid', icon: 'Users', category: 'advanced', isPro: true },
-  'stats-counter': { name: 'Stats Counter', description: 'Animated statistics', icon: 'BarChart', category: 'advanced', isPro: true },
-  'features-grid': { name: 'Features Grid', description: 'Feature highlights grid', icon: 'LayoutGrid', category: 'advanced', isPro: true },
-  'comparison-table': { name: 'Comparison Table', description: 'Product comparison', icon: 'Table', category: 'advanced', isPro: true },
-  'pricing-table': { name: 'Pricing Table', description: 'Pricing plans display', icon: 'DollarSign', category: 'advanced', isPro: true },
-  'contact-form': { name: 'Contact Form', description: 'Contact form section', icon: 'Send', category: 'advanced', isPro: true },
-  'map-location': { name: 'Map Location', description: 'Store location map', icon: 'MapPin', category: 'advanced', isPro: true },
-  'blog-posts': { name: 'Blog Posts', description: 'Recent blog articles', icon: 'Newspaper', category: 'advanced', isPro: true },
-  'icon-boxes': { name: 'Icon Boxes', description: 'Feature boxes with icons', icon: 'Box', category: 'advanced', isPro: true },
+  // Advanced sections - require higher plans
+  'team-members': { name: 'Team Members', description: 'Team/staff profiles grid', icon: 'Users', category: 'advanced', minPlan: 'grow' },
+  'stats-counter': { name: 'Stats Counter', description: 'Animated statistics', icon: 'BarChart', category: 'advanced', minPlan: 'grow' },
+  'features-grid': { name: 'Features Grid', description: 'Feature highlights grid', icon: 'LayoutGrid', category: 'advanced', minPlan: 'grow' },
+  'comparison-table': { name: 'Comparison Table', description: 'Product comparison', icon: 'Table', category: 'advanced', minPlan: 'business' },
+  'pricing-table': { name: 'Pricing Table', description: 'Pricing plans display', icon: 'DollarSign', category: 'advanced', minPlan: 'business' },
+  'contact-form': { name: 'Contact Form', description: 'Contact form section', icon: 'Send', category: 'advanced', minPlan: 'grow' },
+  'map-location': { name: 'Map Location', description: 'Store location map', icon: 'MapPin', category: 'advanced', minPlan: 'grow' },
+  'blog-posts': { name: 'Blog Posts', description: 'Recent blog articles', icon: 'Newspaper', category: 'advanced', minPlan: 'business' },
+  'icon-boxes': { name: 'Icon Boxes', description: 'Feature boxes with icons', icon: 'Box', category: 'advanced', minPlan: 'grow' },
 };
+
+// Helper to check if a section is available for a plan
+export function isSectionAvailable(sectionType: SectionType, plan: string): boolean {
+  const section = sectionRegistry[sectionType];
+  if (!section) return false;
+  if (!section.minPlan) return true;
+  
+  const planOrder = ['starter', 'grow', 'business', 'enterprise'];
+  const minPlanIndex = planOrder.indexOf(section.minPlan);
+  const currentPlanIndex = planOrder.indexOf(plan);
+  
+  return currentPlanIndex >= minPlanIndex;
+}

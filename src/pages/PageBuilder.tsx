@@ -65,7 +65,7 @@ import {
   ExternalLink, Pipette, Copy, BookMarked,
   MoreVertical, FolderOpen, Download, Globe, FileText, Eye, EyeOff,
   TrendingUp, Sparkles, HelpCircle, Clock, MousePointer, Users,
-  BarChart, Table, DollarSign, Send, MapPin, Newspaper, Box, Crown
+  BarChart, Table, DollarSign, Send, MapPin, Newspaper, Box, Crown, Lock
 } from 'lucide-react';
 import { PageManager, CustomPage, defaultPages } from '@/components/dashboard/PageManager';
 import { MediaLibrary, MediaItem, MediaPicker } from '@/components/dashboard/MediaLibrary';
@@ -434,46 +434,58 @@ function DragOverlayItem({ section }: { section: SectionConfig }) {
 }
 
 // Section Palette Item
+// Section Palette Item with plan gating
 function SectionPaletteItem({ 
   type, 
-  onAdd 
+  onAdd,
+  currentPlan = 'starter',
 }: { 
   type: SectionType; 
   onAdd: () => void;
+  currentPlan?: string;
 }) {
   const info = sectionRegistry[type];
   if (!info) return null;
   const Icon = sectionIcons[info.icon] || Layers;
+  
+  // Check if section is available for current plan
+  const planOrder = ['starter', 'grow', 'business', 'enterprise'];
+  const minPlanIndex = info.minPlan ? planOrder.indexOf(info.minPlan) : 0;
+  const currentPlanIndex = planOrder.indexOf(currentPlan);
+  const isLocked = currentPlanIndex < minPlanIndex;
+  const requiresUpgrade = info.minPlan && info.minPlan !== 'starter';
 
   return (
     <button
-      onClick={onAdd}
+      onClick={isLocked ? undefined : onAdd}
+      disabled={isLocked}
       className={cn(
         "flex items-center gap-2.5 p-2.5 w-full text-left rounded-lg",
-        "hover:bg-muted transition-all duration-200",
-        "hover:scale-[1.01] active:scale-[0.99]",
-        info.isPro && "border border-amber-200/50 bg-amber-50/30 dark:bg-amber-950/10"
+        "transition-all duration-200",
+        isLocked 
+          ? "opacity-50 cursor-not-allowed bg-muted/30" 
+          : "hover:bg-muted hover:scale-[1.01] active:scale-[0.99]"
       )}
     >
-      <div className={cn(
-        "p-1.5 rounded",
-        info.isPro ? "bg-amber-100 dark:bg-amber-900/30" : "bg-primary/10"
-      )}>
-        <Icon className={cn("h-3.5 w-3.5", info.isPro ? "text-amber-600" : "text-primary")} />
+      <div className="p-1.5 rounded bg-primary/10">
+        <Icon className="h-3.5 w-3.5 text-primary" />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
           <p className="font-medium text-sm">{info.name}</p>
-          {info.isPro && (
-            <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 border-amber-300 text-amber-600 bg-amber-50">
-              <Crown className="h-2.5 w-2.5 mr-0.5" />
-              PRO
+          {isLocked && info.minPlan && (
+            <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 capitalize">
+              {info.minPlan}+
             </Badge>
           )}
         </div>
         <p className="text-[11px] text-muted-foreground truncate">{info.description}</p>
       </div>
-      <Plus className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+      {isLocked ? (
+        <Lock className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+      ) : (
+        <Plus className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+      )}
     </button>
   );
 }
@@ -1199,13 +1211,8 @@ export default function PageBuilder() {
                 <div className="space-y-4">
                   {(['hero', 'products', 'content', 'marketing', 'advanced'] as const).map((category) => (
                     <div key={category}>
-                      <h3 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-2 px-1 flex items-center gap-1.5">
+                      <h3 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-2 px-1">
                         {category}
-                        {category === 'advanced' && (
-                          <Badge variant="outline" className="text-[9px] px-1 py-0 h-3.5 border-amber-300 text-amber-600">
-                            PRO
-                          </Badge>
-                        )}
                       </h3>
                       <div className="space-y-0.5">
                         {(Object.entries(sectionRegistry) as [SectionType, typeof sectionRegistry[SectionType]][])
@@ -1215,6 +1222,7 @@ export default function PageBuilder() {
                               key={type}
                               type={type}
                               onAdd={() => handleAddSection(type)}
+                              currentPlan={subscription.plan}
                             />
                           ))}
                       </div>
@@ -1281,7 +1289,7 @@ export default function PageBuilder() {
                 <div className="relative isolate transform-gpu">
                   <iframe
                     ref={iframeRef}
-                    src={`/store/${store?.slug}?preview=true`}
+                    src={`/store/${store?.slug}${currentPageId !== 'homepage' ? `/${currentPageId}` : ''}?preview=true`}
                     className="w-full h-[800px] border-0"
                     title="Preview"
                   />

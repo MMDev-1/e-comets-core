@@ -1,32 +1,24 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { PLANS, PlanId } from '@/lib/planConfig';
 
 interface AIUsage {
   used: number;
   limit: number | 'unlimited';
-  plan: string;
+  plan: PlanId;
   canUseAI: boolean;
   remainingRequests: number | 'unlimited';
+  hasAIAccess: boolean;
 }
 
-interface AILimits {
-  [key: string]: number;
-}
-
-const AI_LIMITS: AILimits = {
-  starter: 0,
-  grow: 50,
-  business: 200,
-  enterprise: -1,
-};
-
-export function useAIUsage(storeId: string | undefined, plan: string = 'starter') {
+export function useAIUsage(storeId: string | undefined, plan: PlanId = 'starter') {
   const [usage, setUsage] = useState<AIUsage>({
     used: 0,
-    limit: AI_LIMITS[plan] ?? 0,
+    limit: 0,
     plan,
     canUseAI: false,
     remainingRequests: 0,
+    hasAIAccess: false,
   });
   const [loading, setLoading] = useState(true);
 
@@ -36,8 +28,25 @@ export function useAIUsage(storeId: string | undefined, plan: string = 'starter'
       return;
     }
 
+    const planConfig = PLANS[plan];
+    const hasAIAccess = planConfig?.features.aiFeatures ?? false;
+    const limit = planConfig?.limits.aiRequestsPerMonth ?? 0;
+    const isUnlimited = limit === -1;
+
+    if (!hasAIAccess) {
+      setUsage({
+        used: 0,
+        limit: 0,
+        plan,
+        canUseAI: false,
+        remainingRequests: 0,
+        hasAIAccess: false,
+      });
+      setLoading(false);
+      return;
+    }
+
     const currentMonth = new Date().toISOString().slice(0, 7);
-    const limit = AI_LIMITS[plan] ?? 0;
 
     const { data } = await (supabase as any)
       .from('ai_usage')
@@ -47,15 +56,16 @@ export function useAIUsage(storeId: string | undefined, plan: string = 'starter'
       .maybeSingle();
 
     const used = data?.requests_used ?? 0;
-    const canUseAI = limit === -1 || (limit > 0 && used < limit);
-    const remaining = limit === -1 ? 'unlimited' : Math.max(0, limit - used);
+    const canUseAI = isUnlimited || (limit > 0 && used < limit);
+    const remaining = isUnlimited ? 'unlimited' : Math.max(0, limit - used);
 
     setUsage({
       used,
-      limit: limit === -1 ? 'unlimited' : limit,
+      limit: isUnlimited ? 'unlimited' : limit,
       plan,
       canUseAI,
       remainingRequests: remaining,
+      hasAIAccess: true,
     });
     setLoading(false);
   }, [storeId, plan]);
@@ -69,6 +79,10 @@ export function useAIUsage(storeId: string | undefined, plan: string = 'starter'
   return { usage, loading, refreshUsage };
 }
 
-export function getAILimitForPlan(plan: string): number {
-  return AI_LIMITS[plan] ?? 0;
+export function getAILimitForPlan(plan: PlanId): number {
+  return PLANS[plan]?.limits.aiRequestsPerMonth ?? 0;
+}
+
+export function hasAIAccess(plan: PlanId): boolean {
+  return PLANS[plan]?.features.aiFeatures ?? false;
 }
