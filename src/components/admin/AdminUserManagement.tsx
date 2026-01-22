@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { 
   Loader2, Shield, UserPlus, Trash2, Search, AlertTriangle, Crown, Users, Store,
   Mail, Phone, Calendar, Clock, Eye, UserCheck, UserX, Download, RefreshCw,
-  CheckCircle, XCircle
+  CheckCircle, XCircle, Send
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 
@@ -65,6 +65,12 @@ export function AdminUserManagement() {
   const [selectedUserDetail, setSelectedUserDetail] = useState<UserData | null>(null);
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [filterRole, setFilterRole] = useState<string>('all');
+  
+  // Invite admin states
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteFullName, setInviteFullName] = useState('');
+  const [inviting, setInviting] = useState(false);
 
   useEffect(() => {
     if (user) checkAdminAndFetch();
@@ -246,6 +252,61 @@ export function AdminUserManagement() {
       toast({ title: 'Role removed!' });
       fetchData();
     }
+  }
+
+  async function inviteAdmin() {
+    if (!inviteEmail.trim()) {
+      toast({ title: 'Error', description: 'Email is required', variant: 'destructive' });
+      return;
+    }
+
+    setInviting(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        toast({ title: 'Error', description: 'Not authenticated', variant: 'destructive' });
+        setInviting(false);
+        return;
+      }
+
+      const response = await supabase.functions.invoke('invite-admin', {
+        headers: {
+          Authorization: `Bearer ${sessionData.session.access_token}`,
+        },
+        body: {
+          email: inviteEmail.trim(),
+          fullName: inviteFullName.trim() || undefined,
+        },
+      });
+
+      if (response.error) {
+        console.error('Invite error:', response.error);
+        toast({ 
+          title: 'Error', 
+          description: response.error.message || 'Failed to invite admin', 
+          variant: 'destructive' 
+        });
+      } else if (response.data?.error) {
+        toast({ 
+          title: 'Error', 
+          description: response.data.error, 
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Admin invited!', 
+          description: response.data?.message || 'Invitation sent successfully' 
+        });
+        setInviteDialogOpen(false);
+        setInviteEmail('');
+        setInviteFullName('');
+        fetchData();
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      toast({ title: 'Error', description: 'Failed to invite admin', variant: 'destructive' });
+    }
+    setInviting(false);
   }
 
   function exportToCSV() {
@@ -472,6 +533,76 @@ export function AdminUserManagement() {
                 >
                   {adding && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                   Assign Role
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+          
+          {/* Invite Admin Dialog */}
+          <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="default" className="bg-purple-600 hover:bg-purple-700">
+                <Send className="h-4 w-4 mr-2" />
+                Invite Admin
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Crown className="h-5 w-5 text-purple-500" />
+                  Invite New Admin
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <p className="text-sm text-muted-foreground">
+                  Send an email invitation to a new administrator. They will receive a link to set up their account with full admin privileges.
+                </p>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="invite-email">Email Address *</Label>
+                  <Input
+                    id="invite-email"
+                    type="email"
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                    placeholder="admin@example.com"
+                    onKeyDown={(e) => e.key === 'Enter' && inviteAdmin()}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="invite-name">Full Name (Optional)</Label>
+                  <Input
+                    id="invite-name"
+                    value={inviteFullName}
+                    onChange={(e) => setInviteFullName(e.target.value)}
+                    placeholder="John Doe"
+                  />
+                </div>
+
+                <Alert>
+                  <Mail className="h-4 w-4" />
+                  <AlertDescription>
+                    If the user already exists, they will be granted admin privileges. Otherwise, an invitation email will be sent.
+                  </AlertDescription>
+                </Alert>
+
+                <Button 
+                  onClick={inviteAdmin} 
+                  disabled={!inviteEmail.trim() || inviting} 
+                  className="w-full bg-purple-600 hover:bg-purple-700"
+                >
+                  {inviting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Sending Invitation...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4 mr-2" />
+                      Send Invitation
+                    </>
+                  )}
                 </Button>
               </div>
             </DialogContent>
