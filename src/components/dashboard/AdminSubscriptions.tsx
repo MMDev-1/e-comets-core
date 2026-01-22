@@ -217,12 +217,12 @@ export function AdminSubscriptions() {
     if (!reviewingInvoice) return;
     setProcessing(true);
 
+    // Keep the payment_reference (receipt number) but mark as rejected in status
     await supabase
       .from('subscription_invoices')
       .update({
-        payment_reference: null,
-        payment_method: null,
-        notes: adminNotes ? `${reviewingInvoice.notes || ''}\n\nRejected: ${adminNotes}` : reviewingInvoice.notes,
+        status: 'rejected',
+        notes: `${reviewingInvoice.notes || ''}\n\n❌ Rejected: ${adminNotes || 'Payment verification failed'}\nOriginal Reference: ${reviewingInvoice.payment_reference}`,
       })
       .eq('id', reviewingInvoice.id);
 
@@ -241,13 +241,14 @@ export function AdminSubscriptions() {
             merchantEmail: profile.email,
             storeName: reviewingInvoice.store_name,
             invoiceNumber: reviewingInvoice.invoice_number,
+            paymentReference: reviewingInvoice.payment_reference,
             adminNotes,
           },
         });
       }
     }
 
-    toast({ title: 'Payment rejected', description: 'Merchant has been notified.' });
+    toast({ title: 'Payment rejected', description: 'Reference kept for records. Merchant notified.' });
     setReviewingInvoice(null);
     setAdminNotes('');
     fetchData();
