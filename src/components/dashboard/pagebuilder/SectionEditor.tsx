@@ -11,17 +11,24 @@ import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { 
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue 
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { 
   X, Check, Image as ImageIcon, Type, Settings, Layout, 
-  Trash2, Plus, GripVertical, Upload, Link2
+  Trash2, Plus, GripVertical, Upload, Link2, Sparkles
 } from 'lucide-react';
+import { ProductPicker } from './ProductPicker';
+import { CategoryPicker } from './CategoryPicker';
+import { SimpleLinkField } from './LinkEditor';
 
 interface SectionEditorProps {
   section: SectionConfig;
   onUpdate: (updates: Partial<SectionConfig>) => void;
   onClose: () => void;
   onOpenMediaPicker: (callback: (url: string) => void) => void;
+  storeId?: string;
 }
 
 // Image Upload Field Component
@@ -236,7 +243,7 @@ function ItemsEditor({
   );
 }
 
-export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker }: SectionEditorProps) {
+export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker, storeId }: SectionEditorProps) {
   const [title, setTitle] = useState(section.title);
   const [settings, setSettings] = useState<Record<string, unknown>>(section.settings);
   const [activeTab, setActiveTab] = useState('content');
@@ -825,7 +832,7 @@ export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker }:
           </div>
         );
 
-      // Product/Category sections - limited content editing
+      // Product/Category sections - with advanced selection
       case 'product-grid':
       case 'product-carousel':
       case 'featured-products':
@@ -851,11 +858,52 @@ export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker }:
               />
             </div>
 
-            <div className="p-4 bg-muted/50 rounded-lg">
-              <p className="text-sm text-muted-foreground">
-                Products are automatically pulled from your catalog. Use the Layout tab to control how many products are displayed.
-              </p>
+            <Separator />
+
+            {/* Product Source Selection */}
+            <div className="space-y-3">
+              <Label>Product Source</Label>
+              <Select
+                value={(settings.productSource as string) || 'auto'}
+                onValueChange={(value) => updateSetting('productSource', value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">Automatic (Latest/Featured)</SelectItem>
+                  <SelectItem value="manual">Manual Selection</SelectItem>
+                  <SelectItem value="category">From Category</SelectItem>
+                  <SelectItem value="featured">Featured Only</SelectItem>
+                  <SelectItem value="sale">On Sale</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+
+            {settings.productSource === 'manual' && storeId && (
+              <ProductPicker
+                storeId={storeId}
+                selectedIds={(settings.selectedProductIds as string[]) || []}
+                onChange={(ids) => updateSetting('selectedProductIds', ids)}
+                label="Select Specific Products"
+              />
+            )}
+
+            {settings.productSource === 'category' && storeId && (
+              <CategoryPicker
+                storeId={storeId}
+                selectedIds={(settings.filterCategoryIds as string[]) || []}
+                onChange={(ids) => updateSetting('filterCategoryIds', ids)}
+                label="Filter by Categories"
+              />
+            )}
+
+            <SimpleLinkField
+              value={(settings.viewAllLink as string) || '/products'}
+              onChange={(url) => updateSetting('viewAllLink', url)}
+              label="View All Link"
+              placeholder="/products"
+            />
           </div>
         );
 
@@ -872,11 +920,34 @@ export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker }:
               />
             </div>
 
-            <div className="p-4 bg-muted/50 rounded-lg">
-              <p className="text-sm text-muted-foreground">
-                Categories are pulled from your store. Use the Layout tab to control display options.
-              </p>
+            <Separator />
+
+            {/* Category Selection */}
+            <div className="space-y-3">
+              <Label>Category Display</Label>
+              <Select
+                value={(settings.categorySource as string) || 'auto'}
+                onValueChange={(value) => updateSetting('categorySource', value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">All Categories</SelectItem>
+                  <SelectItem value="root">Root Categories Only</SelectItem>
+                  <SelectItem value="manual">Manual Selection</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+
+            {settings.categorySource === 'manual' && storeId && (
+              <CategoryPicker
+                storeId={storeId}
+                selectedIds={(settings.selectedCategoryIds as string[]) || []}
+                onChange={(ids) => updateSetting('selectedCategoryIds', ids)}
+                label="Select Categories to Show"
+              />
+            )}
           </div>
         );
 

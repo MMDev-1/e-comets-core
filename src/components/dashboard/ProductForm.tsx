@@ -106,9 +106,9 @@ export function ProductForm() {
 
   const isEditing = !!id;
   const isAtProductLimit = !isEditing && !subscription.isWithinProductLimit(productCount);
-  const productLimitInfo = subscription.limits.maxProducts === -1 
+  const productLimitInfo = subscription.limits.products === -1 
     ? 'Unlimited' 
-    : `${productCount}/${subscription.limits.maxProducts}`;
+    : `${productCount}/${subscription.limits.products}`;
 
   useEffect(() => {
     if (store) {
@@ -484,7 +484,7 @@ export function ProductForm() {
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Product Limit Reached</AlertTitle>
           <AlertDescription>
-            You've reached the maximum of {subscription.limits.maxProducts} products for your {subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)} plan.
+            You've reached the maximum of {subscription.limits.products} products for your {subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)} plan.
             Upgrade to add more products.
           </AlertDescription>
         </Alert>
@@ -508,7 +508,7 @@ export function ProductForm() {
           <h2 className="text-2xl font-bold text-foreground">
             {isEditing ? 'Edit Product' : 'Add Product'}
           </h2>
-          {!isEditing && subscription.limits.maxProducts !== -1 && (
+          {!isEditing && subscription.limits.products !== -1 && (
             <p className="text-sm text-muted-foreground">
               Products: {productLimitInfo}
             </p>

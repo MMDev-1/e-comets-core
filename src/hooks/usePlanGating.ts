@@ -1,86 +1,110 @@
-// Plan-based Feature Gating Hook
-import { useMemo } from 'react';
+// Plan-based Feature Gating Hook - Uses centralized config
 import { useSubscription, SubscriptionPlan } from '@/hooks/useSubscription';
 import { Store } from '@/hooks/useStore';
+import { PLANS, PlanConfig, PLAN_ORDER, isHigherPlan } from '@/lib/planConfig';
 
 export type PlanLevel = SubscriptionPlan;
 
-// Extended feature limits per plan for page builder
-const PAGE_BUILDER_LIMITS: Record<PlanLevel, {
-  maxSections: number;
-  maxVersions: number;
-  aiRequestsPerMonth: number;
-  advancedSections: boolean;
-  customCode: boolean;
-}> = {
-  starter: {
-    maxSections: 10,
-    maxVersions: 5,
-    aiRequestsPerMonth: 50,
-    advancedSections: false,
-    customCode: false,
-  },
-  grow: {
-    maxSections: 25,
-    maxVersions: 15,
-    aiRequestsPerMonth: 200,
-    advancedSections: true,
-    customCode: true,
-  },
-  business: {
-    maxSections: 50,
-    maxVersions: 50,
-    aiRequestsPerMonth: 1000,
-    advancedSections: true,
-    customCode: true,
-  },
-  enterprise: {
-    maxSections: Infinity,
-    maxVersions: Infinity,
-    aiRequestsPerMonth: Infinity,
-    advancedSections: true,
-    customCode: true,
-  },
-};
-
 interface UsePlanGatingReturn {
   plan: PlanLevel;
-  limits: typeof PAGE_BUILDER_LIMITS[PlanLevel];
+  planConfig: PlanConfig;
+  limits: PlanConfig['limits'];
+  features: PlanConfig['features'];
+  
+  // Limit checks
   canAddSection: (currentCount: number) => boolean;
   canSaveVersion: (currentCount: number) => boolean;
-  getUpgradeMessage: (feature: string) => string;
+  canAddProduct: (currentCount: number) => boolean;
+  canAddStore: (currentCount: number) => boolean;
+  canAddStaff: (currentCount: number) => boolean;
+  
+  // Feature checks
+  canUseFeature: (feature: keyof PlanConfig['features']) => boolean;
   isFeatureLocked: (requiredPlan: PlanLevel) => boolean;
+  isPremiumSection: () => boolean;
+  
+  // Upgrade helpers
+  getUpgradeMessage: (feature: string) => string;
+  getRequiredPlanForFeature: (feature: keyof PlanConfig['features']) => PlanLevel;
 }
 
 export function usePlanGating(store: Store | null): UsePlanGatingReturn {
-  const subscriptionInfo = useSubscription(store);
+  const subscription = useSubscription(store);
 
-  const plan = subscriptionInfo.plan;
-  const limits = PAGE_BUILDER_LIMITS[plan];
+  const plan = subscription.plan;
+  const planConfig = subscription.planConfig;
+  const limits = planConfig.limits;
+  const features = planConfig.features;
 
   const canAddSection = (currentCount: number): boolean => {
-    return currentCount < limits.maxSections;
+    if (limits.pageBuilderSections === -1) return true;
+    return currentCount < limits.pageBuilderSections;
   };
 
   const canSaveVersion = (currentCount: number): boolean => {
-    return currentCount < limits.maxVersions;
+    if (limits.savedVersions === -1) return true;
+    return currentCount < limits.savedVersions;
   };
 
-  const getUpgradeMessage = subscriptionInfo.getUpgradeMessage;
+  const canAddProduct = (currentCount: number): boolean => {
+    if (limits.products === -1) return true;
+    return currentCount < limits.products;
+  };
+
+  const canAddStore = (currentCount: number): boolean => {
+    if (limits.stores === -1) return true;
+    return currentCount < limits.stores;
+  };
+
+  const canAddStaff = (currentCount: number): boolean => {
+    if (limits.staff === -1) return true;
+    return currentCount < limits.staff;
+  };
+
+  const canUseFeature = (feature: keyof PlanConfig['features']): boolean => {
+    return features[feature] ?? false;
+  };
 
   const isFeatureLocked = (requiredPlan: PlanLevel): boolean => {
-    const planOrder: PlanLevel[] = ['starter', 'grow', 'business', 'enterprise'];
-    const currentIndex = planOrder.indexOf(plan);
-    const requiredIndex = planOrder.indexOf(requiredPlan);
-    return currentIndex < requiredIndex;
+    return isHigherPlan(requiredPlan, plan);
+  };
+
+  const isPremiumSection = (): boolean => {
+    return !features.advancedPageBuilder;
+  };
+
+  const getUpgradeMessage = (feature: string): string => {
+    const currentIndex = PLAN_ORDER.indexOf(plan);
+    if (currentIndex >= PLAN_ORDER.length - 1) {
+      return 'You have access to all features';
+    }
+    const nextPlan = PLANS[PLAN_ORDER[currentIndex + 1]];
+    return `Upgrade to ${nextPlan.name} (${nextPlan.priceLabel}) to unlock ${feature}`;
+  };
+
+  const getRequiredPlanForFeature = (feature: keyof PlanConfig['features']): PlanLevel => {
+    for (const planId of PLAN_ORDER) {
+      if (PLANS[planId].features[feature]) {
+        return planId;
+      }
+    }
+    return 'enterprise';
   };
 
   return {
     plan,
+    planConfig,
     limits,
+    features,
     canAddSection,
     canSaveVersion,
-    getUpgradeMessage,
+    canAddProduct,
+    canAddStore,
+    canAddStaff,
+    canUseFeature,
     isFeatureLocked,
+    isPremiumSection,
+    getUpgradeMessage,
+    getRequiredPlanForFeature,
   };
 }
