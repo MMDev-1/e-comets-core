@@ -2,6 +2,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useStore } from '@/hooks/useStore';
 import { useSubscription, getPlanName } from '@/hooks/useSubscription';
+import { PlanConfig } from '@/lib/planConfig';
 import {
   Sidebar,
   SidebarContent,
@@ -17,41 +18,22 @@ import {
 } from '@/components/ui/sidebar';
 import { NavLink } from '@/components/NavLink';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { 
-  LayoutDashboard, 
-  Package, 
-  ShoppingCart, 
-  Users, 
-  Tag,
-  Palette,
-  LogOut,
-  Store,
-  BarChart3,
-  FolderTree,
-  Percent,
-  BadgeCheck,
-  Boxes,
-  FileText,
-  Mail,
-  Image,
-  CreditCard,
-  Truck,
-  Bell,
-  Crown,
-  Clock,
-  Globe,
-  Megaphone,
-  Settings,
-  ExternalLink,
-  Activity,
-  Webhook,
-  Blocks
+  LayoutDashboard, Package, ShoppingCart, Users, Tag, Palette, LogOut, Store,
+  BarChart3, FolderTree, Percent, BadgeCheck, Boxes, FileText, Mail, Image,
+  CreditCard, Truck, Bell, Crown, Clock, Globe, Activity, Webhook, Blocks, Lock,
+  LucideIcon
 } from 'lucide-react';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 
-// Core store operations
-const coreMenuItems = [
+interface MenuItem {
+  title: string;
+  url: string;
+  icon: LucideIcon;
+  requiredFeature?: keyof PlanConfig['features'];
+}
+
+const coreMenuItems: MenuItem[] = [
   { title: 'Overview', url: '/dashboard', icon: LayoutDashboard },
   { title: 'Orders', url: '/dashboard/orders', icon: ShoppingCart },
   { title: 'Products', url: '/dashboard/products', icon: Package },
@@ -60,17 +42,15 @@ const coreMenuItems = [
   { title: 'Customers', url: '/dashboard/customers', icon: Users },
 ];
 
-// Marketing & promotions
-const marketingMenuItems = [
+const marketingMenuItems: MenuItem[] = [
   { title: 'Discounts', url: '/dashboard/discounts', icon: Tag },
-  { title: 'Price Rules', url: '/dashboard/price-rules', icon: Percent },
+  { title: 'Price Rules', url: '/dashboard/price-rules', icon: Percent, requiredFeature: 'catalogPriceRules' },
   { title: 'Labels', url: '/dashboard/labels', icon: BadgeCheck },
   { title: 'Banners', url: '/dashboard/banners', icon: Image },
   { title: 'Newsletter', url: '/dashboard/newsletter', icon: Mail },
 ];
 
-// Store configuration
-const settingsMenuItems = [
+const settingsMenuItems: MenuItem[] = [
   { title: 'Settings', url: '/dashboard/store', icon: Store },
   { title: 'Themes', url: '/dashboard/themes', icon: Palette },
   { title: 'Page Builder', url: '/dashboard/page-builder', icon: Blocks },
@@ -78,11 +58,17 @@ const settingsMenuItems = [
   { title: 'Shipping', url: '/dashboard/shipping', icon: Truck },
   { title: 'Payments', url: '/dashboard/payments', icon: CreditCard },
   { title: 'Notifications', url: '/dashboard/notifications', icon: Bell },
-  { title: 'Staff', url: '/dashboard/staff', icon: Users },
-  { title: 'Domain', url: '/dashboard/domain', icon: Globe },
+  { title: 'Staff', url: '/dashboard/staff', icon: Users, requiredFeature: 'staffAccess' },
+  { title: 'Domain', url: '/dashboard/domain', icon: Globe, requiredFeature: 'customDomain' },
 ];
 
-// Subscription Badge Component
+const insightsMenuItems: MenuItem[] = [
+  { title: 'Analytics', url: '/dashboard/analytics', icon: BarChart3 },
+  { title: 'Activity', url: '/dashboard/activity', icon: Activity },
+  { title: 'Webhooks', url: '/dashboard/webhooks', icon: Webhook, requiredFeature: 'webhooks' },
+  { title: 'Subscription', url: '/dashboard/subscription', icon: Crown },
+];
+
 function SubscriptionBadge({ collapsed }: { collapsed: boolean }) {
   const { store } = useStore();
   const subscription = useSubscription(store);
@@ -113,13 +99,9 @@ function SubscriptionBadge({ collapsed }: { collapsed: boolean }) {
           {subscription.isTrial ? <Clock className="h-3 w-3" /> : <Crown className="h-3 w-3" />}
         </div>
         <div className="flex flex-col">
-          <span className="text-xs font-medium text-sidebar-foreground">
-            {getPlanName(subscription.plan)} Plan
-          </span>
+          <span className="text-xs font-medium text-sidebar-foreground">{getPlanName(subscription.plan)} Plan</span>
           {subscription.isTrial && subscription.daysLeft !== null && (
-            <span className="text-[10px] text-amber-600 dark:text-amber-400">
-              {subscription.daysLeft} days left in trial
-            </span>
+            <span className="text-[10px] text-amber-600 dark:text-amber-400">{subscription.daysLeft} days left</span>
           )}
         </div>
       </div>
@@ -133,21 +115,43 @@ export function DashboardSidebar() {
   const location = useLocation();
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
+  const { store } = useStore();
+  const subscription = useSubscription(store);
 
   const handleSignOut = async () => {
     await signOut();
     navigate('/');
   };
 
+  const renderMenuItem = (item: MenuItem) => {
+    const isLocked = item.requiredFeature && !subscription.canAccessFeature(item.requiredFeature);
+    return (
+      <SidebarMenuItem key={item.url}>
+        <SidebarMenuButton asChild isActive={location.pathname === item.url} tooltip={isLocked ? `${item.title} (Upgrade)` : item.title}>
+          <NavLink to={item.url} end={item.url === '/dashboard'} className="flex items-center gap-3" activeClassName="bg-sidebar-accent text-sidebar-accent-foreground">
+            <item.icon className="h-4 w-4 text-muted-foreground" />
+            <span className={isLocked ? "text-muted-foreground/60" : ""}>{item.title}</span>
+            {isLocked && <Lock className="h-3 w-3 text-muted-foreground/50 ml-auto" />}
+          </NavLink>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  };
+
+  const renderGroup = (label: string, items: MenuItem[]) => (
+    <SidebarGroup>
+      <SidebarGroupLabel className="text-xs uppercase tracking-wider text-sidebar-foreground/50">{label}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>{items.map(renderMenuItem)}</SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
-          <img 
-            src={ecometsLogo} 
-            alt="E-COMETS" 
-            className="h-8 w-8 rounded-md object-cover"
-          />
+          <img src={ecometsLogo} alt="E-COMETS" className="h-8 w-8 rounded-md object-cover" />
           {!collapsed && (
             <div className="flex flex-col">
               <span className="font-semibold text-sidebar-foreground text-sm">E-COMETS</span>
@@ -157,172 +161,15 @@ export function DashboardSidebar() {
         </div>
         <SubscriptionBadge collapsed={collapsed} />
       </SidebarHeader>
-
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-xs uppercase tracking-wider text-sidebar-foreground/50">Store</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {coreMenuItems.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton 
-                    asChild
-                    isActive={location.pathname === item.url}
-                    tooltip={item.title}
-                  >
-                    <NavLink 
-                      to={item.url} 
-                      end={item.url === '/dashboard'}
-                      className="flex items-center gap-3"
-                      activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                    >
-                      <item.icon className="h-4 w-4 text-muted-foreground" />
-                      <span>{item.title}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-xs uppercase tracking-wider text-sidebar-foreground/50">Marketing</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {marketingMenuItems.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton 
-                    asChild
-                    isActive={location.pathname === item.url}
-                    tooltip={item.title}
-                  >
-                    <NavLink 
-                      to={item.url}
-                      className="flex items-center gap-3"
-                      activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                    >
-                      <item.icon className="h-4 w-4 text-muted-foreground" />
-                      <span>{item.title}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-xs uppercase tracking-wider text-sidebar-foreground/50">Settings</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {settingsMenuItems.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton 
-                    asChild
-                    isActive={location.pathname === item.url}
-                    tooltip={item.title}
-                  >
-                    <NavLink 
-                      to={item.url}
-                      className="flex items-center gap-3"
-                      activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                    >
-                      <item.icon className="h-4 w-4 text-muted-foreground" />
-                      <span>{item.title}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-xs uppercase tracking-wider text-sidebar-foreground/50">Insights</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild
-                  isActive={location.pathname === '/dashboard/analytics'}
-                  tooltip="Analytics"
-                >
-                  <NavLink 
-                    to="/dashboard/analytics"
-                    className="flex items-center gap-3"
-                    activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                  >
-                    <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                    <span>Analytics</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild
-                  isActive={location.pathname === '/dashboard/activity'}
-                  tooltip="Activity Log"
-                >
-                  <NavLink 
-                    to="/dashboard/activity"
-                    className="flex items-center gap-3"
-                    activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                  >
-                    <Activity className="h-4 w-4 text-muted-foreground" />
-                    <span>Activity</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild
-                  isActive={location.pathname === '/dashboard/webhooks'}
-                  tooltip="Webhooks"
-                >
-                  <NavLink 
-                    to="/dashboard/webhooks"
-                    className="flex items-center gap-3"
-                    activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                  >
-                    <Webhook className="h-4 w-4 text-muted-foreground" />
-                    <span>Webhooks</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild
-                  isActive={location.pathname === '/dashboard/subscription'}
-                  tooltip="Subscription"
-                >
-                  <NavLink 
-                    to="/dashboard/subscription"
-                    className="flex items-center gap-3"
-                    activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                  >
-                    <Crown className="h-4 w-4 text-muted-foreground" />
-                    <span>Subscription</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {renderGroup('Store', coreMenuItems)}
+        {renderGroup('Marketing', marketingMenuItems)}
+        {renderGroup('Settings', settingsMenuItems)}
+        {renderGroup('Insights', insightsMenuItems)}
       </SidebarContent>
-
       <SidebarFooter className="p-4">
-        {!collapsed && user && (
-          <div className="mb-3 px-2">
-            <p className="text-xs text-sidebar-foreground/60 truncate">{user.email}</p>
-          </div>
-        )}
-        <Button 
-          variant="ghost" 
-          size={collapsed ? "icon" : "default"}
-          onClick={handleSignOut}
-          className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"
-        >
+        {!collapsed && user && <div className="mb-3 px-2"><p className="text-xs text-sidebar-foreground/60 truncate">{user.email}</p></div>}
+        <Button variant="ghost" size={collapsed ? "icon" : "default"} onClick={handleSignOut} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent">
           <LogOut className="h-4 w-4 text-muted-foreground" />
           {!collapsed && <span className="ml-2">Sign Out</span>}
         </Button>

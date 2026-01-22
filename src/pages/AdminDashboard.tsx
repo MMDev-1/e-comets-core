@@ -15,6 +15,7 @@ import { AdminNewsletterBroadcast } from '@/components/admin/AdminNewsletterBroa
 import { AdminActivityLog } from '@/components/admin/AdminActivityLog';
 import { AdminReports } from '@/components/admin/AdminReports';
 import { AdminSubscriptions } from '@/components/dashboard/AdminSubscriptions';
+import { AdminMerchantSupport } from '@/components/admin/AdminMerchantSupport';
 import { SubscriptionSettings } from '@/components/dashboard/SubscriptionSettings';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -90,6 +91,7 @@ export default function AdminDashboard() {
     if (path === '/admin/settings') return <SubscriptionSettings />;
     if (path === '/admin/activity') return <AdminActivityLog />;
     if (path === '/admin/reports') return <AdminReports />;
+    if (path === '/admin/support') return <AdminMerchantSupport />;
     
     return <AdminOverview />;
   };
@@ -106,6 +108,7 @@ export default function AdminDashboard() {
     if (path === '/admin/settings') return 'Plan Settings';
     if (path === '/admin/activity') return 'Activity Log';
     if (path === '/admin/reports') return 'Reports';
+    if (path === '/admin/support') return 'Merchant Support';
     return 'Overview';
   };
 
