@@ -48,7 +48,7 @@ export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseS
       try {
         new Notification(title, {
           body,
-          icon: '/favicon.ico',
+          icon: '/favicon-192x192.png',
           tag: 'support-chat',
         });
       } catch (e) {

@@ -58,7 +58,7 @@ export default function AdminSupportChat() {
         const conv = conversations.find(c => c.store_id === msg.store_id);
         new Notification(`Message from ${conv?.store_name || 'Store'}`, {
           body: msg.message.slice(0, 100),
-          icon: '/favicon.ico',
+          icon: '/favicon-192x192.png',
           tag: 'admin-support',
         });
       }
