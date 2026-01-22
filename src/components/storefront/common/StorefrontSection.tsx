@@ -30,6 +30,8 @@ interface StorefrontSectionProps {
   storeSlug: string;
   products?: Product[];
   categories?: Category[];
+  hasRealProducts?: boolean; // New prop to track if store has any real products
+  hasRealCategories?: boolean; // New prop to track if store has any real categories
 }
 
 export function StorefrontSection({ 
@@ -37,13 +39,16 @@ export function StorefrontSection({
   themeId, 
   storeSlug,
   products = [],
-  categories = []
+  categories = [],
+  hasRealProducts = false,
+  hasRealCategories = false
 }: StorefrontSectionProps) {
   const demoContent = getDemoContent(themeId);
   const { addToCart } = useCart();
   
-  // Use real data if available, otherwise demo content
-  const displayProducts = products.length > 0 ? products : demoContent.products.map(p => ({
+  // Only use demo content if the store has NO real products at all
+  // If the store has even 1 product, never show demo products
+  const displayProducts = hasRealProducts ? products : demoContent.products.map(p => ({
     id: p.id,
     name: p.name,
     slug: p.slug,
@@ -53,7 +58,8 @@ export function StorefrontSection({
     tags: p.tags,
   }));
   
-  const displayCategories = categories.length > 0 ? categories : demoContent.categories.map(c => ({
+  // Only use demo categories if the store has NO real categories at all
+  const displayCategories = hasRealCategories ? categories : demoContent.categories.map(c => ({
     id: c.id,
     name: c.name,
     slug: c.slug,

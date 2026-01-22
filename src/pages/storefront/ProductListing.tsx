@@ -136,16 +136,28 @@ function ProductListingContent() {
       setMaxPrice(max);
       setPriceRange([0, max]);
     } else {
-      // Use demo products
-      setProducts(demoContent.products.map(p => ({
-        id: p.id,
-        name: p.name,
-        slug: p.slug,
-        price: p.price,
-        compareAtPrice: p.compareAtPrice,
-        images: p.images,
-        tags: p.tags,
-      })));
+      // Check if store has ANY products at all (not just in this category)
+      const { count } = await supabase
+        .from('products')
+        .select('id', { count: 'exact', head: true })
+        .eq('store_id', storeData.id)
+        .eq('is_active', true);
+      
+      if (count && count > 0) {
+        // Store has products, but not in this category - show empty state, no demos
+        setProducts([]);
+      } else {
+        // Store has zero products - show demo content for preview purposes only
+        setProducts(demoContent.products.map(p => ({
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          price: p.price,
+          compareAtPrice: p.compareAtPrice,
+          images: p.images,
+          tags: p.tags,
+        })));
+      }
     }
 
     setLoading(false);
