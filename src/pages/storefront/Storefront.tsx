@@ -38,6 +38,8 @@ function StorefrontContent() {
   const [store, setStore] = useState<StoreData | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [hasRealProducts, setHasRealProducts] = useState(false);
+  const [hasRealCategories, setHasRealCategories] = useState(false);
   const [loading, setLoading] = useState(true);
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
@@ -131,7 +133,8 @@ function StorefrontContent() {
       .eq('is_active', true)
       .limit(20);
 
-    if (productsData) {
+    if (productsData && productsData.length > 0) {
+      setHasRealProducts(true);
       setProducts(productsData.map(p => ({
         id: p.id,
         name: p.name,
@@ -143,6 +146,9 @@ function StorefrontContent() {
         shortDescription: p.short_description || undefined,
         tags: p.tags || [],
       })));
+    } else {
+      setHasRealProducts(false);
+      setProducts([]);
     }
 
     // Load categories
@@ -154,7 +160,8 @@ function StorefrontContent() {
       .is('parent_id', null)
       .order('sort_order');
 
-    if (categoriesData) {
+    if (categoriesData && categoriesData.length > 0) {
+      setHasRealCategories(true);
       setCategories(categoriesData.map(c => ({
         id: c.id,
         name: c.name,
@@ -162,6 +169,9 @@ function StorefrontContent() {
         image: c.image_url || undefined,
         description: c.description || undefined,
       })));
+    } else {
+      setHasRealCategories(false);
+      setCategories([]);
     }
 
     setLoading(false);
@@ -210,6 +220,8 @@ function StorefrontContent() {
               storeSlug={store.slug}
               products={products}
               categories={categories}
+              hasRealProducts={hasRealProducts}
+              hasRealCategories={hasRealCategories}
             />
           ))}
         </main>

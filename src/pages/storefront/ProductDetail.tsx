@@ -154,8 +154,36 @@ function ProductDetailContent() {
           images: Array.isArray(p.images) ? p.images as string[] : [],
         })));
       } else {
-        // Use demo related products
-        setRelatedProducts(demoContent.products.slice(0, 4).map(p => ({
+        // No related products - don't show demo, just leave empty
+        // Since we found a real product, store has products, so no demos
+        setRelatedProducts([]);
+      }
+    } else {
+      // Product not found - check if store has ANY products
+      const { count } = await supabase
+        .from('products')
+        .select('id', { count: 'exact', head: true })
+        .eq('store_id', storeData.id)
+        .eq('is_active', true);
+      
+      if (count && count > 0) {
+        // Store has products but this specific product wasn't found
+        // Show not found state instead of demo
+        setProduct(null);
+        setRelatedProducts([]);
+      } else {
+        // Store has zero products - show demo for preview purposes only
+        const demoProduct = demoContent.products[0];
+        setProduct({
+          id: demoProduct.id,
+          name: demoProduct.name,
+          slug: demoProduct.slug,
+          price: demoProduct.price,
+          compareAtPrice: demoProduct.compareAtPrice,
+          images: demoProduct.images,
+          tags: demoProduct.tags,
+        });
+        setRelatedProducts(demoContent.products.slice(1, 5).map(p => ({
           id: p.id,
           name: p.name,
           slug: p.slug,
@@ -164,26 +192,6 @@ function ProductDetailContent() {
           images: p.images,
         })));
       }
-    } else {
-      // Use demo product
-      const demoProduct = demoContent.products[0];
-      setProduct({
-        id: demoProduct.id,
-        name: demoProduct.name,
-        slug: demoProduct.slug,
-        price: demoProduct.price,
-        compareAtPrice: demoProduct.compareAtPrice,
-        images: demoProduct.images,
-        tags: demoProduct.tags,
-      });
-      setRelatedProducts(demoContent.products.slice(1, 5).map(p => ({
-        id: p.id,
-        name: p.name,
-        slug: p.slug,
-        price: p.price,
-        compareAtPrice: p.compareAtPrice,
-        images: p.images,
-      })));
     }
 
     setLoading(false);
