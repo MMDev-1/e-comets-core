@@ -38,7 +38,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
-import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Dialog,
@@ -63,11 +62,12 @@ import {
   Tablet, Smartphone, Image, Grid3X3, LayoutGrid, 
   MessageSquare, Mail, Shield, Play, Type, Timer,
   Megaphone, Instagram, Star, Columns,
-  X, Check, ExternalLink, Pipette, Copy, BookMarked,
-  MoreVertical, FolderOpen, Download, Globe, FileText
+  ExternalLink, Pipette, Copy, BookMarked,
+  MoreVertical, FolderOpen, Download, Globe, FileText, Eye, EyeOff
 } from 'lucide-react';
 import { PageManager, CustomPage, defaultPages } from '@/components/dashboard/PageManager';
 import { MediaLibrary, MediaItem, MediaPicker } from '@/components/dashboard/MediaLibrary';
+import { SectionEditor } from '@/components/dashboard/pagebuilder/SectionEditor';
 
 // Icon mapping for section types
 const sectionIcons: Record<string, React.FC<{ className?: string }>> = {
@@ -319,54 +319,61 @@ function SortableSection({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "group flex items-center gap-2 p-3 bg-background border rounded-lg",
+        "group flex items-center gap-2 p-2.5 bg-card border rounded-lg",
         "transition-all duration-200 ease-out",
         isDragging && "shadow-xl ring-2 ring-primary/50 z-50 scale-[1.02]",
-        isSelected && "ring-2 ring-primary bg-primary/5",
-        !section.enabled && "opacity-50"
+        isSelected && "ring-2 ring-primary border-primary",
+        !section.enabled && "opacity-60"
       )}
     >
       <button
         {...attributes}
         {...listeners}
         className={cn(
-          "p-1.5 rounded transition-colors",
+          "p-1 rounded transition-colors flex-shrink-0",
           "hover:bg-muted cursor-grab active:cursor-grabbing",
           "focus:outline-none focus:ring-2 focus:ring-primary/50"
         )}
       >
-        <GripVertical className="h-4 w-4 text-muted-foreground" />
+        <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
       </button>
       
       <button
         onClick={onSelect}
-        className="flex-1 flex items-center gap-3 text-left"
+        className="flex-1 flex items-center gap-2 text-left min-w-0"
       >
         <div className={cn(
-          "p-2 rounded transition-colors",
+          "p-1.5 rounded-md transition-colors flex-shrink-0",
           isSelected ? "bg-primary text-primary-foreground" : "bg-muted"
         )}>
-          <Icon className="h-4 w-4" />
+          <Icon className="h-3.5 w-3.5" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-sm truncate">{section.title}</p>
-          <p className="text-xs text-muted-foreground">{sectionRegistry[section.type]?.name}</p>
+          <p className="font-medium text-sm truncate leading-tight">{section.title}</p>
+          <p className="text-[11px] text-muted-foreground truncate">{sectionRegistry[section.type]?.name}</p>
         </div>
       </button>
 
-      <Switch
-        checked={section.enabled}
-        onCheckedChange={onToggle}
-        className="data-[state=checked]:bg-primary"
-      />
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-7 w-7 flex-shrink-0"
+        onClick={(e) => { e.stopPropagation(); onToggle(); }}
+      >
+        {section.enabled ? (
+          <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+        ) : (
+          <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
+        )}
+      </Button>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="p-1.5 rounded hover:bg-muted opacity-0 group-hover:opacity-100 transition-opacity">
-            <MoreVertical className="h-4 w-4" />
-          </button>
+          <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+            <MoreVertical className="h-3.5 w-3.5" />
+          </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem onClick={onDuplicate}>
             <Copy className="h-4 w-4 mr-2" />
             Duplicate
@@ -376,7 +383,7 @@ function SortableSection({
             Save as Template
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={onDelete} className="text-destructive">
+          <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive">
             <Trash2 className="h-4 w-4 mr-2" />
             Delete
           </DropdownMenuItem>
@@ -470,370 +477,6 @@ function TemplateItem({
       >
         <Trash2 className="h-3 w-3" />
       </button>
-    </div>
-  );
-}
-
-// Comprehensive Section Settings Panel (same as before - truncated for brevity)
-function SectionSettingsPanel({ 
-  section, 
-  onUpdate,
-  onClose 
-}: { 
-  section: SectionConfig;
-  onUpdate: (updates: Partial<SectionConfig>) => void;
-  onClose: () => void;
-}) {
-  const [title, setTitle] = useState(section.title);
-  const [settings, setSettings] = useState(section.settings);
-
-  useEffect(() => {
-    setTitle(section.title);
-    setSettings(section.settings);
-  }, [section]);
-
-  const handleSave = () => {
-    onUpdate({ title, settings });
-  };
-
-  const updateSetting = (key: string, value: unknown) => {
-    const newSettings = { ...settings, [key]: value };
-    setSettings(newSettings);
-    // Auto-apply for live preview
-    onUpdate({ title, settings: newSettings });
-  };
-
-  // Section-specific settings
-  const renderSettings = () => {
-    switch (section.type) {
-      case 'hero':
-      case 'hero-split':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Headline</Label>
-              <Input 
-                value={(settings.headline as string) || ''} 
-                onChange={(e) => updateSetting('headline', e.target.value)}
-                placeholder="New Season Arrivals"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Subheadline</Label>
-              <Textarea 
-                value={(settings.subheadline as string) || ''} 
-                onChange={(e) => updateSetting('subheadline', e.target.value)}
-                placeholder="Discover the latest trends"
-                rows={2}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Button Text</Label>
-              <Input 
-                value={(settings.buttonText as string) || ''} 
-                onChange={(e) => updateSetting('buttonText', e.target.value)}
-                placeholder="Shop Now"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Background Image URL</Label>
-              <Input 
-                value={(settings.imageUrl as string) || ''} 
-                onChange={(e) => updateSetting('imageUrl', e.target.value)}
-                placeholder="https://..."
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Overlay Opacity</Label>
-              <div className="flex items-center gap-4">
-                <Slider
-                  value={[(settings.overlayOpacity as number) || 30]}
-                  min={0}
-                  max={100}
-                  step={5}
-                  onValueChange={([v]) => updateSetting('overlayOpacity', v)}
-                  className="flex-1"
-                />
-                <span className="text-sm w-10">{(settings.overlayOpacity as number) || 30}%</span>
-              </div>
-            </div>
-          </div>
-        );
-      
-      case 'hero-video':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Headline</Label>
-              <Input 
-                value={(settings.title as string) || ''} 
-                onChange={(e) => updateSetting('title', e.target.value)}
-                placeholder="Make a Statement"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Video URL (MP4)</Label>
-              <Input 
-                value={(settings.videoUrl as string) || ''} 
-                onChange={(e) => updateSetting('videoUrl', e.target.value)}
-                placeholder="https://..."
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label>Autoplay</Label>
-              <Switch
-                checked={(settings.autoplay as boolean) ?? true}
-                onCheckedChange={(v) => updateSetting('autoplay', v)}
-              />
-            </div>
-          </div>
-        );
-
-      case 'product-grid':
-      case 'product-carousel':
-      case 'featured-products':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Number of Products</Label>
-              <div className="flex items-center gap-4">
-                <Slider
-                  value={[(settings.limit as number) || 8]}
-                  min={2}
-                  max={24}
-                  step={1}
-                  onValueChange={([v]) => updateSetting('limit', v)}
-                  className="flex-1"
-                />
-                <span className="text-sm font-medium w-8">{(settings.limit as number) || 8}</span>
-              </div>
-            </div>
-            {section.type === 'product-grid' && (
-              <div className="space-y-2">
-                <Label>Grid Columns</Label>
-                <div className="flex items-center gap-4">
-                  <Slider
-                    value={[(settings.columns as number) || 4]}
-                    min={2}
-                    max={6}
-                    step={1}
-                    onValueChange={([v]) => updateSetting('columns', v)}
-                    className="flex-1"
-                  />
-                  <span className="text-sm font-medium w-8">{(settings.columns as number) || 4}</span>
-                </div>
-              </div>
-            )}
-            <div className="flex items-center justify-between">
-              <Label>Show "View All" Link</Label>
-              <Switch
-                checked={(settings.showViewAll as boolean) ?? true}
-                onCheckedChange={(v) => updateSetting('showViewAll', v)}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label>Show Quick Add</Label>
-              <Switch
-                checked={(settings.showQuickAdd as boolean) ?? true}
-                onCheckedChange={(v) => updateSetting('showQuickAdd', v)}
-              />
-            </div>
-          </div>
-        );
-
-      case 'category-grid':
-      case 'category-carousel':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Number of Categories</Label>
-              <div className="flex items-center gap-4">
-                <Slider
-                  value={[(settings.limit as number) || 4]}
-                  min={2}
-                  max={8}
-                  step={1}
-                  onValueChange={([v]) => updateSetting('limit', v)}
-                  className="flex-1"
-                />
-                <span className="text-sm font-medium w-8">{(settings.limit as number) || 4}</span>
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <Label>Show Product Count</Label>
-              <Switch
-                checked={(settings.showCount as boolean) ?? true}
-                onCheckedChange={(v) => updateSetting('showCount', v)}
-              />
-            </div>
-          </div>
-        );
-
-      case 'countdown':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Title</Label>
-              <Input 
-                value={(settings.title as string) || ''} 
-                onChange={(e) => updateSetting('title', e.target.value)}
-                placeholder="Flash Sale Ends In"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>End Date & Time</Label>
-              <Input 
-                type="datetime-local"
-                value={(settings.endDate as string) || ''} 
-                onChange={(e) => updateSetting('endDate', e.target.value)}
-              />
-            </div>
-          </div>
-        );
-
-      case 'newsletter':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Headline</Label>
-              <Input 
-                value={(settings.headline as string) || ''} 
-                onChange={(e) => updateSetting('headline', e.target.value)}
-                placeholder="Stay in the Loop"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Description</Label>
-              <Textarea 
-                value={(settings.description as string) || ''} 
-                onChange={(e) => updateSetting('description', e.target.value)}
-                rows={2}
-              />
-            </div>
-          </div>
-        );
-
-      case 'testimonials':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Section Title</Label>
-              <Input 
-                value={(settings.sectionTitle as string) || ''} 
-                onChange={(e) => updateSetting('sectionTitle', e.target.value)}
-                placeholder="What Our Customers Say"
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label>Show Ratings</Label>
-              <Switch
-                checked={(settings.showRatings as boolean) ?? true}
-                onCheckedChange={(v) => updateSetting('showRatings', v)}
-              />
-            </div>
-          </div>
-        );
-
-      case 'instagram-feed':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Instagram Username</Label>
-              <div className="flex items-center gap-2">
-                <span className="text-muted-foreground">@</span>
-                <Input 
-                  value={(settings.username as string) || ''} 
-                  onChange={(e) => updateSetting('username', e.target.value)}
-                  placeholder="yourstore"
-                />
-              </div>
-            </div>
-          </div>
-        );
-
-      case 'marquee-banner':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Scrolling Text</Label>
-              <Textarea 
-                value={(settings.text as string) || ''} 
-                onChange={(e) => updateSetting('text', e.target.value)}
-                placeholder="FREE SHIPPING • NEW ARRIVALS •"
-                rows={2}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Scroll Speed</Label>
-              <div className="grid grid-cols-3 gap-2">
-                {['slow', 'normal', 'fast'].map((speed) => (
-                  <button
-                    key={speed}
-                    onClick={() => updateSetting('speed', speed)}
-                    className={cn(
-                      "py-2 text-sm border rounded-md transition-colors capitalize",
-                      (settings.speed as string) === speed 
-                        ? "bg-primary text-primary-foreground border-primary" 
-                        : "hover:bg-muted"
-                    )}
-                  >
-                    {speed}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        );
-
-      default:
-        return (
-          <p className="text-sm text-muted-foreground py-4 text-center">
-            No additional settings available for this section type.
-          </p>
-        );
-    }
-  };
-
-  return (
-    <div className="h-full flex flex-col">
-      <div className="flex items-center justify-between p-4 border-b">
-        <div>
-          <h3 className="font-semibold">Section Settings</h3>
-          <p className="text-xs text-muted-foreground">{sectionRegistry[section.type]?.name}</p>
-        </div>
-        <Button variant="ghost" size="icon" onClick={onClose}>
-          <X className="h-4 w-4" />
-        </Button>
-      </div>
-      
-      <ScrollArea className="flex-1">
-        <div className="p-4 space-y-6">
-          <div className="space-y-2">
-            <Label>Section Title</Label>
-            <Input 
-              value={title} 
-              onChange={(e) => {
-                setTitle(e.target.value);
-                onUpdate({ title: e.target.value, settings });
-              }}
-            />
-          </div>
-
-          <Separator />
-
-          <div>
-            <h4 className="font-medium mb-4 text-sm">Section Options</h4>
-            {renderSettings()}
-          </div>
-        </div>
-      </ScrollArea>
-
-      <div className="p-4 border-t">
-        <Button onClick={handleSave} className="w-full">
-          <Check className="h-4 w-4 mr-2" />
-          Apply Changes
-        </Button>
-      </div>
     </div>
   );
 }
@@ -1448,75 +1091,84 @@ export default function PageBuilder() {
           )}
           
           {leftPanelTab === 'editor' && (
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
-              <TabsList className="mx-4 mt-4 grid grid-cols-4">
-                <TabsTrigger value="sections" className="text-xs">
-                  <Layers className="h-3 w-3 mr-1" />
-                  Sections
-                </TabsTrigger>
-                <TabsTrigger value="add" className="text-xs">
-                  <Plus className="h-3 w-3 mr-1" />
-                  Add
-                </TabsTrigger>
-                <TabsTrigger value="templates" className="text-xs">
-                  <BookMarked className="h-3 w-3 mr-1" />
-                  Templates
-                </TabsTrigger>
-                <TabsTrigger value="style" className="text-xs">
-                  <Palette className="h-3 w-3 mr-1" />
-                  Style
-                </TabsTrigger>
-              </TabsList>
+            <div className="flex-1 flex flex-col overflow-hidden">
+              {/* Editor Header */}
+              <div className="px-4 py-3 border-b bg-muted/30">
+                <h2 className="font-semibold text-sm">Page Editor</h2>
+                <p className="text-xs text-muted-foreground">Drag to reorder, click to edit</p>
+              </div>
 
-            <TabsContent value="sections" className="flex-1 overflow-hidden mt-0 p-4">
-              <ScrollArea className="h-full">
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCenter}
-                  onDragStart={handleDragStart}
-                  onDragEnd={handleDragEnd}
-                >
-                  <SortableContext items={sections.map(s => s.id)} strategy={verticalListSortingStrategy}>
-                    <div className="space-y-2">
-                      {sections.map((section) => (
-                        <SortableSection
-                          key={section.id}
-                          section={section}
-                          isSelected={selectedSection === section.id}
-                          onSelect={() => setSelectedSection(section.id)}
-                          onToggle={() => handleToggleSection(section.id)}
-                          onDelete={() => handleDeleteSection(section.id)}
-                          onDuplicate={() => handleDuplicateSection(section.id)}
-                          onSaveAsTemplate={() => handleSaveAsTemplate(section)}
-                        />
-                      ))}
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+                <div className="px-3 py-2 border-b">
+                  <TabsList className="w-full grid grid-cols-4 h-9">
+                    <TabsTrigger value="sections" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-1">
+                      <Layers className="h-3 w-3" />
+                      Sections
+                    </TabsTrigger>
+                    <TabsTrigger value="add" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-1">
+                      <Plus className="h-3 w-3" />
+                      Add
+                    </TabsTrigger>
+                    <TabsTrigger value="templates" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-1">
+                      <BookMarked className="h-3 w-3" />
+                      Saved
+                    </TabsTrigger>
+                    <TabsTrigger value="style" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-1">
+                      <Palette className="h-3 w-3" />
+                      Style
+                    </TabsTrigger>
+                  </TabsList>
+                </div>
+
+              <TabsContent value="sections" className="flex-1 overflow-hidden mt-0 px-3 py-2">
+                <ScrollArea className="h-full">
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragStart={handleDragStart}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <SortableContext items={sections.map(s => s.id)} strategy={verticalListSortingStrategy}>
+                      <div className="space-y-1.5">
+                        {sections.map((section) => (
+                          <SortableSection
+                            key={section.id}
+                            section={section}
+                            isSelected={selectedSection === section.id}
+                            onSelect={() => setSelectedSection(section.id)}
+                            onToggle={() => handleToggleSection(section.id)}
+                            onDelete={() => handleDeleteSection(section.id)}
+                            onDuplicate={() => handleDuplicateSection(section.id)}
+                            onSaveAsTemplate={() => handleSaveAsTemplate(section)}
+                          />
+                        ))}
+                      </div>
+                    </SortableContext>
+                    
+                    <DragOverlay>
+                      {activeDragSection && <DragOverlayItem section={activeDragSection} />}
+                    </DragOverlay>
+                  </DndContext>
+
+                  {sections.length === 0 && (
+                    <div className="text-center py-8">
+                      <Layers className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
+                      <p className="text-sm font-medium text-muted-foreground">No sections yet</p>
+                      <p className="text-xs text-muted-foreground mt-1">Add sections from the Add tab</p>
                     </div>
-                  </SortableContext>
-                  
-                  <DragOverlay>
-                    {activeDragSection && <DragOverlayItem section={activeDragSection} />}
-                  </DragOverlay>
-                </DndContext>
+                  )}
+                </ScrollArea>
+              </TabsContent>
 
-                {sections.length === 0 && (
-                  <div className="text-center py-8">
-                    <Layers className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
-                    <p className="text-muted-foreground">No sections yet</p>
-                    <p className="text-sm text-muted-foreground">Add sections from the Add tab</p>
-                  </div>
-                )}
-              </ScrollArea>
-            </TabsContent>
-
-            <TabsContent value="add" className="flex-1 overflow-hidden mt-0 p-4">
+            <TabsContent value="add" className="flex-1 overflow-hidden mt-0 px-3 py-2">
               <ScrollArea className="h-full">
-                <div className="space-y-6">
+                <div className="space-y-4">
                   {(['hero', 'content', 'products', 'marketing'] as const).map((category) => (
                     <div key={category}>
-                      <h3 className="font-medium text-sm uppercase text-muted-foreground mb-3">
+                      <h3 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-2 px-1">
                         {category}
                       </h3>
-                      <div className="space-y-1">
+                      <div className="space-y-0.5">
                         {(Object.entries(sectionRegistry) as [SectionType, typeof sectionRegistry[SectionType]][])
                           .filter(([, info]) => info?.category === category)
                           .map(([type]) => (
@@ -1533,16 +1185,16 @@ export default function PageBuilder() {
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="templates" className="flex-1 overflow-hidden mt-0 p-4">
+            <TabsContent value="templates" className="flex-1 overflow-hidden mt-0 px-3 py-2">
               <ScrollArea className="h-full">
                 {templates.length === 0 ? (
                   <div className="text-center py-8">
-                    <FolderOpen className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
-                    <p className="text-muted-foreground">No saved templates</p>
-                    <p className="text-sm text-muted-foreground">Save sections as templates to reuse them</p>
+                    <FolderOpen className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
+                    <p className="text-sm font-medium text-muted-foreground">No saved templates</p>
+                    <p className="text-xs text-muted-foreground mt-1">Save sections to reuse them later</p>
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {templates.map((template) => (
                       <TemplateItem
                         key={template.id}
@@ -1556,12 +1208,13 @@ export default function PageBuilder() {
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="style" className="flex-1 overflow-hidden mt-0 p-4">
+            <TabsContent value="style" className="flex-1 overflow-hidden mt-0 px-3 py-2">
               <ScrollArea className="h-full">
                 <ThemeColorsPanel colors={themeColors} onUpdate={handleUpdateColors} />
               </ScrollArea>
             </TabsContent>
           </Tabs>
+            </div>
           )}
         </aside>
 
@@ -1601,11 +1254,12 @@ export default function PageBuilder() {
 
         {/* Right Panel - Section Settings */}
         {selectedSectionData && (
-          <aside className="w-80 bg-background border-l flex-shrink-0 overflow-hidden animate-slide-in-right">
-            <SectionSettingsPanel
+          <aside className="w-96 bg-background border-l flex-shrink-0 overflow-hidden">
+            <SectionEditor
               section={selectedSectionData}
               onUpdate={(updates) => handleUpdateSection(selectedSectionData.id, updates)}
               onClose={() => setSelectedSection(null)}
+              onOpenMediaPicker={openMediaPicker}
             />
           </aside>
         )}

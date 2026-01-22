@@ -1,0 +1,1270 @@
+// Advanced Section Editor with Full Content Control & Media Uploads
+import { useState, useEffect } from 'react';
+import { SectionConfig, SectionType, sectionRegistry } from '@/lib/pageBuilderConfig';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { Slider } from '@/components/ui/slider';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { 
+  X, Check, Image as ImageIcon, Type, Settings, Layout, 
+  Trash2, Plus, GripVertical, Upload, Link2
+} from 'lucide-react';
+
+interface SectionEditorProps {
+  section: SectionConfig;
+  onUpdate: (updates: Partial<SectionConfig>) => void;
+  onClose: () => void;
+  onOpenMediaPicker: (callback: (url: string) => void) => void;
+}
+
+// Image Upload Field Component
+function ImageUploadField({
+  label,
+  value,
+  onChange,
+  onPickMedia,
+  aspectRatio = 'video',
+  description,
+}: {
+  label: string;
+  value?: string;
+  onChange: (url: string) => void;
+  onPickMedia: () => void;
+  aspectRatio?: 'square' | 'video' | 'banner' | 'portrait';
+  description?: string;
+}) {
+  const aspectClasses = {
+    square: 'aspect-square',
+    video: 'aspect-video',
+    banner: 'aspect-[3/1]',
+    portrait: 'aspect-[3/4]',
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <Label className="text-sm">{label}</Label>
+        {value && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 text-xs text-destructive hover:text-destructive"
+            onClick={() => onChange('')}
+          >
+            <Trash2 className="h-3 w-3 mr-1" />
+            Remove
+          </Button>
+        )}
+      </div>
+      {description && (
+        <p className="text-xs text-muted-foreground">{description}</p>
+      )}
+      <div
+        onClick={onPickMedia}
+        className={cn(
+          "relative border-2 border-dashed rounded-lg cursor-pointer transition-all overflow-hidden group",
+          "hover:border-primary hover:bg-primary/5",
+          aspectClasses[aspectRatio],
+          !value && "flex items-center justify-center"
+        )}
+      >
+        {value ? (
+          <>
+            <img src={value} alt="" className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <span className="text-white text-sm font-medium">Change Image</span>
+            </div>
+          </>
+        ) : (
+          <div className="text-center p-4">
+            <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+            <p className="text-sm text-muted-foreground">Click to upload</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Slides/Items Editor for carousels and galleries
+function ItemsEditor({
+  items,
+  onChange,
+  onOpenMediaPicker,
+  itemType = 'slide',
+  maxItems = 10,
+  fields,
+}: {
+  items: Array<Record<string, unknown>>;
+  onChange: (items: Array<Record<string, unknown>>) => void;
+  onOpenMediaPicker: (callback: (url: string) => void) => void;
+  itemType?: string;
+  maxItems?: number;
+  fields: Array<{
+    key: string;
+    label: string;
+    type: 'text' | 'textarea' | 'image';
+    placeholder?: string;
+  }>;
+}) {
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(items.length > 0 ? 0 : null);
+
+  const addItem = () => {
+    if (items.length >= maxItems) return;
+    const newItem: Record<string, unknown> = {};
+    fields.forEach(f => { newItem[f.key] = ''; });
+    onChange([...items, newItem]);
+    setExpandedIndex(items.length);
+  };
+
+  const updateItem = (index: number, key: string, value: unknown) => {
+    const updated = [...items];
+    updated[index] = { ...updated[index], [key]: value };
+    onChange(updated);
+  };
+
+  const removeItem = (index: number) => {
+    onChange(items.filter((_, i) => i !== index));
+    setExpandedIndex(null);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <Label className="text-sm font-medium">{itemType}s ({items.length}/{maxItems})</Label>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={addItem}
+          disabled={items.length >= maxItems}
+          className="h-7"
+        >
+          <Plus className="h-3 w-3 mr-1" />
+          Add {itemType}
+        </Button>
+      </div>
+
+      <div className="space-y-2">
+        {items.map((item, index) => (
+          <div
+            key={index}
+            className="border rounded-lg overflow-hidden bg-muted/30"
+          >
+            <div
+              className="flex items-center gap-2 p-3 cursor-pointer hover:bg-muted/50"
+              onClick={() => setExpandedIndex(expandedIndex === index ? null : index)}
+            >
+              <GripVertical className="h-4 w-4 text-muted-foreground" />
+              {item.image && (
+                <img
+                  src={item.image as string}
+                  alt=""
+                  className="w-10 h-10 object-cover rounded"
+                />
+              )}
+              <span className="flex-1 text-sm font-medium truncate">
+                {(item.title as string) || (item.headline as string) || `${itemType} ${index + 1}`}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-destructive hover:text-destructive"
+                onClick={(e) => { e.stopPropagation(); removeItem(index); }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+
+            {expandedIndex === index && (
+              <div className="p-3 pt-0 space-y-3 border-t">
+                {fields.map((field) => (
+                  <div key={field.key} className="space-y-1.5">
+                    {field.type === 'image' ? (
+                      <ImageUploadField
+                        label={field.label}
+                        value={item[field.key] as string}
+                        onChange={(url) => updateItem(index, field.key, url)}
+                        onPickMedia={() => onOpenMediaPicker((url) => updateItem(index, field.key, url))}
+                        aspectRatio="video"
+                      />
+                    ) : field.type === 'textarea' ? (
+                      <>
+                        <Label className="text-xs">{field.label}</Label>
+                        <Textarea
+                          value={(item[field.key] as string) || ''}
+                          onChange={(e) => updateItem(index, field.key, e.target.value)}
+                          placeholder={field.placeholder}
+                          rows={2}
+                          className="text-sm"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <Label className="text-xs">{field.label}</Label>
+                        <Input
+                          value={(item[field.key] as string) || ''}
+                          onChange={(e) => updateItem(index, field.key, e.target.value)}
+                          placeholder={field.placeholder}
+                          className="text-sm h-9"
+                        />
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+
+        {items.length === 0 && (
+          <div className="text-center py-6 border-2 border-dashed rounded-lg">
+            <p className="text-sm text-muted-foreground">No {itemType}s added yet</p>
+            <Button variant="link" size="sm" onClick={addItem}>
+              Add your first {itemType}
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker }: SectionEditorProps) {
+  const [title, setTitle] = useState(section.title);
+  const [settings, setSettings] = useState<Record<string, unknown>>(section.settings);
+  const [activeTab, setActiveTab] = useState('content');
+
+  useEffect(() => {
+    setTitle(section.title);
+    setSettings(section.settings);
+  }, [section]);
+
+  const updateSetting = (key: string, value: unknown) => {
+    const newSettings = { ...settings, [key]: value };
+    setSettings(newSettings);
+    onUpdate({ title, settings: newSettings });
+  };
+
+  const updateSettings = (updates: Record<string, unknown>) => {
+    const newSettings = { ...settings, ...updates };
+    setSettings(newSettings);
+    onUpdate({ title, settings: newSettings });
+  };
+
+  const handlePickImage = (settingKey: string) => {
+    onOpenMediaPicker((url) => updateSetting(settingKey, url));
+  };
+
+  // Content tab based on section type
+  const renderContentTab = () => {
+    switch (section.type) {
+      case 'hero':
+      case 'hero-split':
+        return (
+          <div className="space-y-6">
+            <ImageUploadField
+              label="Background Image"
+              value={settings.imageUrl as string}
+              onChange={(url) => updateSetting('imageUrl', url)}
+              onPickMedia={() => handlePickImage('imageUrl')}
+              aspectRatio="video"
+              description="Recommended: 1920x1080px or larger"
+            />
+
+            <Separator />
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Headline</Label>
+                <Input
+                  value={(settings.headline as string) || ''}
+                  onChange={(e) => updateSetting('headline', e.target.value)}
+                  placeholder="New Season Arrivals"
+                  className="font-semibold"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Subheadline</Label>
+                <Textarea
+                  value={(settings.subheadline as string) || ''}
+                  onChange={(e) => updateSetting('subheadline', e.target.value)}
+                  placeholder="Discover the latest trends in fashion"
+                  rows={2}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Button Text</Label>
+                  <Input
+                    value={(settings.buttonText as string) || ''}
+                    onChange={(e) => updateSetting('buttonText', e.target.value)}
+                    placeholder="Shop Now"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Button Link</Label>
+                  <Input
+                    value={(settings.buttonLink as string) || ''}
+                    onChange={(e) => updateSetting('buttonLink', e.target.value)}
+                    placeholder="/products"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'hero-video':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Video File</Label>
+              <p className="text-xs text-muted-foreground mb-2">Upload an MP4 video or select from media library</p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => handlePickImage('videoUrl')}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  Select Video
+                </Button>
+              </div>
+              {settings.videoUrl && (
+                <div className="mt-2 p-3 bg-muted rounded-lg flex items-center justify-between">
+                  <span className="text-sm truncate flex-1">{(settings.videoUrl as string).split('/').pop()}</span>
+                  <Button variant="ghost" size="sm" onClick={() => updateSetting('videoUrl', '')}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <ImageUploadField
+              label="Poster Image (Fallback)"
+              value={settings.posterUrl as string}
+              onChange={(url) => updateSetting('posterUrl', url)}
+              onPickMedia={() => handlePickImage('posterUrl')}
+              aspectRatio="video"
+              description="Shown before video loads"
+            />
+
+            <Separator />
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Headline</Label>
+                <Input
+                  value={(settings.title as string) || ''}
+                  onChange={(e) => updateSetting('title', e.target.value)}
+                  placeholder="Make a Statement"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Subtitle</Label>
+                <Textarea
+                  value={(settings.subtitle as string) || ''}
+                  onChange={(e) => updateSetting('subtitle', e.target.value)}
+                  placeholder="Explore our collection"
+                  rows={2}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Button Text</Label>
+                  <Input
+                    value={(settings.ctaText as string) || ''}
+                    onChange={(e) => updateSetting('ctaText', e.target.value)}
+                    placeholder="Explore Now"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Button Link</Label>
+                  <Input
+                    value={(settings.ctaLink as string) || ''}
+                    onChange={(e) => updateSetting('ctaLink', e.target.value)}
+                    placeholder="/products"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'banner-full':
+      case 'banner-split':
+        const bannerSlides = (settings.slides as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <ItemsEditor
+              items={bannerSlides}
+              onChange={(items) => updateSetting('slides', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Banner"
+              maxItems={5}
+              fields={[
+                { key: 'image', label: 'Banner Image', type: 'image' },
+                { key: 'title', label: 'Title', type: 'text', placeholder: 'Banner Title' },
+                { key: 'subtitle', label: 'Subtitle', type: 'textarea', placeholder: 'Banner description...' },
+                { key: 'buttonText', label: 'Button Text', type: 'text', placeholder: 'Shop Now' },
+                { key: 'buttonLink', label: 'Button Link', type: 'text', placeholder: '/products' },
+              ]}
+            />
+
+            {bannerSlides.length === 0 && (
+              <>
+                <Separator />
+                <p className="text-sm text-muted-foreground text-center">
+                  Or use a single banner:
+                </p>
+                <ImageUploadField
+                  label="Single Banner Image"
+                  value={settings.imageUrl as string}
+                  onChange={(url) => updateSetting('imageUrl', url)}
+                  onPickMedia={() => handlePickImage('imageUrl')}
+                  aspectRatio={section.type === 'banner-full' ? 'banner' : 'video'}
+                />
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input
+                    value={(settings.title as string) || ''}
+                    onChange={(e) => updateSetting('title', e.target.value)}
+                    placeholder="Seasonal Sale"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Subtitle</Label>
+                  <Textarea
+                    value={(settings.subtitle as string) || ''}
+                    onChange={(e) => updateSetting('subtitle', e.target.value)}
+                    placeholder="Up to 50% off selected items"
+                    rows={2}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        );
+
+      case 'testimonials':
+        const testimonials = (settings.testimonials as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.sectionTitle as string) || ''}
+                onChange={(e) => updateSetting('sectionTitle', e.target.value)}
+                placeholder="What Our Customers Say"
+              />
+            </div>
+
+            <Separator />
+
+            <ItemsEditor
+              items={testimonials}
+              onChange={(items) => updateSetting('testimonials', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Testimonial"
+              maxItems={8}
+              fields={[
+                { key: 'image', label: 'Customer Photo', type: 'image' },
+                { key: 'name', label: 'Customer Name', type: 'text', placeholder: 'Jane Doe' },
+                { key: 'role', label: 'Role/Location', type: 'text', placeholder: 'Verified Buyer' },
+                { key: 'quote', label: 'Testimonial', type: 'textarea', placeholder: 'This product changed my life...' },
+              ]}
+            />
+          </div>
+        );
+
+      case 'instagram-feed':
+        const instagramImages = (settings.images as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Instagram Username</Label>
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground">@</span>
+                <Input
+                  value={(settings.username as string) || ''}
+                  onChange={(e) => updateSetting('username', e.target.value)}
+                  placeholder="yourstore"
+                  className="flex-1"
+                />
+              </div>
+            </div>
+
+            <Separator />
+
+            <ItemsEditor
+              items={instagramImages}
+              onChange={(items) => updateSetting('images', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Post"
+              maxItems={12}
+              fields={[
+                { key: 'image', label: 'Post Image', type: 'image' },
+                { key: 'link', label: 'Post Link (optional)', type: 'text', placeholder: 'https://instagram.com/p/...' },
+              ]}
+            />
+          </div>
+        );
+
+      case 'image-gallery':
+        const galleryImages = (settings.images as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Gallery Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Room Inspiration"
+              />
+            </div>
+
+            <Separator />
+
+            <ItemsEditor
+              items={galleryImages}
+              onChange={(items) => updateSetting('images', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Image"
+              maxItems={12}
+              fields={[
+                { key: 'image', label: 'Image', type: 'image' },
+                { key: 'caption', label: 'Caption (optional)', type: 'text', placeholder: 'Image caption...' },
+              ]}
+            />
+          </div>
+        );
+
+      case 'brand-logos':
+        const logos = (settings.logos as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Our Partners"
+              />
+            </div>
+
+            <Separator />
+
+            <ItemsEditor
+              items={logos}
+              onChange={(items) => updateSetting('logos', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Brand"
+              maxItems={12}
+              fields={[
+                { key: 'image', label: 'Logo', type: 'image' },
+                { key: 'name', label: 'Brand Name', type: 'text', placeholder: 'Brand Name' },
+                { key: 'link', label: 'Link (optional)', type: 'text', placeholder: 'https://...' },
+              ]}
+            />
+          </div>
+        );
+
+      case 'before-after':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="See the Difference"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea
+                value={(settings.description as string) || ''}
+                onChange={(e) => updateSetting('description', e.target.value)}
+                placeholder="Real results from real customers"
+                rows={2}
+              />
+            </div>
+
+            <Separator />
+
+            <ImageUploadField
+              label="Before Image"
+              value={settings.beforeImage as string}
+              onChange={(url) => updateSetting('beforeImage', url)}
+              onPickMedia={() => handlePickImage('beforeImage')}
+              aspectRatio="video"
+            />
+
+            <ImageUploadField
+              label="After Image"
+              value={settings.afterImage as string}
+              onChange={(url) => updateSetting('afterImage', url)}
+              onPickMedia={() => handlePickImage('afterImage')}
+              aspectRatio="video"
+            />
+          </div>
+        );
+
+      case 'featured-collection':
+        return (
+          <div className="space-y-6">
+            <ImageUploadField
+              label="Collection Image"
+              value={settings.image as string}
+              onChange={(url) => updateSetting('image', url)}
+              onPickMedia={() => handlePickImage('image')}
+              aspectRatio="video"
+            />
+
+            <Separator />
+
+            <div className="space-y-2">
+              <Label>Collection Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Summer Collection"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea
+                value={(settings.description as string) || ''}
+                onChange={(e) => updateSetting('description', e.target.value)}
+                placeholder="Explore our latest arrivals..."
+                rows={3}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Button Text</Label>
+                <Input
+                  value={(settings.buttonText as string) || ''}
+                  onChange={(e) => updateSetting('buttonText', e.target.value)}
+                  placeholder="Shop Collection"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Link</Label>
+                <Input
+                  value={(settings.link as string) || ''}
+                  onChange={(e) => updateSetting('link', e.target.value)}
+                  placeholder="/products?collection=summer"
+                />
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'newsletter':
+        return (
+          <div className="space-y-6">
+            <ImageUploadField
+              label="Background Image (optional)"
+              value={settings.backgroundImage as string}
+              onChange={(url) => updateSetting('backgroundImage', url)}
+              onPickMedia={() => handlePickImage('backgroundImage')}
+              aspectRatio="banner"
+            />
+
+            <Separator />
+
+            <div className="space-y-2">
+              <Label>Headline</Label>
+              <Input
+                value={(settings.headline as string) || ''}
+                onChange={(e) => updateSetting('headline', e.target.value)}
+                placeholder="Stay in the Loop"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea
+                value={(settings.description as string) || ''}
+                onChange={(e) => updateSetting('description', e.target.value)}
+                placeholder="Subscribe to get exclusive offers and updates"
+                rows={2}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Button Text</Label>
+              <Input
+                value={(settings.buttonText as string) || ''}
+                onChange={(e) => updateSetting('buttonText', e.target.value)}
+                placeholder="Subscribe"
+              />
+            </div>
+          </div>
+        );
+
+      case 'countdown':
+        return (
+          <div className="space-y-6">
+            <ImageUploadField
+              label="Background Image (optional)"
+              value={settings.backgroundImage as string}
+              onChange={(url) => updateSetting('backgroundImage', url)}
+              onPickMedia={() => handlePickImage('backgroundImage')}
+              aspectRatio="banner"
+            />
+
+            <Separator />
+
+            <div className="space-y-2">
+              <Label>Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Flash Sale Ends In"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Subtitle</Label>
+              <Textarea
+                value={(settings.subtitle as string) || ''}
+                onChange={(e) => updateSetting('subtitle', e.target.value)}
+                placeholder="Don't miss out on incredible deals"
+                rows={2}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>End Date & Time</Label>
+              <Input
+                type="datetime-local"
+                value={(settings.endDate as string) || ''}
+                onChange={(e) => updateSetting('endDate', e.target.value)}
+              />
+            </div>
+          </div>
+        );
+
+      case 'marquee-banner':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Scrolling Text</Label>
+              <Textarea
+                value={(settings.text as string) || ''}
+                onChange={(e) => updateSetting('text', e.target.value)}
+                placeholder="FREE SHIPPING ON ORDERS OVER $100 • NEW ARRIVALS WEEKLY •"
+                rows={3}
+              />
+              <p className="text-xs text-muted-foreground">
+                Use • or | to separate items. The text will scroll continuously.
+              </p>
+            </div>
+          </div>
+        );
+
+      case 'text-block':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Heading</Label>
+              <Input
+                value={(settings.heading as string) || ''}
+                onChange={(e) => updateSetting('heading', e.target.value)}
+                placeholder="About Our Brand"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Content</Label>
+              <Textarea
+                value={(settings.content as string) || ''}
+                onChange={(e) => updateSetting('content', e.target.value)}
+                placeholder="Tell your brand story here..."
+                rows={6}
+              />
+            </div>
+          </div>
+        );
+
+      case 'trust-badges':
+        const badges = (settings.badges as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title (optional)</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Why Shop With Us"
+              />
+            </div>
+
+            <Separator />
+
+            <ItemsEditor
+              items={badges}
+              onChange={(items) => updateSetting('badges', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Badge"
+              maxItems={6}
+              fields={[
+                { key: 'image', label: 'Icon/Image', type: 'image' },
+                { key: 'title', label: 'Title', type: 'text', placeholder: 'Free Shipping' },
+                { key: 'description', label: 'Description', type: 'text', placeholder: 'On orders over $50' },
+              ]}
+            />
+          </div>
+        );
+
+      // Product/Category sections - limited content editing
+      case 'product-grid':
+      case 'product-carousel':
+      case 'featured-products':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.sectionTitle as string) || ''}
+                onChange={(e) => updateSetting('sectionTitle', e.target.value)}
+                placeholder="Featured Products"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Section Subtitle (optional)</Label>
+              <Textarea
+                value={(settings.sectionSubtitle as string) || ''}
+                onChange={(e) => updateSetting('sectionSubtitle', e.target.value)}
+                placeholder="Hand-picked just for you"
+                rows={2}
+              />
+            </div>
+
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                Products are automatically pulled from your catalog. Use the Layout tab to control how many products are displayed.
+              </p>
+            </div>
+          </div>
+        );
+
+      case 'category-grid':
+      case 'category-carousel':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.sectionTitle as string) || ''}
+                onChange={(e) => updateSetting('sectionTitle', e.target.value)}
+                placeholder="Shop by Category"
+              />
+            </div>
+
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                Categories are pulled from your store. Use the Layout tab to control display options.
+              </p>
+            </div>
+          </div>
+        );
+
+      default:
+        return (
+          <div className="py-8 text-center text-muted-foreground">
+            <Type className="h-12 w-12 mx-auto mb-3 opacity-50" />
+            <p className="text-sm">Content editing not available for this section type.</p>
+          </div>
+        );
+    }
+  };
+
+  // Layout/Display settings
+  const renderLayoutTab = () => {
+    const layoutSettings = [];
+
+    // Common settings for product sections
+    if (['product-grid', 'product-carousel', 'featured-products'].includes(section.type)) {
+      layoutSettings.push(
+        <div key="limit" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label>Products to Show</Label>
+            <Badge variant="secondary">{(settings.limit as number) || 8}</Badge>
+          </div>
+          <Slider
+            value={[(settings.limit as number) || 8]}
+            min={2}
+            max={24}
+            step={1}
+            onValueChange={([v]) => updateSetting('limit', v)}
+          />
+        </div>
+      );
+    }
+
+    if (section.type === 'product-grid') {
+      layoutSettings.push(
+        <div key="columns" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label>Grid Columns</Label>
+            <Badge variant="secondary">{(settings.columns as number) || 4}</Badge>
+          </div>
+          <Slider
+            value={[(settings.columns as number) || 4]}
+            min={2}
+            max={6}
+            step={1}
+            onValueChange={([v]) => updateSetting('columns', v)}
+          />
+        </div>
+      );
+    }
+
+    // Category sections
+    if (['category-grid', 'category-carousel'].includes(section.type)) {
+      layoutSettings.push(
+        <div key="cat-limit" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label>Categories to Show</Label>
+            <Badge variant="secondary">{(settings.limit as number) || 4}</Badge>
+          </div>
+          <Slider
+            value={[(settings.limit as number) || 4]}
+            min={2}
+            max={8}
+            step={1}
+            onValueChange={([v]) => updateSetting('limit', v)}
+          />
+        </div>
+      );
+
+      if (section.type === 'category-grid') {
+        layoutSettings.push(
+          <div key="cat-columns" className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label>Grid Columns</Label>
+              <Badge variant="secondary">{(settings.columns as number) || 4}</Badge>
+            </div>
+            <Slider
+              value={[(settings.columns as number) || 4]}
+              min={2}
+              max={6}
+              step={1}
+              onValueChange={([v]) => updateSetting('columns', v)}
+            />
+          </div>
+        );
+      }
+    }
+
+    // Hero overlay
+    if (['hero', 'hero-split', 'hero-video'].includes(section.type)) {
+      layoutSettings.push(
+        <div key="overlay" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label>Overlay Darkness</Label>
+            <Badge variant="secondary">{(settings.overlayOpacity as number) || 30}%</Badge>
+          </div>
+          <Slider
+            value={[(settings.overlayOpacity as number) || 30]}
+            min={0}
+            max={80}
+            step={5}
+            onValueChange={([v]) => updateSetting('overlayOpacity', v)}
+          />
+        </div>
+      );
+
+      layoutSettings.push(
+        <div key="text-align" className="space-y-2">
+          <Label>Text Alignment</Label>
+          <div className="grid grid-cols-3 gap-2">
+            {['left', 'center', 'right'].map((align) => (
+              <Button
+                key={align}
+                variant={(settings.textAlign as string) === align ? 'default' : 'outline'}
+                size="sm"
+                className="capitalize"
+                onClick={() => updateSetting('textAlign', align)}
+              >
+                {align}
+              </Button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // Marquee speed
+    if (section.type === 'marquee-banner') {
+      layoutSettings.push(
+        <div key="speed" className="space-y-2">
+          <Label>Scroll Speed</Label>
+          <div className="grid grid-cols-3 gap-2">
+            {['slow', 'normal', 'fast'].map((speed) => (
+              <Button
+                key={speed}
+                variant={(settings.speed as string) === speed ? 'default' : 'outline'}
+                size="sm"
+                className="capitalize"
+                onClick={() => updateSetting('speed', speed)}
+              >
+                {speed}
+              </Button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // Featured collection alignment
+    if (section.type === 'featured-collection') {
+      layoutSettings.push(
+        <div key="fc-align" className="space-y-2">
+          <Label>Image Position</Label>
+          <div className="grid grid-cols-2 gap-2">
+            {['left', 'right'].map((align) => (
+              <Button
+                key={align}
+                variant={(settings.alignment as string) === align ? 'default' : 'outline'}
+                size="sm"
+                className="capitalize"
+                onClick={() => updateSetting('alignment', align)}
+              >
+                Image {align}
+              </Button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-6">
+        {layoutSettings.length > 0 ? (
+          layoutSettings
+        ) : (
+          <div className="py-8 text-center text-muted-foreground">
+            <Layout className="h-12 w-12 mx-auto mb-3 opacity-50" />
+            <p className="text-sm">No layout options for this section type.</p>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Advanced settings
+  const renderAdvancedTab = () => {
+    return (
+      <div className="space-y-6">
+        {/* Show/Hide toggles */}
+        {['product-grid', 'product-carousel', 'featured-products'].includes(section.type) && (
+          <>
+            <div className="flex items-center justify-between">
+              <div>
+                <Label>Show "View All" Link</Label>
+                <p className="text-xs text-muted-foreground">Display link to all products</p>
+              </div>
+              <Switch
+                checked={(settings.showViewAll as boolean) ?? true}
+                onCheckedChange={(v) => updateSetting('showViewAll', v)}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <Label>Show Quick Add Button</Label>
+                <p className="text-xs text-muted-foreground">Add to cart without opening product</p>
+              </div>
+              <Switch
+                checked={(settings.showQuickAdd as boolean) ?? true}
+                onCheckedChange={(v) => updateSetting('showQuickAdd', v)}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <Label>Show Prices</Label>
+                <p className="text-xs text-muted-foreground">Display product prices</p>
+              </div>
+              <Switch
+                checked={(settings.showPrices as boolean) ?? true}
+                onCheckedChange={(v) => updateSetting('showPrices', v)}
+              />
+            </div>
+          </>
+        )}
+
+        {['category-grid', 'category-carousel'].includes(section.type) && (
+          <div className="flex items-center justify-between">
+            <div>
+              <Label>Show Product Count</Label>
+              <p className="text-xs text-muted-foreground">Display number of products in category</p>
+            </div>
+            <Switch
+              checked={(settings.showCount as boolean) ?? true}
+              onCheckedChange={(v) => updateSetting('showCount', v)}
+            />
+          </div>
+        )}
+
+        {section.type === 'testimonials' && (
+          <div className="flex items-center justify-between">
+            <div>
+              <Label>Show Star Ratings</Label>
+              <p className="text-xs text-muted-foreground">Display rating stars on testimonials</p>
+            </div>
+            <Switch
+              checked={(settings.showRatings as boolean) ?? true}
+              onCheckedChange={(v) => updateSetting('showRatings', v)}
+            />
+          </div>
+        )}
+
+        {section.type === 'hero-video' && (
+          <>
+            <div className="flex items-center justify-between">
+              <div>
+                <Label>Autoplay Video</Label>
+                <p className="text-xs text-muted-foreground">Start playing automatically</p>
+              </div>
+              <Switch
+                checked={(settings.autoplay as boolean) ?? true}
+                onCheckedChange={(v) => updateSetting('autoplay', v)}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <Label>Loop Video</Label>
+                <p className="text-xs text-muted-foreground">Restart when finished</p>
+              </div>
+              <Switch
+                checked={(settings.loop as boolean) ?? true}
+                onCheckedChange={(v) => updateSetting('loop', v)}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <Label>Mute by Default</Label>
+                <p className="text-xs text-muted-foreground">Start muted (required for autoplay)</p>
+              </div>
+              <Switch
+                checked={(settings.muted as boolean) ?? true}
+                onCheckedChange={(v) => updateSetting('muted', v)}
+              />
+            </div>
+          </>
+        )}
+
+        {/* Spacing controls */}
+        <Separator />
+
+        <div className="space-y-3">
+          <Label>Section Padding</Label>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <span className="text-xs text-muted-foreground">Top</span>
+              <Slider
+                value={[(settings.paddingTop as number) || 60]}
+                min={0}
+                max={120}
+                step={10}
+                onValueChange={([v]) => updateSetting('paddingTop', v)}
+              />
+            </div>
+            <div className="space-y-2">
+              <span className="text-xs text-muted-foreground">Bottom</span>
+              <Slider
+                value={[(settings.paddingBottom as number) || 60]}
+                min={0}
+                max={120}
+                step={10}
+                onValueChange={([v]) => updateSetting('paddingBottom', v)}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <Label>Full Width</Label>
+            <p className="text-xs text-muted-foreground">Remove container constraints</p>
+          </div>
+          <Switch
+            checked={(settings.fullWidth as boolean) ?? false}
+            onCheckedChange={(v) => updateSetting('fullWidth', v)}
+          />
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* Header */}
+      <div className="flex items-center justify-between p-4 border-b bg-muted/30">
+        <div className="flex-1 min-w-0">
+          <Input
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              onUpdate({ title: e.target.value, settings });
+            }}
+            className="font-semibold text-base border-0 bg-transparent px-0 focus-visible:ring-0 h-auto py-1"
+            placeholder="Section name"
+          />
+          <div className="flex items-center gap-2 mt-1">
+            <Badge variant="outline" className="text-xs">
+              {sectionRegistry[section.type]?.name}
+            </Badge>
+            {!section.enabled && (
+              <Badge variant="secondary" className="text-xs">Hidden</Badge>
+            )}
+          </div>
+        </div>
+        <Button variant="ghost" size="icon" onClick={onClose} className="ml-2">
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+        <TabsList className="mx-4 mt-3 grid grid-cols-3 h-9">
+          <TabsTrigger value="content" className="text-xs gap-1.5">
+            <Type className="h-3.5 w-3.5" />
+            Content
+          </TabsTrigger>
+          <TabsTrigger value="layout" className="text-xs gap-1.5">
+            <Layout className="h-3.5 w-3.5" />
+            Layout
+          </TabsTrigger>
+          <TabsTrigger value="advanced" className="text-xs gap-1.5">
+            <Settings className="h-3.5 w-3.5" />
+            Advanced
+          </TabsTrigger>
+        </TabsList>
+
+        <ScrollArea className="flex-1">
+          <TabsContent value="content" className="mt-0 p-4">
+            {renderContentTab()}
+          </TabsContent>
+
+          <TabsContent value="layout" className="mt-0 p-4">
+            {renderLayoutTab()}
+          </TabsContent>
+
+          <TabsContent value="advanced" className="mt-0 p-4">
+            {renderAdvancedTab()}
+          </TabsContent>
+        </ScrollArea>
+      </Tabs>
+    </div>
+  );
+}
