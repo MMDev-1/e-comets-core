@@ -1,6 +1,6 @@
 // Beauty Header - Sephora/Ulta Inspired
 // Black header with accent highlights, beauty-focused mega menu
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
@@ -30,6 +30,34 @@ export function BeautyHeader({
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
   const { categories } = useHeaderCategories(storeId, themeId);
   const demoContent = getDemoContent(themeId);
+  
+  // Timeout ref to prevent flickering
+  const hoverTimeoutRef = useRef<number | null>(null);
+
+  const handleCategoryEnter = useCallback((categoryId: string) => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+    setHoveredCategory(categoryId);
+  }, []);
+
+  const handleCategoryLeave = useCallback(() => {
+    hoverTimeoutRef.current = window.setTimeout(() => {
+      setHoveredCategory(null);
+    }, 150);
+  }, []);
+
+  const handleDropdownEnter = useCallback(() => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+  }, []);
+
+  const handleDropdownLeave = useCallback(() => {
+    setHoveredCategory(null);
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,13 +108,13 @@ export function BeautyHeader({
                 <div
                   key={category.id}
                   className="relative"
-                  onMouseEnter={() => setHoveredCategory(category.id)}
-                  onMouseLeave={() => setHoveredCategory(null)}
+                  onMouseEnter={() => handleCategoryEnter(category.id)}
+                  onMouseLeave={handleCategoryLeave}
                 >
                   <Link
                     to={`/store/${storeSlug}/category/${category.slug}`}
                     className={cn(
-                      "px-3 py-4 text-sm font-medium transition-colors",
+                      "px-3 py-4 text-sm font-medium transition-colors block",
                       hoveredCategory === category.id ? "text-accent" : "hover:text-accent"
                     )}
                   >
@@ -167,9 +195,9 @@ export function BeautyHeader({
         {/* Mega Menu */}
         {hoveredCategory && (
           <div 
-            className="absolute left-0 right-0 bg-background text-foreground border-b shadow-lg z-40"
-            onMouseEnter={() => {/* keep open */}}
-            onMouseLeave={() => setHoveredCategory(null)}
+            className="absolute left-0 right-0 bg-background text-foreground border-b shadow-lg z-[60]"
+            onMouseEnter={handleDropdownEnter}
+            onMouseLeave={handleDropdownLeave}
           >
             <div className="container mx-auto px-4 py-8">
               <div className="grid grid-cols-4 gap-8">

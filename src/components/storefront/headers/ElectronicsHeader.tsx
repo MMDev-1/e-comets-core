@@ -1,6 +1,6 @@
 // Electronics Header - Amazon/Newegg Inspired
 // Dense layout with prominent search, departments mega menu, deals bar
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
@@ -31,6 +31,24 @@ export function ElectronicsHeader({
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
   const { categories } = useHeaderCategories(storeId, themeId);
   const demoContent = getDemoContent(themeId);
+
+  // Timeout ref for hover delay
+  const hoverTimeoutRef = useRef<number | null>(null);
+
+  const handleMenuEnter = useCallback(() => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+    setMegaMenuOpen(true);
+  }, []);
+
+  const handleMenuLeave = useCallback(() => {
+    hoverTimeoutRef.current = window.setTimeout(() => {
+      setMegaMenuOpen(false);
+      setHoveredCategory(null);
+    }, 150);
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -172,7 +190,7 @@ export function ElectronicsHeader({
             {/* All Departments Button */}
             <button
               className="flex items-center gap-2 font-medium hover:text-primary transition-colors"
-              onMouseEnter={() => setMegaMenuOpen(true)}
+              onMouseEnter={handleMenuEnter}
             >
               <Menu className="h-4 w-4" />
               All Departments
@@ -184,7 +202,7 @@ export function ElectronicsHeader({
                 key={category.id}
                 className="relative"
                 onMouseEnter={() => {
-                  setMegaMenuOpen(true);
+                  handleMenuEnter();
                   setHoveredCategory(category.id);
                 }}
               >
@@ -207,14 +225,14 @@ export function ElectronicsHeader({
       {/* Mega Menu - Departments Sidebar */}
       {megaMenuOpen && (
         <div 
-          className="fixed inset-0 z-50 hidden lg:block"
-          onMouseLeave={() => {
-            setMegaMenuOpen(false);
-            setHoveredCategory(null);
-          }}
+          className="fixed inset-0 z-[60] hidden lg:block"
+          onMouseLeave={handleMenuLeave}
         >
           <div className="absolute top-[104px] left-0 right-0 bottom-0 bg-black/20" onClick={() => setMegaMenuOpen(false)} />
-          <div className="absolute top-[104px] left-0 flex bg-background shadow-xl max-h-[calc(100vh-104px)]">
+          <div 
+            className="absolute top-[104px] left-0 flex bg-background shadow-xl max-h-[calc(100vh-104px)]"
+            onMouseEnter={handleMenuEnter}
+          >
             {/* Categories List */}
             <div className="w-64 border-r bg-background overflow-y-auto">
               <div className="py-2">
