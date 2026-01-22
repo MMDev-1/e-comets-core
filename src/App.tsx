@@ -10,6 +10,7 @@ import { initFacebookPixel } from "@/hooks/useFacebookPixel";
 // CartProvider moved to individual storefront pages for store-specific cart isolation
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import SelectPlan from "./pages/SelectPlan";
 import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import TrackOrder from "./pages/TrackOrder";
@@ -51,6 +52,7 @@ const App = () => {
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<Index />} />
+              <Route path="/select-plan" element={<SelectPlan />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/dashboard/themes" element={<ThemeSelector />} />
