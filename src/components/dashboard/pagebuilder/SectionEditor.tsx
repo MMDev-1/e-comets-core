@@ -17,11 +17,12 @@ import {
 import { cn } from '@/lib/utils';
 import { 
   X, Check, Image as ImageIcon, Type, Settings, Layout, 
-  Trash2, Plus, GripVertical, Upload, Link2, Sparkles
+  Trash2, Plus, GripVertical, Upload, Link2, Sparkles, Wand2
 } from 'lucide-react';
 import { ProductPicker } from './ProductPicker';
 import { CategoryPicker } from './CategoryPicker';
 import { SimpleLinkField } from './LinkEditor';
+import { AIContentGenerator } from './AIContentGenerator';
 
 interface SectionEditorProps {
   section: SectionConfig;
@@ -1897,9 +1898,18 @@ export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker, s
             )}
           </div>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose} className="ml-2">
-          <X className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* AI Generator Button */}
+          <AIContentGenerator
+            sectionType={section.type}
+            currentSettings={settings}
+            onGenerate={(newSettings) => updateSettings(newSettings)}
+            storeId={storeId}
+          />
+          <Button variant="ghost" size="icon" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Tabs */}
