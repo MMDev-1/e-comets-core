@@ -23,6 +23,7 @@ import { ProductPicker } from './ProductPicker';
 import { CategoryPicker } from './CategoryPicker';
 import { SimpleLinkField } from './LinkEditor';
 import { AIContentGenerator } from './AIContentGenerator';
+import type { PlanId } from '@/lib/planConfig';
 
 interface SectionEditorProps {
   section: SectionConfig;
@@ -30,6 +31,8 @@ interface SectionEditorProps {
   onClose: () => void;
   onOpenMediaPicker: (callback: (url: string) => void) => void;
   storeId?: string;
+  plan?: PlanId;
+  businessType?: string;
 }
 
 // Image Upload Field Component
@@ -244,7 +247,7 @@ function ItemsEditor({
   );
 }
 
-export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker, storeId }: SectionEditorProps) {
+export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker, storeId, plan, businessType }: SectionEditorProps) {
   const [title, setTitle] = useState(section.title);
   const [settings, setSettings] = useState<Record<string, unknown>>(section.settings);
   const [activeTab, setActiveTab] = useState('content');
@@ -1905,6 +1908,8 @@ export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker, s
             currentSettings={settings}
             onGenerate={(newSettings) => updateSettings(newSettings)}
             storeId={storeId}
+            plan={plan}
+            businessType={businessType}
           />
           <Button variant="ghost" size="icon" onClick={onClose}>
             <X className="h-4 w-4" />
