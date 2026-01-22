@@ -100,8 +100,18 @@ export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseS
         const newMsg = payload.new as Message;
         
         setMessages(prev => {
+          // Skip if we already have this message (by real id)
           if (prev.some(m => m.id === newMsg.id)) return prev;
-          return [...prev, newMsg];
+          
+          // Remove any temp messages with the same content from same sender
+          // (the optimistic update that matches this message)
+          const filtered = prev.filter(m => 
+            !(m.id.startsWith('temp-') && 
+              m.sender_id === newMsg.sender_id && 
+              m.message === newMsg.message)
+          );
+          
+          return [...filtered, newMsg];
         });
 
         // Notify if message is from other party
@@ -204,22 +214,47 @@ export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseS
     });
   }, [userId]);
 
-  // Send message
+  // Send message - optimistic update to prevent freeze
   const sendMessage = useCallback(async (text: string): Promise<boolean> => {
-    if (!text.trim() || !storeId || !userId || sending) return false;
+    if (!text.trim() || !storeId || !userId) return false;
+    if (sending) return false; // Prevent double-send
 
-    setSending(true);
-    stopTyping();
-
-    const { error } = await supabase.from('support_messages').insert({
+    const trimmedText = text.trim();
+    const tempId = `temp-${Date.now()}`;
+    
+    // Optimistic update - add message immediately
+    const optimisticMessage: Message = {
+      id: tempId,
       store_id: storeId,
       sender_id: userId,
       sender_type: userType,
-      message: text.trim(),
+      message: trimmedText,
+      is_read: false,
+      created_at: new Date().toISOString(),
+    };
+    
+    setMessages(prev => [...prev, optimisticMessage]);
+    setSending(true);
+    stopTyping();
+
+    // Send to database in background (non-blocking)
+    supabase.from('support_messages').insert({
+      store_id: storeId,
+      sender_id: userId,
+      sender_type: userType,
+      message: trimmedText,
+    }).then(({ error, data }) => {
+      setSending(false);
+      if (error) {
+        // Remove optimistic message on error
+        setMessages(prev => prev.filter(m => m.id !== tempId));
+        console.error('Failed to send message:', error);
+      }
+      // Real message will arrive via realtime subscription, remove temp
+      // The realtime listener will add the real message
     });
 
-    setSending(false);
-    return !error;
+    return true;
   }, [storeId, userId, userType, sending, stopTyping]);
 
   // Mark messages as read
