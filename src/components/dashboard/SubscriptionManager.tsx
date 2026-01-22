@@ -633,6 +633,9 @@ export function SubscriptionManager() {
             <FileText className="h-5 w-5" />
             Invoice History
           </CardTitle>
+          <CardDescription>
+            Your billing history and payment receipts
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {invoices.length === 0 ? (
@@ -641,24 +644,82 @@ export function SubscriptionManager() {
               <p>No invoices yet</p>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-3">
               {invoices.map((invoice) => (
-                <div key={invoice.id} className="flex items-center justify-between p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-lg bg-background flex items-center justify-center border">
-                      <FileText className="h-5 w-5 text-muted-foreground" />
+                <div 
+                  key={invoice.id} 
+                  className={cn(
+                    "p-4 rounded-xl border transition-all",
+                    invoice.status === 'paid' && "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800",
+                    invoice.status === 'pending' && invoice.payment_reference && "bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800",
+                    invoice.status === 'pending' && !invoice.payment_reference && "bg-muted/50 border-border",
+                    invoice.status === 'rejected' && "bg-red-50/50 dark:bg-red-950/20 border-red-200 dark:border-red-800"
+                  )}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className={cn(
+                        "h-12 w-12 rounded-xl flex items-center justify-center",
+                        invoice.status === 'paid' && "bg-emerald-100 dark:bg-emerald-900/30",
+                        invoice.status === 'pending' && "bg-amber-100 dark:bg-amber-900/30",
+                        invoice.status === 'rejected' && "bg-red-100 dark:bg-red-900/30"
+                      )}>
+                        {invoice.status === 'paid' ? (
+                          <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+                        ) : invoice.status === 'rejected' ? (
+                          <XCircle className="h-6 w-6 text-red-600" />
+                        ) : (
+                          <Clock className="h-6 w-6 text-amber-600" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="font-semibold">{invoice.invoice_number}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {format(new Date(invoice.created_at), 'MMM d, yyyy')} • {invoice.notes?.split('\n')[0] || 'Subscription'}
+                        </p>
+                        {invoice.payment_reference && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Receipt: <span className="font-mono">{invoice.payment_reference}</span>
+                            {invoice.payment_method && ` via ${invoice.payment_method === 'whish_transfer' ? 'Whish' : 'OMT'}`}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium">{invoice.invoice_number}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {format(new Date(invoice.created_at), 'MMM d, yyyy')}
+                    <div className="text-right">
+                      <p className="text-xl font-bold">${invoice.amount}</p>
+                      <InvoiceStatusBadge status={invoice.status} />
+                    </div>
+                  </div>
+                  
+                  {/* Show rejection reason if rejected */}
+                  {invoice.status === 'rejected' && invoice.notes?.includes('Rejected:') && (
+                    <div className="mt-3 p-3 rounded-lg bg-red-100/50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                      <p className="text-sm text-red-700 dark:text-red-300">
+                        <strong>Rejection reason:</strong> {invoice.notes.split('Rejected:')[1]?.split('\n')[0]?.trim() || 'Payment could not be verified'}
+                      </p>
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="mt-2"
+                        onClick={() => {
+                          setPaymentReference('');
+                          // Allow resubmitting for rejected invoices
+                        }}
+                      >
+                        Submit New Payment
+                      </Button>
+                    </div>
+                  )}
+                  
+                  {/* Show awaiting verification */}
+                  {invoice.status === 'pending' && invoice.payment_reference && (
+                    <div className="mt-3 p-3 rounded-lg bg-amber-100/50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+                      <p className="text-sm text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Payment under verification - usually within 24 hours
                       </p>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <p className="font-semibold">${invoice.amount}</p>
-                    <InvoiceStatusBadge status={invoice.status} />
-                  </div>
+                  )}
                 </div>
               ))}
             </div>
