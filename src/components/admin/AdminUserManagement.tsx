@@ -769,13 +769,14 @@ export function AdminUserManagement() {
             <TableHeader>
               <TableRow>
                 <TableHead>User</TableHead>
+                <TableHead>Contact</TableHead>
                 <TableHead>Roles</TableHead>
                 <TableHead>Stores</TableHead>
-                <TableHead>Products</TableHead>
-                <TableHead>Revenue</TableHead>
-                <TableHead>Verified</TableHead>
-                <TableHead>Last Sign In</TableHead>
-                <TableHead>Registered</TableHead>
+                <TableHead className="text-right">Products</TableHead>
+                <TableHead className="text-right">Orders</TableHead>
+                <TableHead className="text-right">Revenue</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Activity</TableHead>
                 <TableHead className="w-12">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -784,33 +785,40 @@ export function AdminUserManagement() {
                 <TableRow key={u.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center overflow-hidden">
+                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0">
                         {u.avatar_url ? (
                           <img src={u.avatar_url} alt="" className="w-10 h-10 object-cover" />
                         ) : (
                           <Users className="h-5 w-5 text-muted-foreground" />
                         )}
                       </div>
-                      <div>
-                        <div className="font-medium">{u.full_name || 'No name'}</div>
-                        <div className="text-sm text-muted-foreground flex items-center gap-1">
-                          <Mail className="h-3 w-3" />
-                          {u.email}
-                        </div>
-                        {u.phone && (
-                          <div className="text-xs text-muted-foreground flex items-center gap-1">
-                            <Phone className="h-3 w-3" />
-                            {u.phone}
-                          </div>
-                        )}
+                      <div className="min-w-0">
+                        <div className="font-medium truncate">{u.full_name || 'No name'}</div>
+                        <div className="text-xs text-muted-foreground">ID: {u.id.slice(0, 8)}...</div>
                       </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5 text-sm">
+                        <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        <span className="truncate max-w-[180px]" title={u.email}>{u.email}</span>
+                      </div>
+                      {u.phone ? (
+                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                          <Phone className="h-3.5 w-3.5 shrink-0" />
+                          <span>{u.phone}</span>
+                        </div>
+                      ) : (
+                        <div className="text-xs text-muted-foreground/50 italic">No phone</div>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell>
                     {u.roles.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {u.roles.map(role => (
-                          <div key={role} className="flex items-center gap-1">
+                          <div key={role} className="flex items-center gap-0.5">
                             {getRoleBadge(role)}
                             <button
                               onClick={() => removeRole(u.id, role)}
@@ -823,7 +831,7 @@ export function AdminUserManagement() {
                         ))}
                       </div>
                     ) : (
-                      <Badge variant="outline" className="text-muted-foreground">No role</Badge>
+                      <Badge variant="outline" className="text-muted-foreground text-xs">No role</Badge>
                     )}
                   </TableCell>
                   <TableCell>
@@ -841,39 +849,46 @@ export function AdminUserManagement() {
                         )}
                       </div>
                     ) : (
-                      <span className="text-muted-foreground text-sm">-</span>
+                      <span className="text-muted-foreground text-xs">-</span>
                     )}
                   </TableCell>
-                  <TableCell>
-                    <span className="font-medium">{u.products_count}</span>
+                  <TableCell className="text-right font-medium">{u.products_count}</TableCell>
+                  <TableCell className="text-right font-medium">{u.orders_count}</TableCell>
+                  <TableCell className="text-right">
+                    <span className="font-semibold text-emerald-600">${u.total_revenue.toLocaleString()}</span>
                   </TableCell>
                   <TableCell>
-                    <span className="font-medium">${u.total_revenue.toLocaleString()}</span>
-                  </TableCell>
-                  <TableCell>
-                    {u.email_confirmed_at ? (
-                      <CheckCircle className="h-4 w-4 text-green-500" />
-                    ) : (
-                      <XCircle className="h-4 w-4 text-muted-foreground" />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-sm text-muted-foreground">
-                      {u.last_sign_in_at 
-                        ? formatDistanceToNow(new Date(u.last_sign_in_at), { addSuffix: true })
-                        : 'Never'}
+                    <div className="flex items-center gap-2">
+                      {u.email_confirmed_at ? (
+                        <Badge variant="outline" className="text-xs text-emerald-600 border-emerald-200 bg-emerald-50">
+                          <CheckCircle className="h-3 w-3 mr-1" />
+                          Verified
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-xs text-amber-600 border-amber-200 bg-amber-50">
+                          <XCircle className="h-3 w-3 mr-1" />
+                          Unverified
+                        </Badge>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <Calendar className="h-3 w-3" />
-                      {format(new Date(u.created_at), 'MMM d, yyyy')}
+                    <div className="space-y-1">
+                      <div className="text-xs text-muted-foreground">
+                        {u.last_sign_in_at 
+                          ? formatDistanceToNow(new Date(u.last_sign_in_at), { addSuffix: true })
+                          : 'Never signed in'}
+                      </div>
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground/70">
+                        <Calendar className="h-3 w-3" />
+                        {format(new Date(u.created_at), 'MMM d, yyyy')}
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -887,8 +902,19 @@ export function AdminUserManagement() {
                           <Eye className="h-4 w-4 mr-2" />
                           View Details
                         </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => window.open(`mailto:${u.email}`)}>
+                          <Mail className="h-4 w-4 mr-2" />
+                          Send Email
+                        </DropdownMenuItem>
+                        {u.phone && (
+                          <DropdownMenuItem onClick={() => window.open(`tel:${u.phone}`)}>
+                            <Phone className="h-4 w-4 mr-2" />
+                            Call
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
                         {u.roles.includes('admin') && u.id !== user?.id && (
-                          <DropdownMenuItem 
+                          <DropdownMenuItem
                             onClick={() => handleRemoveAdminRole(u.id, u.email)}
                             className="text-destructive focus:text-destructive"
                           >

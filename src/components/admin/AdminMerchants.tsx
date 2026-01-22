@@ -322,30 +322,36 @@ export function AdminMerchants() {
                 <TableRow key={merchant.user_id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
                         {merchant.avatar_url ? (
                           <img src={merchant.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" />
                         ) : (
                           <Users className="h-5 w-5 text-muted-foreground" />
                         )}
                       </div>
-                      <div>
-                        <div className="font-medium">{merchant.full_name || 'No name'}</div>
-                        <div className="text-sm text-muted-foreground">{merchant.email}</div>
+                      <div className="min-w-0">
+                        <div className="font-medium truncate">{merchant.full_name || 'No name'}</div>
+                        <div className="text-xs text-muted-foreground">ID: {merchant.user_id.slice(0, 8)}...</div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1 text-sm">
-                        <Mail className="h-3 w-3" />
-                        {merchant.email}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-1.5 text-sm">
+                        <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        <a href={`mailto:${merchant.email}`} className="text-primary hover:underline truncate max-w-[160px]" title={merchant.email}>
+                          {merchant.email}
+                        </a>
                       </div>
-                      {merchant.phone && (
-                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                          <Phone className="h-3 w-3" />
-                          {merchant.phone}
+                      {merchant.phone ? (
+                        <div className="flex items-center gap-1.5 text-sm">
+                          <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                          <a href={`tel:${merchant.phone}`} className="hover:underline">
+                            {merchant.phone}
+                          </a>
                         </div>
+                      ) : (
+                        <div className="text-xs text-muted-foreground/50 italic">No phone</div>
                       )}
                     </div>
                   </TableCell>
@@ -358,7 +364,7 @@ export function AdminMerchants() {
                           </Badge>
                         ))
                       ) : (
-                        <span className="text-muted-foreground text-sm">No stores</span>
+                        <span className="text-muted-foreground text-xs">No stores</span>
                       )}
                       {merchant.stores.length > 2 && (
                         <Badge variant="secondary" className="text-xs">
@@ -368,19 +374,19 @@ export function AdminMerchants() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5 font-medium">
                       <Package className="h-4 w-4 text-muted-foreground" />
                       {merchant.total_products}
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5 font-medium">
                       <ShoppingBag className="h-4 w-4 text-muted-foreground" />
                       {merchant.total_orders}
                     </div>
                   </TableCell>
                   <TableCell>
-                    <span className="font-medium">${merchant.total_revenue.toLocaleString()}</span>
+                    <span className="font-semibold text-emerald-600">${merchant.total_revenue.toLocaleString()}</span>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -391,7 +397,7 @@ export function AdminMerchants() {
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -404,6 +410,12 @@ export function AdminMerchants() {
                           <Mail className="h-4 w-4 mr-2" />
                           Send Email
                         </DropdownMenuItem>
+                        {merchant.phone && (
+                          <DropdownMenuItem onClick={() => window.open(`tel:${merchant.phone}`)}>
+                            <Phone className="h-4 w-4 mr-2" />
+                            Call
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
