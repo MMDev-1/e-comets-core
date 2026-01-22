@@ -70,10 +70,16 @@ export function StorefrontSection({
 
   switch (section.type) {
     case 'hero':
-      return <HeroSection hero={demoContent.hero} storeSlug={storeSlug} themeId={themeId} />;
+      return (
+        <HeroSection 
+          hero={demoContent.hero} 
+          storeSlug={storeSlug} 
+          themeId={themeId}
+          settings={section.settings}
+        />
+      );
     case 'hero-split':
-      return <SplitHeroSection hero={demoContent.hero} banners={demoContent.banners} storeSlug={storeSlug} />;
-    case 'hero-video':
+      return <SplitHeroSection hero={demoContent.hero} banners={demoContent.banners} storeSlug={storeSlug} settings={section.settings} />;
       return (
         <VideoHeroSection 
           themeId={themeId} 
@@ -120,7 +126,7 @@ export function StorefrontSection({
         showViewAll={section.settings?.showViewAll as boolean}
       />;
     case 'banner-split':
-      return <SplitBannerSection banners={demoContent.banners} storeSlug={storeSlug} />;
+      return <SplitBannerSection banners={demoContent.banners} storeSlug={storeSlug} settings={section.settings} />;
     case 'countdown':
       return (
         <CountdownSection 
@@ -166,36 +172,70 @@ export function StorefrontSection({
         />
       );
     case 'testimonials':
-      return <TestimonialsSection themeId={themeId} />;
+      return <TestimonialsSection themeId={themeId} settings={section.settings} />;
     case 'newsletter':
-      return <NewsletterSection themeId={themeId} />;
+      return <NewsletterSection themeId={themeId} settings={section.settings} />;
     case 'trust-badges':
-      return <TrustBadgesSection badges={demoContent.trustBadges} />;
+      return <TrustBadgesSection badges={demoContent.trustBadges} settings={section.settings} />;
     default:
       return null;
   }
 }
 
 // Hero Section
-function HeroSection({ hero, storeSlug, themeId }: { hero: any; storeSlug: string; themeId: ThemeId }) {
+function HeroSection({ 
+  hero, 
+  storeSlug, 
+  themeId,
+  settings = {}
+}: { 
+  hero: any; 
+  storeSlug: string; 
+  themeId: ThemeId;
+  settings?: Record<string, unknown>;
+}) {
+  // Use settings if available, fallback to demo content
+  const headline = (settings.headline as string) || hero.title;
+  const subheadline = (settings.subheadline as string) || hero.subtitle;
+  const buttonText = (settings.buttonText as string) || hero.ctaText;
+  const buttonLink = (settings.buttonLink as string) || `/store/${storeSlug}/products`;
+  const imageUrl = (settings.imageUrl as string) || hero.image;
+  const overlayOpacity = (settings.overlayOpacity as number) || 30;
+  const textAlign = (settings.textAlign as string) || 'center';
+  
+  const alignClasses = {
+    left: 'items-start text-left',
+    center: 'items-center text-center',
+    right: 'items-end text-right',
+  };
+
   return (
     <section className="relative h-[80vh] min-h-[600px] overflow-hidden">
       <div 
         className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: `url(${hero.image})` }}
+        style={{ backgroundImage: `url(${imageUrl})` }}
       />
-      <div className="absolute inset-0 bg-foreground/30" />
-      <div className="relative h-full flex flex-col items-center justify-center text-center px-4">
-        <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-background mb-4 tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
-          {hero.title}
+      <div 
+        className="absolute inset-0" 
+        style={{ backgroundColor: `hsl(var(--foreground) / ${overlayOpacity / 100})` }}
+      />
+      <div className={cn(
+        "relative h-full flex flex-col justify-center px-4 container mx-auto",
+        alignClasses[textAlign as keyof typeof alignClasses] || alignClasses.center
+      )}>
+        <h1 
+          className="text-4xl md:text-6xl lg:text-7xl font-bold text-background mb-4 tracking-tight max-w-3xl" 
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
+          {headline}
         </h1>
         <p className="text-lg md:text-xl text-background/90 mb-8 max-w-lg">
-          {hero.subtitle}
+          {subheadline}
         </p>
         <div className="flex flex-col sm:flex-row gap-4">
           <Button asChild size="lg" className="bg-background text-foreground hover:bg-background/90 px-8">
-            <Link to={`/store/${storeSlug}/products`}>
-              {hero.ctaText}
+            <Link to={buttonLink.startsWith('/') ? `/store/${storeSlug}${buttonLink}` : buttonLink}>
+              {buttonText}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
@@ -206,10 +246,31 @@ function HeroSection({ hero, storeSlug, themeId }: { hero: any; storeSlug: strin
 }
 
 // Split Hero Section
-function SplitHeroSection({ hero, banners, storeSlug }: { hero: any; banners: any[]; storeSlug: string }) {
+function SplitHeroSection({ 
+  hero, 
+  banners, 
+  storeSlug,
+  settings = {}
+}: { 
+  hero: any; 
+  banners: any[]; 
+  storeSlug: string;
+  settings?: Record<string, unknown>;
+}) {
+  // Use settings slides if available
+  const slides = (settings.slides as Array<Record<string, unknown>>) || [];
+  const displayBanners = slides.length > 0 
+    ? slides.map(s => ({
+        image: s.image || '',
+        title: s.title || '',
+        subtitle: s.subtitle || '',
+        link: s.buttonLink || '/products',
+      }))
+    : banners;
+
   return (
     <section className="grid md:grid-cols-2 gap-px bg-border">
-      {banners.slice(0, 2).map((banner, i) => (
+      {displayBanners.slice(0, 2).map((banner, i) => (
         <Link 
           key={i}
           to={`/store/${storeSlug}${banner.link}`}
@@ -535,12 +596,31 @@ function ProductCard({
 }
 
 // Split Banner Section
-function SplitBannerSection({ banners, storeSlug }: { banners: any[]; storeSlug: string }) {
+function SplitBannerSection({ 
+  banners, 
+  storeSlug,
+  settings = {}
+}: { 
+  banners: any[]; 
+  storeSlug: string;
+  settings?: Record<string, unknown>;
+}) {
+  // Use settings slides if available
+  const slides = (settings.slides as Array<Record<string, unknown>>) || [];
+  const displayBanners = slides.length > 0 
+    ? slides.map(s => ({
+        image: s.image || '',
+        title: s.title || '',
+        subtitle: s.subtitle || '',
+        link: s.buttonLink || '/products',
+      }))
+    : banners;
+
   return (
     <section className="grid md:grid-cols-2 gap-4 md:gap-6 py-8 px-4">
       <div className="container mx-auto col-span-full">
         <div className="grid md:grid-cols-2 gap-4 md:gap-6">
-          {banners.slice(0, 2).map((banner, i) => (
+          {displayBanners.slice(0, 2).map((banner, i) => (
             <Link 
               key={i}
               to={`/store/${storeSlug}${banner.link}`}
@@ -568,18 +648,37 @@ function SplitBannerSection({ banners, storeSlug }: { banners: any[]; storeSlug:
 }
 
 // Testimonials Section
-function TestimonialsSection({ themeId }: { themeId: ThemeId }) {
-  const testimonials = [
+function TestimonialsSection({ 
+  themeId,
+  settings = {}
+}: { 
+  themeId: ThemeId;
+  settings?: Record<string, unknown>;
+}) {
+  const defaultTestimonials = [
     { name: 'Sarah M.', text: 'Absolutely love the quality! Fast shipping and excellent customer service.', rating: 5 },
     { name: 'James K.', text: 'Best online shopping experience I\'ve had. Will definitely be back!', rating: 5 },
     { name: 'Emma L.', text: 'Great products, even better than expected. Highly recommend!', rating: 5 },
   ];
+  
+  // Use settings testimonials if available
+  const customTestimonials = settings.testimonials as Array<Record<string, unknown>> | undefined;
+  const testimonials = customTestimonials && customTestimonials.length > 0 
+    ? customTestimonials.map(t => ({
+        name: (t.name as string) || 'Customer',
+        text: (t.quote as string) || (t.text as string) || '',
+        rating: 5,
+        image: t.image as string | undefined,
+      }))
+    : defaultTestimonials;
+  
+  const sectionTitle = (settings.sectionTitle as string) || 'What Our Customers Say';
 
   return (
     <section className="py-16 px-4 bg-muted/50">
       <div className="container mx-auto">
         <h2 className="text-2xl md:text-3xl font-bold text-center mb-10" style={{ fontFamily: 'var(--font-display)' }}>
-          What Our Customers Say
+          {sectionTitle}
         </h2>
         <div className="grid md:grid-cols-3 gap-6">
           {testimonials.map((testimonial, i) => (
@@ -603,15 +702,25 @@ function TestimonialsSection({ themeId }: { themeId: ThemeId }) {
 }
 
 // Newsletter Section
-function NewsletterSection({ themeId }: { themeId: ThemeId }) {
+function NewsletterSection({ 
+  themeId,
+  settings = {}
+}: { 
+  themeId: ThemeId;
+  settings?: Record<string, unknown>;
+}) {
+  const headline = (settings.headline as string) || 'Stay in the Loop';
+  const description = (settings.description as string) || 'Subscribe for exclusive offers, new arrivals, and insider-only discounts.';
+  const buttonText = (settings.buttonText as string) || 'Subscribe';
+  
   return (
     <section className="py-16 px-4 bg-primary text-primary-foreground">
       <div className="container mx-auto max-w-2xl text-center">
         <h2 className="text-2xl md:text-3xl font-bold mb-4" style={{ fontFamily: 'var(--font-display)' }}>
-          Stay in the Loop
+          {headline}
         </h2>
         <p className="text-primary-foreground/80 mb-6">
-          Subscribe for exclusive offers, new arrivals, and insider-only discounts.
+          {description}
         </p>
         <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
           <Input 
@@ -620,7 +729,7 @@ function NewsletterSection({ themeId }: { themeId: ThemeId }) {
             className="flex-1 bg-primary-foreground text-foreground border-0"
           />
           <Button variant="secondary" type="submit">
-            Subscribe
+            {buttonText}
           </Button>
         </form>
       </div>
@@ -629,19 +738,44 @@ function NewsletterSection({ themeId }: { themeId: ThemeId }) {
 }
 
 // Trust Badges Section
-function TrustBadgesSection({ badges }: { badges: string[] }) {
+function TrustBadgesSection({ 
+  badges,
+  settings = {}
+}: { 
+  badges: string[];
+  settings?: Record<string, unknown>;
+}) {
   const icons = [Truck, RefreshCw, Shield, CreditCard];
+  
+  // Use custom badges from settings if available
+  const customBadges = settings.badges as Array<Record<string, unknown>> | undefined;
+  const displayBadges = customBadges && customBadges.length > 0
+    ? customBadges.map(b => ({
+        title: (b.title as string) || '',
+        description: b.description as string | undefined,
+      }))
+    : badges.map(b => ({ title: b, description: undefined }));
+  
+  const sectionTitle = settings.title as string | undefined;
   
   return (
     <section className="py-12 px-4 border-y border-border">
       <div className="container mx-auto">
+        {sectionTitle && (
+          <h2 className="text-xl md:text-2xl font-bold text-center mb-8" style={{ fontFamily: 'var(--font-display)' }}>
+            {sectionTitle}
+          </h2>
+        )}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {badges.slice(0, 4).map((badge, i) => {
+          {displayBadges.slice(0, 4).map((badge, i) => {
             const Icon = icons[i] || Shield;
             return (
               <div key={i} className="flex flex-col items-center text-center">
                 <Icon className="h-8 w-8 mb-3 text-primary" />
-                <span className="text-sm font-medium">{badge}</span>
+                <span className="text-sm font-medium">{badge.title}</span>
+                {badge.description && (
+                  <span className="text-xs text-muted-foreground mt-1">{badge.description}</span>
+                )}
               </div>
             );
           })}

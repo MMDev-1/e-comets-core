@@ -19,6 +19,7 @@ import InstagramLanding from "./pages/InstagramLanding";
 import NotFound from "./pages/NotFound";
 // New storefront pages
 import Storefront from "./pages/storefront/Storefront";
+import CustomPage from "./pages/storefront/CustomPage";
 import ProductListing from "./pages/storefront/ProductListing";
 import ProductDetail from "./pages/storefront/ProductDetail";
 import Cart from "./pages/storefront/Cart";
@@ -63,6 +64,7 @@ const App = () => {
               <Route path="/track-order" element={<TrackOrder />} />
               {/* Storefront Routes - Each wrapped with store-specific CartProvider */}
               <Route path="/store/:storeSlug" element={<Storefront />} />
+              <Route path="/store/:storeSlug/page/:pageSlug" element={<CustomPage />} />
               <Route path="/store/:storeSlug/products" element={<ProductListing />} />
               <Route path="/store/:storeSlug/products/:categorySlug" element={<ProductListing />} />
               <Route path="/store/:storeSlug/category/:categorySlug" element={<ProductListing />} />
