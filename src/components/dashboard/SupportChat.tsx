@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   Sheet,
   SheetContent,
@@ -21,9 +22,9 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useStore } from '@/hooks/useStore';
-import { MessageCircle, Send, HelpCircle, Loader2 } from 'lucide-react';
+import { MessageCircle, Send, HelpCircle, Loader2, Headphones, CheckCheck, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, isToday, isYesterday } from 'date-fns';
 
 interface Message {
   id: string;
@@ -50,7 +51,9 @@ export function SupportChat() {
   const [newMessage, setNewMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Fetch messages
   useEffect(() => {
@@ -71,26 +74,39 @@ export function SupportChat() {
 
     fetchMessages();
 
-    // Subscribe to new messages
+    // Subscribe to new messages - realtime
     const channel = supabase
-      .channel('support-messages')
+      .channel(`merchant-support-${store.id}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'support_messages',
         filter: `store_id=eq.${store.id}`,
       }, (payload) => {
-        setMessages(prev => [...prev, payload.new as Message]);
-        if ((payload.new as Message).sender_type === 'admin') {
+        const newMsg = payload.new as Message;
+        setMessages(prev => {
+          // Prevent duplicates
+          if (prev.some(m => m.id === newMsg.id)) return prev;
+          return [...prev, newMsg];
+        });
+        if (newMsg.sender_type === 'admin' && !isOpen) {
           setUnreadCount(prev => prev + 1);
         }
+      })
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'support_messages',
+        filter: `store_id=eq.${store.id}`,
+      }, (payload) => {
+        setMessages(prev => prev.map(m => m.id === payload.new.id ? payload.new as Message : m));
       })
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [store?.id]);
+  }, [store?.id, isOpen]);
 
   // Fetch FAQs
   useEffect(() => {
@@ -109,8 +125,17 @@ export function SupportChat() {
 
   // Scroll to bottom on new messages
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages]);
+
+  // Focus input when opening
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [isOpen]);
 
   // Mark messages as read when opening
   useEffect(() => {
@@ -126,20 +151,33 @@ export function SupportChat() {
   }, [isOpen, store?.id, unreadCount]);
 
   const handleSend = async () => {
-    if (!newMessage.trim() || !store?.id || !user?.id) return;
+    if (!newMessage.trim() || !store?.id || !user?.id || sending) return;
 
+    const messageText = newMessage.trim();
+    setNewMessage('');
     setSending(true);
+
     const { error } = await supabase.from('support_messages').insert({
       store_id: store.id,
       sender_id: user.id,
       sender_type: 'merchant',
-      message: newMessage.trim(),
+      message: messageText,
     });
 
-    if (!error) {
-      setNewMessage('');
+    if (error) {
+      setNewMessage(messageText); // Restore on error
     }
     setSending(false);
+  };
+
+  const formatMessageTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    if (isToday(date)) {
+      return format(date, 'HH:mm');
+    } else if (isYesterday(date)) {
+      return 'Yesterday ' + format(date, 'HH:mm');
+    }
+    return format(date, 'MMM d, HH:mm');
   };
 
   const groupedFaqs = faqs.reduce((acc, faq) => {
@@ -152,47 +190,52 @@ export function SupportChat() {
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
         <Button
-          variant="outline"
           size="icon"
-          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50 bg-primary text-primary-foreground hover:bg-primary/90"
+          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-2xl z-50 bg-gradient-to-br from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 transition-all hover:scale-105"
         >
           <MessageCircle className="h-6 w-6" />
           {unreadCount > 0 && (
-            <Badge 
-              variant="destructive" 
-              className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
-            >
+            <span className="absolute -top-1 -right-1 h-6 w-6 rounded-full bg-destructive text-destructive-foreground text-xs font-bold flex items-center justify-center animate-pulse">
               {unreadCount}
-            </Badge>
+            </span>
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-[400px] sm:w-[540px] flex flex-col">
-        <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
-            <MessageCircle className="h-5 w-5" />
-            Support Chat
-          </SheetTitle>
-        </SheetHeader>
+      <SheetContent className="w-full sm:w-[420px] p-0 flex flex-col">
+        {/* Header */}
+        <div className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground p-4">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 rounded-full bg-white/20 flex items-center justify-center">
+              <Headphones className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-lg">Support Chat</h3>
+              <p className="text-sm text-primary-foreground/80 flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                We typically reply within 1 hour
+              </p>
+            </div>
+          </div>
+        </div>
 
-        <div className="flex-1 flex flex-col mt-4 overflow-hidden">
-          {/* FAQ Section */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* FAQ Section - Only show when no messages */}
           {faqs.length > 0 && messages.length === 0 && (
-            <div className="mb-4">
-              <div className="flex items-center gap-2 mb-2">
+            <div className="p-4 border-b">
+              <div className="flex items-center gap-2 mb-3">
                 <HelpCircle className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm font-medium">Quick Answers</span>
               </div>
               <Accordion type="single" collapsible className="w-full">
-                {Object.entries(groupedFaqs).map(([category, categoryFaqs]) => (
-                  <AccordionItem key={category} value={category}>
-                    <AccordionTrigger className="text-sm capitalize">
-                      {category}
+                {Object.entries(groupedFaqs).slice(0, 3).map(([category, categoryFaqs]) => (
+                  <AccordionItem key={category} value={category} className="border-0">
+                    <AccordionTrigger className="text-sm py-2 hover:no-underline">
+                      <span className="capitalize">{category}</span>
                     </AccordionTrigger>
                     <AccordionContent>
                       <div className="space-y-2">
-                        {categoryFaqs.map((faq) => (
-                          <div key={faq.id} className="p-2 rounded-lg bg-muted/50">
+                        {categoryFaqs.slice(0, 2).map((faq) => (
+                          <div key={faq.id} className="p-3 rounded-lg bg-muted/50">
                             <p className="text-sm font-medium">{faq.question}</p>
                             <p className="text-xs text-muted-foreground mt-1">{faq.answer}</p>
                           </div>
@@ -202,56 +245,108 @@ export function SupportChat() {
                   </AccordionItem>
                 ))}
               </Accordion>
-              <Separator className="my-4" />
             </div>
           )}
 
           {/* Messages */}
-          <ScrollArea className="flex-1 pr-4">
-            <div className="space-y-3">
+          <ScrollArea className="flex-1 p-4">
+            <div className="space-y-4">
               {messages.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <MessageCircle className="h-12 w-12 mx-auto mb-2 opacity-20" />
-                  <p className="text-sm">No messages yet</p>
-                  <p className="text-xs">Start a conversation with our support team</p>
+                <div className="text-center py-12">
+                  <div className="h-16 w-16 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-4">
+                    <MessageCircle className="h-8 w-8 text-muted-foreground/50" />
+                  </div>
+                  <p className="font-medium text-foreground">Start a conversation</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Our support team is here to help
+                  </p>
                 </div>
               ) : (
-                messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={cn(
-                      "flex flex-col max-w-[80%] rounded-lg p-3",
-                      msg.sender_type === 'merchant'
-                        ? "ml-auto bg-primary text-primary-foreground"
-                        : "bg-muted"
-                    )}
-                  >
-                    <p className="text-sm">{msg.message}</p>
-                    <span className={cn(
-                      "text-[10px] mt-1 self-end",
-                      msg.sender_type === 'merchant' ? "opacity-70" : "text-muted-foreground"
-                    )}>
-                      {format(new Date(msg.created_at), 'HH:mm')}
-                    </span>
-                  </div>
-                ))
+                messages.map((msg, idx) => {
+                  const isMerchant = msg.sender_type === 'merchant';
+                  const showAvatar = idx === 0 || messages[idx - 1].sender_type !== msg.sender_type;
+                  
+                  return (
+                    <div
+                      key={msg.id}
+                      className={cn(
+                        "flex gap-2",
+                        isMerchant ? "flex-row-reverse" : "flex-row"
+                      )}
+                    >
+                      {showAvatar ? (
+                        <Avatar className="h-8 w-8 shrink-0">
+                          <AvatarFallback className={cn(
+                            "text-xs font-medium",
+                            isMerchant ? "bg-primary text-primary-foreground" : "bg-muted"
+                          )}>
+                            {isMerchant ? 'ME' : 'S'}
+                          </AvatarFallback>
+                        </Avatar>
+                      ) : (
+                        <div className="w-8 shrink-0" />
+                      )}
+                      <div
+                        className={cn(
+                          "max-w-[75%] rounded-2xl px-4 py-2.5",
+                          isMerchant
+                            ? "bg-primary text-primary-foreground rounded-tr-sm"
+                            : "bg-muted rounded-tl-sm"
+                        )}
+                      >
+                        <p className="text-sm leading-relaxed">{msg.message}</p>
+                        <div className={cn(
+                          "flex items-center gap-1 mt-1",
+                          isMerchant ? "justify-end" : "justify-start"
+                        )}>
+                          <span className={cn(
+                            "text-[10px]",
+                            isMerchant ? "text-primary-foreground/70" : "text-muted-foreground"
+                          )}>
+                            {formatMessageTime(msg.created_at)}
+                          </span>
+                          {isMerchant && (
+                            msg.is_read ? (
+                              <CheckCheck className="h-3 w-3 text-primary-foreground/70" />
+                            ) : (
+                              <Clock className="h-3 w-3 text-primary-foreground/50" />
+                            )
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
               )}
               <div ref={messagesEndRef} />
             </div>
           </ScrollArea>
 
           {/* Input */}
-          <div className="flex gap-2 mt-4 pt-4 border-t">
-            <Input
-              placeholder="Type a message..."
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
-              disabled={sending}
-            />
-            <Button onClick={handleSend} disabled={sending || !newMessage.trim()}>
-              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </Button>
+          <div className="p-4 border-t bg-background">
+            <div className="flex gap-2">
+              <Input
+                ref={inputRef}
+                placeholder="Type your message..."
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
+                disabled={sending}
+                className="flex-1 rounded-full px-4"
+              />
+              <Button 
+                onClick={handleSend} 
+                disabled={sending || !newMessage.trim()}
+                size="icon"
+                className="rounded-full shrink-0"
+              >
+                {sending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
           </div>
         </div>
       </SheetContent>

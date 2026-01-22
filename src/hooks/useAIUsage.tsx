@@ -9,6 +9,7 @@ interface AIUsage {
   canUseAI: boolean;
   remainingRequests: number | 'unlimited';
   hasAIAccess: boolean;
+  percentage: number;
 }
 
 export function useAIUsage(storeId: string | undefined, plan: PlanId = 'starter') {
@@ -19,6 +20,7 @@ export function useAIUsage(storeId: string | undefined, plan: PlanId = 'starter'
     canUseAI: false,
     remainingRequests: 0,
     hasAIAccess: false,
+    percentage: 0,
   });
   const [loading, setLoading] = useState(true);
 
@@ -41,6 +43,7 @@ export function useAIUsage(storeId: string | undefined, plan: PlanId = 'starter'
         canUseAI: false,
         remainingRequests: 0,
         hasAIAccess: false,
+        percentage: 0,
       });
       setLoading(false);
       return;
@@ -48,7 +51,7 @@ export function useAIUsage(storeId: string | undefined, plan: PlanId = 'starter'
 
     const currentMonth = new Date().toISOString().slice(0, 7);
 
-    const { data } = await (supabase as any)
+    const { data } = await supabase
       .from('ai_usage')
       .select('requests_used')
       .eq('store_id', storeId)
@@ -58,6 +61,7 @@ export function useAIUsage(storeId: string | undefined, plan: PlanId = 'starter'
     const used = data?.requests_used ?? 0;
     const canUseAI = isUnlimited || (limit > 0 && used < limit);
     const remaining = isUnlimited ? 'unlimited' : Math.max(0, limit - used);
+    const percentage = isUnlimited ? 0 : limit > 0 ? Math.min((used / limit) * 100, 100) : 100;
 
     setUsage({
       used,
@@ -66,13 +70,34 @@ export function useAIUsage(storeId: string | undefined, plan: PlanId = 'starter'
       canUseAI,
       remainingRequests: remaining,
       hasAIAccess: true,
+      percentage,
     });
     setLoading(false);
   }, [storeId, plan]);
 
+  // Initial fetch + realtime subscription
   useEffect(() => {
     fetchUsage();
-  }, [fetchUsage]);
+
+    if (!storeId) return;
+
+    // Subscribe to real-time updates for AI usage
+    const channel = supabase
+      .channel(`ai-usage-realtime-${storeId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'ai_usage',
+        filter: `store_id=eq.${storeId}`,
+      }, () => {
+        fetchUsage();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchUsage, storeId]);
 
   const refreshUsage = () => fetchUsage();
 
