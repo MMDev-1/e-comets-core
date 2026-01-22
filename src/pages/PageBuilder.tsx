@@ -63,7 +63,9 @@ import {
   MessageSquare, Mail, Shield, Play, Type, Timer,
   Megaphone, Instagram, Star, Columns,
   ExternalLink, Pipette, Copy, BookMarked,
-  MoreVertical, FolderOpen, Download, Globe, FileText, Eye, EyeOff
+  MoreVertical, FolderOpen, Download, Globe, FileText, Eye, EyeOff,
+  TrendingUp, Sparkles, HelpCircle, Clock, MousePointer, Users,
+  BarChart, Table, DollarSign, Send, MapPin, Newspaper, Box, Crown
 } from 'lucide-react';
 import { PageManager, CustomPage, defaultPages } from '@/components/dashboard/PageManager';
 import { MediaLibrary, MediaItem, MediaPicker } from '@/components/dashboard/MediaLibrary';
@@ -87,6 +89,21 @@ const sectionIcons: Record<string, React.FC<{ className?: string }>> = {
   'Images': Image,
   'Timer': Timer,
   'Megaphone': Megaphone,
+  'TrendingUp': TrendingUp,
+  'Sparkles': Sparkles,
+  'Layers': Layers,
+  'FileText': FileText,
+  'HelpCircle': HelpCircle,
+  'Clock': Clock,
+  'MousePointer': MousePointer,
+  'Users': Users,
+  'BarChart': BarChart,
+  'Table': Table,
+  'DollarSign': DollarSign,
+  'Send': Send,
+  'MapPin': MapPin,
+  'Newspaper': Newspaper,
+  'Box': Box,
 };
 
 // Section Template interface
@@ -429,19 +446,31 @@ function SectionPaletteItem({
     <button
       onClick={onAdd}
       className={cn(
-        "flex items-center gap-3 p-3 w-full text-left rounded-lg",
+        "flex items-center gap-2.5 p-2.5 w-full text-left rounded-lg",
         "hover:bg-muted transition-all duration-200",
-        "hover:scale-[1.01] active:scale-[0.99]"
+        "hover:scale-[1.01] active:scale-[0.99]",
+        info.isPro && "border border-amber-200/50 bg-amber-50/30 dark:bg-amber-950/10"
       )}
     >
-      <div className="p-2 bg-primary/10 rounded">
-        <Icon className="h-4 w-4 text-primary" />
+      <div className={cn(
+        "p-1.5 rounded",
+        info.isPro ? "bg-amber-100 dark:bg-amber-900/30" : "bg-primary/10"
+      )}>
+        <Icon className={cn("h-3.5 w-3.5", info.isPro ? "text-amber-600" : "text-primary")} />
       </div>
-      <div className="flex-1">
-        <p className="font-medium text-sm">{info.name}</p>
-        <p className="text-xs text-muted-foreground">{info.description}</p>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5">
+          <p className="font-medium text-sm">{info.name}</p>
+          {info.isPro && (
+            <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 border-amber-300 text-amber-600 bg-amber-50">
+              <Crown className="h-2.5 w-2.5 mr-0.5" />
+              PRO
+            </Badge>
+          )}
+        </div>
+        <p className="text-[11px] text-muted-foreground truncate">{info.description}</p>
       </div>
-      <Plus className="h-4 w-4 text-muted-foreground" />
+      <Plus className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
     </button>
   );
 }
@@ -1039,12 +1068,13 @@ export default function PageBuilder() {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden min-h-0">
         {/* Far Left Panel - Navigation */}
-        <aside className="w-12 bg-background border-r flex flex-col items-center py-4 gap-2 flex-shrink-0">
+        <aside className="w-12 bg-background border-r flex flex-col items-center py-4 gap-1 flex-shrink-0">
           <Button
             variant={leftPanelTab === 'pages' ? 'secondary' : 'ghost'}
             size="icon"
             onClick={() => setLeftPanelTab('pages')}
             title="Pages"
+            className="h-9 w-9"
           >
             <Globe className="h-4 w-4" />
           </Button>
@@ -1053,16 +1083,9 @@ export default function PageBuilder() {
             size="icon"
             onClick={() => setLeftPanelTab('editor')}
             title="Editor"
+            className="h-9 w-9"
           >
             <Layers className="h-4 w-4" />
-          </Button>
-          <Button
-            variant={leftPanelTab === 'media' ? 'secondary' : 'ghost'}
-            size="icon"
-            onClick={() => setLeftPanelTab('media')}
-            title="Media"
-          >
-            <Image className="h-4 w-4" />
           </Button>
         </aside>
 
@@ -1078,15 +1101,6 @@ export default function PageBuilder() {
               onDeletePage={handleDeletePage}
               onDuplicatePage={handleDuplicatePage}
               onOpenMediaPicker={openMediaPicker}
-            />
-          )}
-          
-          {leftPanelTab === 'media' && store && (
-            <MediaLibrary
-              storeId={store.id}
-              media={media}
-              onUpload={handleUploadMedia}
-              onDelete={handleDeleteMedia}
             />
           )}
           
@@ -1163,10 +1177,15 @@ export default function PageBuilder() {
             <TabsContent value="add" className="flex-1 overflow-hidden mt-0 px-3 py-2">
               <ScrollArea className="h-full">
                 <div className="space-y-4">
-                  {(['hero', 'content', 'products', 'marketing'] as const).map((category) => (
+                  {(['hero', 'products', 'content', 'marketing', 'advanced'] as const).map((category) => (
                     <div key={category}>
-                      <h3 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-2 px-1">
+                      <h3 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-2 px-1 flex items-center gap-1.5">
                         {category}
+                        {category === 'advanced' && (
+                          <Badge variant="outline" className="text-[9px] px-1 py-0 h-3.5 border-amber-300 text-amber-600">
+                            PRO
+                          </Badge>
+                        )}
                       </h3>
                       <div className="space-y-0.5">
                         {(Object.entries(sectionRegistry) as [SectionType, typeof sectionRegistry[SectionType]][])

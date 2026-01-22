@@ -829,6 +829,8 @@ export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker }:
       case 'product-grid':
       case 'product-carousel':
       case 'featured-products':
+      case 'trending-products':
+      case 'new-arrivals':
         return (
           <div className="space-y-6">
             <div className="space-y-2">
@@ -878,6 +880,601 @@ export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker }:
           </div>
         );
 
+      // Hero Slider
+      case 'hero-slider':
+        const heroSlides = (settings.slides as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <ItemsEditor
+              items={heroSlides}
+              onChange={(items) => updateSetting('slides', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Slide"
+              maxItems={8}
+              fields={[
+                { key: 'image', label: 'Background Image', type: 'image' },
+                { key: 'headline', label: 'Headline', type: 'text', placeholder: 'Welcome to our store' },
+                { key: 'subheadline', label: 'Subheadline', type: 'textarea', placeholder: 'Discover amazing products...' },
+                { key: 'buttonText', label: 'Button Text', type: 'text', placeholder: 'Shop Now' },
+                { key: 'buttonLink', label: 'Button Link', type: 'text', placeholder: '/products' },
+              ]}
+            />
+          </div>
+        );
+
+      // Promo Cards
+      case 'promo-cards':
+        const promoCards = (settings.cards as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title (optional)</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Special Offers"
+              />
+            </div>
+            <Separator />
+            <ItemsEditor
+              items={promoCards}
+              onChange={(items) => updateSetting('cards', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Card"
+              maxItems={6}
+              fields={[
+                { key: 'image', label: 'Card Image', type: 'image' },
+                { key: 'title', label: 'Title', type: 'text', placeholder: '50% Off' },
+                { key: 'subtitle', label: 'Subtitle', type: 'text', placeholder: 'Limited time only' },
+                { key: 'link', label: 'Link', type: 'text', placeholder: '/products' },
+              ]}
+            />
+          </div>
+        );
+
+      // Collection Tabs
+      case 'collection-tabs':
+        const tabs = (settings.tabs as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Browse Collections"
+              />
+            </div>
+            <Separator />
+            <ItemsEditor
+              items={tabs}
+              onChange={(items) => updateSetting('tabs', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Tab"
+              maxItems={6}
+              fields={[
+                { key: 'label', label: 'Tab Label', type: 'text', placeholder: 'New Arrivals' },
+                { key: 'collection', label: 'Collection Slug', type: 'text', placeholder: 'new-arrivals' },
+              ]}
+            />
+          </div>
+        );
+
+      // FAQ Accordion
+      case 'faq-accordion':
+        const faqs = (settings.faqs as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Frequently Asked Questions"
+              />
+            </div>
+            <Separator />
+            <ItemsEditor
+              items={faqs}
+              onChange={(items) => updateSetting('faqs', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Question"
+              maxItems={20}
+              fields={[
+                { key: 'question', label: 'Question', type: 'text', placeholder: 'How do I track my order?' },
+                { key: 'answer', label: 'Answer', type: 'textarea', placeholder: 'You can track your order by...' },
+              ]}
+            />
+          </div>
+        );
+
+      // Team Members
+      case 'team-members':
+        const members = (settings.members as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Meet Our Team"
+              />
+            </div>
+            <Separator />
+            <ItemsEditor
+              items={members}
+              onChange={(items) => updateSetting('members', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Member"
+              maxItems={12}
+              fields={[
+                { key: 'image', label: 'Photo', type: 'image' },
+                { key: 'name', label: 'Name', type: 'text', placeholder: 'John Smith' },
+                { key: 'role', label: 'Role', type: 'text', placeholder: 'CEO & Founder' },
+                { key: 'bio', label: 'Bio', type: 'textarea', placeholder: 'Short bio...' },
+              ]}
+            />
+          </div>
+        );
+
+      // Stats Counter
+      case 'stats-counter':
+        const stats = (settings.stats as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <ImageUploadField
+              label="Background Image (optional)"
+              value={settings.backgroundImage as string}
+              onChange={(url) => updateSetting('backgroundImage', url)}
+              onPickMedia={() => handlePickImage('backgroundImage')}
+              aspectRatio="banner"
+            />
+            <Separator />
+            <ItemsEditor
+              items={stats}
+              onChange={(items) => updateSetting('stats', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Stat"
+              maxItems={6}
+              fields={[
+                { key: 'value', label: 'Value', type: 'text', placeholder: '10,000+' },
+                { key: 'label', label: 'Label', type: 'text', placeholder: 'Happy Customers' },
+                { key: 'prefix', label: 'Prefix (optional)', type: 'text', placeholder: '$' },
+                { key: 'suffix', label: 'Suffix (optional)', type: 'text', placeholder: '+' },
+              ]}
+            />
+          </div>
+        );
+
+      // Features Grid
+      case 'features-grid':
+      case 'icon-boxes':
+        const features = (settings.features as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Why Choose Us"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Section Subtitle</Label>
+              <Textarea
+                value={(settings.subtitle as string) || ''}
+                onChange={(e) => updateSetting('subtitle', e.target.value)}
+                placeholder="We provide the best service..."
+                rows={2}
+              />
+            </div>
+            <Separator />
+            <ItemsEditor
+              items={features}
+              onChange={(items) => updateSetting('features', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Feature"
+              maxItems={12}
+              fields={[
+                { key: 'image', label: 'Icon/Image', type: 'image' },
+                { key: 'title', label: 'Title', type: 'text', placeholder: 'Fast Delivery' },
+                { key: 'description', label: 'Description', type: 'textarea', placeholder: 'Get your order in 2-3 days...' },
+              ]}
+            />
+          </div>
+        );
+
+      // CTA Banner
+      case 'cta-banner':
+        return (
+          <div className="space-y-6">
+            <ImageUploadField
+              label="Background Image"
+              value={settings.backgroundImage as string}
+              onChange={(url) => updateSetting('backgroundImage', url)}
+              onPickMedia={() => handlePickImage('backgroundImage')}
+              aspectRatio="banner"
+            />
+            <Separator />
+            <div className="space-y-2">
+              <Label>Headline</Label>
+              <Input
+                value={(settings.headline as string) || ''}
+                onChange={(e) => updateSetting('headline', e.target.value)}
+                placeholder="Ready to Get Started?"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea
+                value={(settings.description as string) || ''}
+                onChange={(e) => updateSetting('description', e.target.value)}
+                placeholder="Join thousands of happy customers..."
+                rows={2}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Primary Button Text</Label>
+                <Input
+                  value={(settings.primaryButtonText as string) || ''}
+                  onChange={(e) => updateSetting('primaryButtonText', e.target.value)}
+                  placeholder="Shop Now"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Primary Button Link</Label>
+                <Input
+                  value={(settings.primaryButtonLink as string) || ''}
+                  onChange={(e) => updateSetting('primaryButtonLink', e.target.value)}
+                  placeholder="/products"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Secondary Button Text</Label>
+                <Input
+                  value={(settings.secondaryButtonText as string) || ''}
+                  onChange={(e) => updateSetting('secondaryButtonText', e.target.value)}
+                  placeholder="Learn More"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Secondary Button Link</Label>
+                <Input
+                  value={(settings.secondaryButtonLink as string) || ''}
+                  onChange={(e) => updateSetting('secondaryButtonLink', e.target.value)}
+                  placeholder="/about"
+                />
+              </div>
+            </div>
+          </div>
+        );
+
+      // Contact Form
+      case 'contact-form':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Get in Touch"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea
+                value={(settings.description as string) || ''}
+                onChange={(e) => updateSetting('description', e.target.value)}
+                placeholder="We'd love to hear from you..."
+                rows={2}
+              />
+            </div>
+            <Separator />
+            <div className="space-y-2">
+              <Label>Email Address</Label>
+              <Input
+                value={(settings.email as string) || ''}
+                onChange={(e) => updateSetting('email', e.target.value)}
+                placeholder="contact@yourstore.com"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Phone Number</Label>
+              <Input
+                value={(settings.phone as string) || ''}
+                onChange={(e) => updateSetting('phone', e.target.value)}
+                placeholder="+1 (555) 123-4567"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Address</Label>
+              <Textarea
+                value={(settings.address as string) || ''}
+                onChange={(e) => updateSetting('address', e.target.value)}
+                placeholder="123 Main St, City, Country"
+                rows={2}
+              />
+            </div>
+          </div>
+        );
+
+      // Map Location
+      case 'map-location':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Visit Our Store"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Map Embed URL</Label>
+              <Textarea
+                value={(settings.mapUrl as string) || ''}
+                onChange={(e) => updateSetting('mapUrl', e.target.value)}
+                placeholder="https://www.google.com/maps/embed?..."
+                rows={3}
+              />
+              <p className="text-xs text-muted-foreground">
+                Paste the Google Maps embed URL from the iframe src attribute
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label>Address</Label>
+              <Textarea
+                value={(settings.address as string) || ''}
+                onChange={(e) => updateSetting('address', e.target.value)}
+                placeholder="123 Main St, City, Country"
+                rows={2}
+              />
+            </div>
+          </div>
+        );
+
+      // Reviews Grid
+      case 'reviews-grid':
+        const reviews = (settings.reviews as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Customer Reviews"
+              />
+            </div>
+            <Separator />
+            <ItemsEditor
+              items={reviews}
+              onChange={(items) => updateSetting('reviews', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Review"
+              maxItems={12}
+              fields={[
+                { key: 'image', label: 'Customer Photo', type: 'image' },
+                { key: 'name', label: 'Customer Name', type: 'text', placeholder: 'John D.' },
+                { key: 'rating', label: 'Rating (1-5)', type: 'text', placeholder: '5' },
+                { key: 'text', label: 'Review Text', type: 'textarea', placeholder: 'Great product!' },
+                { key: 'date', label: 'Date', type: 'text', placeholder: '2 weeks ago' },
+              ]}
+            />
+          </div>
+        );
+
+      // Timeline
+      case 'timeline':
+        const timelineItems = (settings.items as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Our Journey"
+              />
+            </div>
+            <Separator />
+            <ItemsEditor
+              items={timelineItems}
+              onChange={(items) => updateSetting('items', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Event"
+              maxItems={10}
+              fields={[
+                { key: 'year', label: 'Year/Date', type: 'text', placeholder: '2024' },
+                { key: 'title', label: 'Title', type: 'text', placeholder: 'Company Founded' },
+                { key: 'description', label: 'Description', type: 'textarea', placeholder: 'Started with a vision...' },
+                { key: 'image', label: 'Image (optional)', type: 'image' },
+              ]}
+            />
+          </div>
+        );
+
+      // Video Showcase
+      case 'video-showcase':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Watch Our Story"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea
+                value={(settings.description as string) || ''}
+                onChange={(e) => updateSetting('description', e.target.value)}
+                placeholder="Learn more about us..."
+                rows={2}
+              />
+            </div>
+            <Separator />
+            <div className="space-y-2">
+              <Label>Video File</Label>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => handlePickImage('videoUrl')}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  Select Video
+                </Button>
+              </div>
+              {settings.videoUrl && (
+                <div className="mt-2 p-3 bg-muted rounded-lg flex items-center justify-between">
+                  <span className="text-sm truncate flex-1">{(settings.videoUrl as string).split('/').pop()}</span>
+                  <Button variant="ghost" size="sm" onClick={() => updateSetting('videoUrl', '')}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
+            <ImageUploadField
+              label="Video Poster Image"
+              value={settings.posterUrl as string}
+              onChange={(url) => updateSetting('posterUrl', url)}
+              onPickMedia={() => handlePickImage('posterUrl')}
+              aspectRatio="video"
+            />
+          </div>
+        );
+
+      // Rich Content
+      case 'rich-content':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Heading</Label>
+              <Input
+                value={(settings.heading as string) || ''}
+                onChange={(e) => updateSetting('heading', e.target.value)}
+                placeholder="About Our Brand"
+              />
+            </div>
+            <ImageUploadField
+              label="Featured Image"
+              value={settings.image as string}
+              onChange={(url) => updateSetting('image', url)}
+              onPickMedia={() => handlePickImage('image')}
+              aspectRatio="video"
+            />
+            <div className="space-y-2">
+              <Label>Content</Label>
+              <Textarea
+                value={(settings.content as string) || ''}
+                onChange={(e) => updateSetting('content', e.target.value)}
+                placeholder="Tell your brand story here..."
+                rows={8}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Button Text (optional)</Label>
+                <Input
+                  value={(settings.buttonText as string) || ''}
+                  onChange={(e) => updateSetting('buttonText', e.target.value)}
+                  placeholder="Learn More"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Button Link</Label>
+                <Input
+                  value={(settings.buttonLink as string) || ''}
+                  onChange={(e) => updateSetting('buttonLink', e.target.value)}
+                  placeholder="/about"
+                />
+              </div>
+            </div>
+          </div>
+        );
+
+      // Blog Posts
+      case 'blog-posts':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Latest from Our Blog"
+              />
+            </div>
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                Blog posts are automatically pulled from your CMS. Use the Layout tab to control how many posts are displayed.
+              </p>
+            </div>
+          </div>
+        );
+
+      // Pricing Table
+      case 'pricing-table':
+        const plans = (settings.plans as Array<Record<string, unknown>>) || [];
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Choose Your Plan"
+              />
+            </div>
+            <Separator />
+            <ItemsEditor
+              items={plans}
+              onChange={(items) => updateSetting('plans', items)}
+              onOpenMediaPicker={onOpenMediaPicker}
+              itemType="Plan"
+              maxItems={4}
+              fields={[
+                { key: 'name', label: 'Plan Name', type: 'text', placeholder: 'Pro' },
+                { key: 'price', label: 'Price', type: 'text', placeholder: '$29/mo' },
+                { key: 'description', label: 'Description', type: 'text', placeholder: 'Best for growing businesses' },
+                { key: 'features', label: 'Features (one per line)', type: 'textarea', placeholder: 'Feature 1\nFeature 2\nFeature 3' },
+                { key: 'buttonText', label: 'Button Text', type: 'text', placeholder: 'Get Started' },
+                { key: 'buttonLink', label: 'Button Link', type: 'text', placeholder: '/signup' },
+              ]}
+            />
+          </div>
+        );
+
+      // Comparison Table
+      case 'comparison-table':
+        return (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input
+                value={(settings.title as string) || ''}
+                onChange={(e) => updateSetting('title', e.target.value)}
+                placeholder="Compare Products"
+              />
+            </div>
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                Select products to compare from your catalog. Use the Layout tab to control display options.
+              </p>
+            </div>
+          </div>
+        );
+
       default:
         return (
           <div className="py-8 text-center text-muted-foreground">
@@ -893,7 +1490,7 @@ export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker }:
     const layoutSettings = [];
 
     // Common settings for product sections
-    if (['product-grid', 'product-carousel', 'featured-products'].includes(section.type)) {
+    if (['product-grid', 'product-carousel', 'featured-products', 'trending-products', 'new-arrivals'].includes(section.type)) {
       layoutSettings.push(
         <div key="limit" className="space-y-3">
           <div className="flex items-center justify-between">
@@ -911,7 +1508,7 @@ export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker }:
       );
     }
 
-    if (section.type === 'product-grid') {
+    if (['product-grid', 'reviews-grid', 'features-grid', 'icon-boxes', 'team-members'].includes(section.type)) {
       layoutSettings.push(
         <div key="columns" className="space-y-3">
           <div className="flex items-center justify-between">
@@ -967,7 +1564,7 @@ export function SectionEditor({ section, onUpdate, onClose, onOpenMediaPicker }:
     }
 
     // Hero overlay
-    if (['hero', 'hero-split', 'hero-video'].includes(section.type)) {
+    if (['hero', 'hero-split', 'hero-video', 'hero-slider'].includes(section.type)) {
       layoutSettings.push(
         <div key="overlay" className="space-y-3">
           <div className="flex items-center justify-between">
