@@ -16,6 +16,7 @@ import { AdminActivityLog } from '@/components/admin/AdminActivityLog';
 import { AdminReports } from '@/components/admin/AdminReports';
 import { AdminSubscriptions } from '@/components/dashboard/AdminSubscriptions';
 import { AdminMerchantSupport } from '@/components/admin/AdminMerchantSupport';
+import AdminSupportChat from '@/components/admin/AdminSupportChat';
 import { SubscriptionSettings } from '@/components/dashboard/SubscriptionSettings';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -92,6 +93,7 @@ export default function AdminDashboard() {
     if (path === '/admin/activity') return <AdminActivityLog />;
     if (path === '/admin/reports') return <AdminReports />;
     if (path === '/admin/support') return <AdminMerchantSupport />;
+    if (path === '/admin/chat') return <AdminSupportChat />;
     
     return <AdminOverview />;
   };
@@ -109,6 +111,7 @@ export default function AdminDashboard() {
     if (path === '/admin/activity') return 'Activity Log';
     if (path === '/admin/reports') return 'Reports';
     if (path === '/admin/support') return 'Merchant Support';
+    if (path === '/admin/chat') return 'Live Chat';
     return 'Overview';
   };
 

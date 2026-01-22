@@ -34,6 +34,7 @@ import { LowStockAlerts } from '@/components/dashboard/LowStockAlerts';
 import { DomainConnect } from '@/components/dashboard/DomainConnect';
 import { ActivityLog } from '@/components/dashboard/ActivityLog';
 import { WebhookIntegrations } from '@/components/dashboard/WebhookIntegrations';
+import { SupportChat } from '@/components/dashboard/SupportChat';
 import { useWebhookDispatcher } from '@/hooks/useWebhookDispatcher';
 import { Loader2 } from 'lucide-react';
 
@@ -174,6 +175,8 @@ export default function Dashboard() {
             <SubscriptionAlert />
             {getContent()}
           </div>
+          {/* Floating Support Chat */}
+          <SupportChat />
         </main>
       </div>
     </SidebarProvider>
