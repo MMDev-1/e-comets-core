@@ -27,6 +27,7 @@ interface LivePreviewMessage {
   payload: {
     sections?: SectionConfig[];
     themeColors?: Record<string, string>;
+    fonts?: { heading?: string; body?: string };
   };
 }
 
@@ -57,12 +58,30 @@ function StorefrontContent() {
   const savedSections = storeSettings?.pageBuilderSections as SectionConfig[] | undefined;
   const sections = liveSections || savedSections || getDefaultSections(themeId);
 
+  // Apply live theme colors
+  const applyLiveColors = useCallback((colors: Record<string, string>) => {
+    const root = document.documentElement;
+    Object.entries(colors).forEach(([key, value]) => {
+      root.style.setProperty(`--${key}`, value);
+    });
+  }, []);
+  
+  // Apply live fonts
+  const applyLiveFonts = useCallback((newFonts: { heading?: string; body?: string }) => {
+    const root = document.documentElement;
+    if (newFonts.heading) {
+      root.style.setProperty('--font-display', newFonts.heading);
+    }
+    if (newFonts.body) {
+      root.style.setProperty('--font-body', newFonts.body);
+    }
+  }, []);
+
   // Listen for postMessage from PageBuilder
   useEffect(() => {
     if (!isPreviewMode) return;
 
     const handleMessage = (event: MessageEvent) => {
-      // Security: verify origin in production
       if (event.data?.type === 'PAGEBUILDER_UPDATE') {
         const message = event.data as LivePreviewMessage;
         
@@ -74,24 +93,18 @@ function StorefrontContent() {
           setLiveThemeColors(message.payload.themeColors);
           applyLiveColors(message.payload.themeColors);
         }
+        
+        if (message.payload.fonts) {
+          applyLiveFonts(message.payload.fonts);
+        }
       }
     };
 
     window.addEventListener('message', handleMessage);
-    
-    // Notify parent that iframe is ready
     window.parent.postMessage({ type: 'STOREFRONT_READY' }, '*');
 
     return () => window.removeEventListener('message', handleMessage);
-  }, [isPreviewMode]);
-
-  // Apply live theme colors
-  const applyLiveColors = useCallback((colors: Record<string, string>) => {
-    const root = document.documentElement;
-    Object.entries(colors).forEach(([key, value]) => {
-      root.style.setProperty(`--${key}`, value);
-    });
-  }, []);
+  }, [isPreviewMode, applyLiveColors, applyLiveFonts]);
 
   useEffect(() => {
     if (storeSlug) {

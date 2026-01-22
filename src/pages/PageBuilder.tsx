@@ -222,6 +222,82 @@ function ColorPicker({
   );
 }
 
+// Font options for typography
+const fontOptions = [
+  { value: 'Inter, system-ui, sans-serif', label: 'Inter' },
+  { value: 'Playfair Display, Georgia, serif', label: 'Playfair Display' },
+  { value: 'Montserrat, system-ui, sans-serif', label: 'Montserrat' },
+  { value: 'Poppins, system-ui, sans-serif', label: 'Poppins' },
+  { value: 'Roboto, system-ui, sans-serif', label: 'Roboto' },
+  { value: 'Open Sans, system-ui, sans-serif', label: 'Open Sans' },
+  { value: 'Lora, Georgia, serif', label: 'Lora' },
+  { value: 'Merriweather, Georgia, serif', label: 'Merriweather' },
+  { value: 'Oswald, system-ui, sans-serif', label: 'Oswald' },
+  { value: 'DM Sans, system-ui, sans-serif', label: 'DM Sans' },
+];
+
+// Typography Panel Component
+function TypographyPanel({
+  fonts,
+  onUpdate,
+}: {
+  fonts: { heading: string; body: string };
+  onUpdate: (fonts: { heading: string; body: string }) => void;
+}) {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-2 text-sm font-medium">
+        <Type className="h-4 w-4" />
+        Typography
+      </div>
+
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Label className="text-sm">Heading Font</Label>
+          <select
+            value={fonts.heading}
+            onChange={(e) => onUpdate({ ...fonts, heading: e.target.value })}
+            className="w-full h-10 px-3 py-2 border rounded-md bg-background text-sm"
+          >
+            {fontOptions.map((font) => (
+              <option key={font.value} value={font.value} style={{ fontFamily: font.value }}>
+                {font.label}
+              </option>
+            ))}
+          </select>
+          <p 
+            className="text-lg font-bold mt-2 p-2 bg-muted rounded" 
+            style={{ fontFamily: fonts.heading }}
+          >
+            Preview Heading
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label className="text-sm">Body Font</Label>
+          <select
+            value={fonts.body}
+            onChange={(e) => onUpdate({ ...fonts, body: e.target.value })}
+            className="w-full h-10 px-3 py-2 border rounded-md bg-background text-sm"
+          >
+            {fontOptions.map((font) => (
+              <option key={font.value} value={font.value} style={{ fontFamily: font.value }}>
+                {font.label}
+              </option>
+            ))}
+          </select>
+          <p 
+            className="text-sm mt-2 p-2 bg-muted rounded" 
+            style={{ fontFamily: fonts.body }}
+          >
+            Preview body text. This is how your paragraphs and descriptions will look.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Theme Colors Panel
 function ThemeColorsPanel({ 
   colors, 
@@ -564,6 +640,12 @@ export default function PageBuilder() {
     muted: '0 0% 96%',
   });
   
+  // Typography state
+  const [fonts, setFonts] = useState({
+    heading: 'Inter, system-ui, sans-serif',
+    body: 'Inter, system-ui, sans-serif',
+  });
+  
   // History for undo/redo
   const [history, setHistory] = useState<SectionConfig[][]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -607,17 +689,18 @@ export default function PageBuilder() {
   }, [sections, themeColors]);
 
   // Send updates to preview iframe
-  const sendToPreview = useCallback((newSections: SectionConfig[], colors?: Record<string, string>) => {
+  const sendToPreview = useCallback((newSections: SectionConfig[], colors?: Record<string, string>, newFonts?: { heading: string; body: string }) => {
     if (iframeRef.current?.contentWindow) {
       iframeRef.current.contentWindow.postMessage({
         type: 'PAGEBUILDER_UPDATE',
         payload: {
           sections: newSections,
           themeColors: colors || themeColors,
+          fonts: newFonts || fonts,
         },
       }, '*');
     }
-  }, [themeColors]);
+  }, [themeColors, fonts]);
 
   // Load sections, templates, colors, pages and media on mount
   useEffect(() => {
@@ -641,6 +724,12 @@ export default function PageBuilder() {
       
       if (savedColors) {
         setThemeColors(savedColors);
+      }
+      
+      // Load saved fonts
+      const savedFonts = storeSettings?.fonts as { heading: string; body: string } | undefined;
+      if (savedFonts) {
+        setFonts(savedFonts);
       }
       
       if (savedTemplates) {
@@ -965,7 +1054,13 @@ export default function PageBuilder() {
   const handleUpdateColors = (colors: Record<string, string>) => {
     setThemeColors(colors);
     setHasChanges(true);
-    sendToPreview(sections, colors);
+    sendToPreview(sections, colors, fonts);
+  };
+  
+  const handleUpdateFonts = (newFonts: { heading: string; body: string }) => {
+    setFonts(newFonts);
+    setHasChanges(true);
+    sendToPreview(sections, themeColors, newFonts);
   };
 
   const handleSave = async () => {
@@ -980,6 +1075,7 @@ export default function PageBuilder() {
       ...existingSettings,
       pageBuilderSections: JSON.parse(JSON.stringify(sections)),
       themeColors: themeColors,
+      fonts: fonts,
       sectionTemplates: templates,
       customPages: pages,
       pagesSections: updatedPagesSections,
@@ -1257,7 +1353,11 @@ export default function PageBuilder() {
 
             <TabsContent value="style" className="flex-1 overflow-hidden mt-0 px-3 py-2">
               <ScrollArea className="h-full">
-                <ThemeColorsPanel colors={themeColors} onUpdate={handleUpdateColors} />
+                <div className="space-y-8">
+                  <TypographyPanel fonts={fonts} onUpdate={handleUpdateFonts} />
+                  <Separator />
+                  <ThemeColorsPanel colors={themeColors} onUpdate={handleUpdateColors} />
+                </div>
               </ScrollArea>
             </TabsContent>
           </Tabs>
