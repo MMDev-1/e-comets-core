@@ -15,8 +15,10 @@ import { useToast } from '@/hooks/use-toast';
 import { 
   Loader2, Shield, UserPlus, Trash2, Search, AlertTriangle, Crown, Users, Store,
   Mail, Phone, Calendar, Clock, Eye, UserCheck, UserX, Download, RefreshCw,
-  CheckCircle, XCircle, Send
+  CheckCircle, XCircle, Send, MoreHorizontal, Edit, UserMinus
 } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { format, formatDistanceToNow } from 'date-fns';
 
 interface UserData {
@@ -71,6 +73,11 @@ export function AdminUserManagement() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteFullName, setInviteFullName] = useState('');
   const [inviting, setInviting] = useState(false);
+  
+  // Delete confirmation states
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<{ id: string; email: string; role: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (user) checkAdminAndFetch();
@@ -252,6 +259,38 @@ export function AdminUserManagement() {
       toast({ title: 'Role removed!' });
       fetchData();
     }
+  }
+
+  async function confirmDeleteRole() {
+    if (!userToDelete) return;
+    
+    setDeleting(true);
+    
+    const { error } = await supabase
+      .from('user_roles')
+      .delete()
+      .eq('user_id', userToDelete.id)
+      .eq('role', userToDelete.role as 'admin' | 'merchant' | 'customer');
+
+    if (error) {
+      toast({ title: 'Error', description: 'Failed to remove admin role', variant: 'destructive' });
+    } else {
+      toast({ title: 'Admin role removed', description: `${userToDelete.email} is no longer an admin` });
+      fetchData();
+    }
+    
+    setDeleting(false);
+    setDeleteConfirmOpen(false);
+    setUserToDelete(null);
+  }
+
+  function handleRemoveAdminRole(userId: string, email: string) {
+    if (userId === user?.id) {
+      toast({ title: 'Error', description: 'You cannot remove your own admin role', variant: 'destructive' });
+      return;
+    }
+    setUserToDelete({ id: userId, email, role: 'admin' });
+    setDeleteConfirmOpen(true);
   }
 
   async function inviteAdmin() {
@@ -832,16 +871,39 @@ export function AdminUserManagement() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        setSelectedUserDetail(u);
-                        setDetailDialogOpen(true);
-                      }}
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => {
+                          setSelectedUserDetail(u);
+                          setDetailDialogOpen(true);
+                        }}>
+                          <Eye className="h-4 w-4 mr-2" />
+                          View Details
+                        </DropdownMenuItem>
+                        {u.roles.includes('admin') && u.id !== user?.id && (
+                          <DropdownMenuItem 
+                            onClick={() => handleRemoveAdminRole(u.id, u.email)}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <UserMinus className="h-4 w-4 mr-2" />
+                            Remove Admin Role
+                          </DropdownMenuItem>
+                        )}
+                        {u.id === user?.id && u.roles.includes('admin') && (
+                          <DropdownMenuItem disabled className="text-muted-foreground">
+                            <Shield className="h-4 w-4 mr-2" />
+                            Your Account
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
@@ -966,6 +1028,39 @@ export function AdminUserManagement() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Delete Admin Role Confirmation */}
+      <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+              Remove Admin Role
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to remove admin privileges from <strong>{userToDelete?.email}</strong>? 
+              They will no longer have access to the admin panel.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDeleteRole}
+              disabled={deleting}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {deleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Removing...
+                </>
+              ) : (
+                'Remove Admin Role'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
