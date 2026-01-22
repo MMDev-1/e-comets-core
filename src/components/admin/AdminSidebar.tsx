@@ -66,7 +66,8 @@ const menuGroups = [
   {
     label: 'Support & Marketing',
     items: [
-      { title: 'Merchant Support', url: '/admin/support', icon: MessageSquare },
+      { title: 'Live Chat', url: '/admin/chat', icon: MessageSquare },
+      { title: 'Quick Answers', url: '/admin/support', icon: MessageSquare },
       { title: 'Newsletter', url: '/admin/newsletter', icon: Mail },
       { title: 'Reports', url: '/admin/reports', icon: FileText },
     ],

@@ -2,7 +2,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useStore } from '@/hooks/useStore';
 import { useSubscription, getPlanName } from '@/hooks/useSubscription';
-import { PlanConfig } from '@/lib/planConfig';
+import { PlanConfig, PlanId } from '@/lib/planConfig';
 import {
   Sidebar,
   SidebarContent,
@@ -22,9 +22,11 @@ import {
   LayoutDashboard, Package, ShoppingCart, Users, Tag, Palette, LogOut, Store,
   BarChart3, FolderTree, Percent, BadgeCheck, Boxes, FileText, Mail, Image,
   CreditCard, Truck, Bell, Crown, Clock, Globe, Activity, Webhook, Blocks, Lock,
-  LucideIcon
+  LucideIcon, Sparkles
 } from 'lucide-react';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
+import { AIUsageIndicator } from './AIUsageIndicator';
+import { DiscordButton } from './DiscordButton';
 
 interface MenuItem {
   title: string;
@@ -167,8 +169,18 @@ export function DashboardSidebar() {
         {renderGroup('Settings', settingsMenuItems)}
         {renderGroup('Insights', insightsMenuItems)}
       </SidebarContent>
-      <SidebarFooter className="p-4">
-        {!collapsed && user && <div className="mb-3 px-2"><p className="text-xs text-sidebar-foreground/60 truncate">{user.email}</p></div>}
+      <SidebarFooter className="p-4 space-y-3">
+        {/* AI Usage Indicator */}
+        <AIUsageIndicator 
+          storeId={store?.id} 
+          plan={(store?.subscription_plan as PlanId) || 'starter'} 
+          compact 
+        />
+        
+        {/* Discord Button */}
+        <DiscordButton collapsed={collapsed} />
+        
+        {!collapsed && user && <div className="px-2"><p className="text-xs text-sidebar-foreground/60 truncate">{user.email}</p></div>}
         <Button variant="ghost" size={collapsed ? "icon" : "default"} onClick={handleSignOut} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent">
           <LogOut className="h-4 w-4 text-muted-foreground" />
           {!collapsed && <span className="ml-2">Sign Out</span>}
