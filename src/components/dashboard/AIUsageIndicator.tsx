@@ -67,7 +67,26 @@ export function AIUsageIndicator({ storeId, plan, compact = false }: AIUsageIndi
 
   useEffect(() => {
     fetchUsage();
-  }, [fetchUsage]);
+
+    // Subscribe to real-time updates
+    if (!storeId) return;
+
+    const channel = supabase
+      .channel(`ai-usage-${storeId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'ai_usage',
+        filter: `store_id=eq.${storeId}`,
+      }, () => {
+        fetchUsage();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchUsage, storeId]);
 
   // Check if AI is available for this plan
   const hasAIAccess = PLANS[plan]?.features.aiFeatures ?? false;
