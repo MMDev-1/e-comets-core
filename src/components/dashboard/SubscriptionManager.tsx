@@ -68,6 +68,7 @@ export function SubscriptionManager() {
   // Cancel dialog
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [canceling, setCanceling] = useState(false);
+  const [resubscribing, setResubscribing] = useState(false);
   
   // Platform settings
   const [settings, setSettings] = useState<PlatformSettings>({
@@ -268,7 +269,7 @@ export function SubscriptionManager() {
     setSubmittingPayment(false);
   };
 
-  // Cancel subscription - FIXED
+  // Cancel subscription
   const handleCancelSubscription = async () => {
     if (!store) return;
     
@@ -302,6 +303,46 @@ export function SubscriptionManager() {
     }
     
     setCanceling(false);
+  };
+
+  // Resubscribe after cancellation
+  const handleResubscribe = async () => {
+    if (!store) return;
+    
+    setResubscribing(true);
+    
+    try {
+      // Reactivate the store
+      const { error: storeError } = await supabase
+        .from('stores')
+        .update({ 
+          subscription_status: 'trial',
+          is_active: true,
+          trial_ends_at: new Date(Date.now() + (parseInt(settings.trial_days) || 7) * 24 * 60 * 60 * 1000).toISOString()
+        })
+        .eq('id', store.id);
+
+      if (storeError) throw storeError;
+      
+      // Create a new invoice for the plan
+      await createInvoice(subscription.plan);
+      
+      toast({ 
+        title: 'Welcome Back!', 
+        description: 'Your subscription has been reactivated. Complete payment to stay active.' 
+      });
+      
+      await refetchStore();
+    } catch (error: any) {
+      console.error('Resubscribe error:', error);
+      toast({ 
+        title: 'Error', 
+        description: error.message || 'Failed to resubscribe', 
+        variant: 'destructive' 
+      });
+    }
+    
+    setResubscribing(false);
   };
 
   if (loading) {
@@ -364,9 +405,11 @@ export function SubscriptionManager() {
                 Current Plan
               </CardTitle>
               <CardDescription>
-                {subscription.isTrial 
-                  ? `${parseInt(settings.trial_days) || 7}-day free trial`
-                  : subscription.isActive ? 'Active subscription' : 'Inactive'}
+                {store?.subscription_status === 'canceled' 
+                  ? 'Your subscription is canceled'
+                  : subscription.isTrial 
+                    ? `${parseInt(settings.trial_days) || 7}-day free trial`
+                    : subscription.isActive ? 'Active subscription' : 'Inactive'}
               </CardDescription>
             </div>
             <div className="text-right">
@@ -395,7 +438,24 @@ export function SubscriptionManager() {
           </div>
 
           <div className="flex gap-3">
-            {!pendingInvoice && store?.subscription_status !== 'active' && (
+            {/* Show Resubscribe button when canceled, past_due, or no pending invoice */}
+            {store?.subscription_status === 'canceled' && (
+              <Button onClick={handleResubscribe} disabled={resubscribing} className="flex-1">
+                {resubscribing ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <CreditCard className="h-4 w-4 mr-2" />
+                )}
+                Resubscribe - ${getPlanPrice(subscription.plan)}/mo
+              </Button>
+            )}
+            {store?.subscription_status === 'past_due' && !pendingInvoice && (
+              <Button onClick={() => createInvoice()} className="flex-1">
+                <CreditCard className="h-4 w-4 mr-2" />
+                Pay Now - ${getPlanPrice(subscription.plan)}/mo
+              </Button>
+            )}
+            {!pendingInvoice && store?.subscription_status === 'trial' && (
               <Button onClick={() => createInvoice()} className="flex-1">
                 <CreditCard className="h-4 w-4 mr-2" />
                 Subscribe Now - ${getPlanPrice(subscription.plan)}/mo
