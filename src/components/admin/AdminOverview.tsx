@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, Store, CreditCard, AlertCircle, TrendingUp, Clock } from 'lucide-react';
+import { Users, Store, CreditCard, AlertCircle, TrendingUp, Clock, Bell, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
+import { AdminPlatformAnalytics } from './AdminPlatformAnalytics';
 
 interface Stats {
   totalUsers: number;
@@ -20,6 +22,16 @@ interface RecentStore {
   name: string;
   slug: string;
   subscription_status: string;
+  subscription_plan: string;
+  created_at: string;
+}
+
+interface PendingInvoice {
+  id: string;
+  invoice_number: string;
+  amount: number;
+  store_name: string;
+  payment_reference: string;
 }
 
 export function AdminOverview() {
@@ -35,6 +47,7 @@ export function AdminOverview() {
   });
   const [loading, setLoading] = useState(true);
   const [recentStores, setRecentStores] = useState<RecentStore[]>([]);
+  const [pendingInvoices, setPendingInvoices] = useState<PendingInvoice[]>([]);
 
   useEffect(() => {
     fetchStats();
@@ -54,7 +67,7 @@ export function AdminOverview() {
       // Fetch stores stats
       const { data: stores } = await (supabase as any)
         .from('stores')
-        .select('id, name, subscription_status, created_at, slug')
+        .select('id, name, subscription_status, subscription_plan, created_at, slug')
         .order('created_at', { ascending: false });
 
       const storesArray = stores || [];
@@ -62,12 +75,31 @@ export function AdminOverview() {
       const activeSubscriptions = storesArray.filter((s: any) => s.subscription_status === 'active').length;
       const trialSubscriptions = storesArray.filter((s: any) => s.subscription_status === 'trial').length;
 
-      // Fetch pending invoices
+      // Fetch pending invoices with payment reference (submitted payments)
       const { data: invoices } = await (supabase as any)
         .from('subscription_invoices')
-        .select('id')
+        .select('id, invoice_number, amount, store_id, payment_reference')
         .eq('status', 'pending')
         .not('payment_reference', 'is', null);
+
+      // Enrich invoices with store names
+      const enrichedInvoices = await Promise.all(
+        (invoices || []).map(async (inv: any) => {
+          const { data: store } = await supabase
+            .from('stores')
+            .select('name')
+            .eq('id', inv.store_id)
+            .maybeSingle();
+          return {
+            id: inv.id,
+            invoice_number: inv.invoice_number,
+            amount: inv.amount,
+            store_name: store?.name || 'Unknown',
+            payment_reference: inv.payment_reference,
+          };
+        })
+      );
+      setPendingInvoices(enrichedInvoices);
 
       // Fetch total profiles (users)
       const { count: userCount } = await (supabase as any)
@@ -79,7 +111,7 @@ export function AdminOverview() {
         totalStores,
         activeSubscriptions,
         trialSubscriptions,
-        pendingPayments: invoices?.length || 0,
+        pendingPayments: enrichedInvoices.length,
         adminCount,
         merchantCount,
       });
@@ -98,24 +130,32 @@ export function AdminOverview() {
       value: stats.totalUsers,
       icon: Users,
       description: `${stats.adminCount} admins, ${stats.merchantCount} merchants`,
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-100',
     },
     {
       title: 'Total Stores',
       value: stats.totalStores,
       icon: Store,
       description: 'Registered stores',
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-100',
     },
     {
       title: 'Active Subscriptions',
       value: stats.activeSubscriptions,
       icon: CreditCard,
       description: `${stats.trialSubscriptions} on trial`,
+      color: 'text-green-600',
+      bgColor: 'bg-green-100',
     },
     {
       title: 'Pending Payments',
       value: stats.pendingPayments,
       icon: AlertCircle,
       description: 'Awaiting verification',
+      color: stats.pendingPayments > 0 ? 'text-amber-600' : 'text-muted-foreground',
+      bgColor: stats.pendingPayments > 0 ? 'bg-amber-100' : 'bg-muted',
     },
   ];
 
@@ -143,13 +183,17 @@ export function AdminOverview() {
       {/* Stats Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {statCards.map((stat) => (
-          <Card key={stat.title}>
+          <Card key={stat.title} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => {
+            if (stat.title === 'Pending Payments') navigate('/admin/subscriptions');
+            if (stat.title === 'Total Stores') navigate('/admin/stores');
+            if (stat.title === 'Total Users') navigate('/admin/users');
+          }}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 {stat.title}
               </CardTitle>
-              <div className="p-2 rounded-lg bg-muted">
-                <stat.icon className="h-4 w-4 text-muted-foreground" />
+              <div className={`p-2 rounded-lg ${stat.bgColor}`}>
+                <stat.icon className={`h-4 w-4 ${stat.color}`} />
               </div>
             </CardHeader>
             <CardContent>
@@ -160,7 +204,50 @@ export function AdminOverview() {
         ))}
       </div>
 
-      {/* Quick Actions */}
+      {/* Pending Payments Alert */}
+      {pendingInvoices.length > 0 && (
+        <Card className="border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Bell className="h-4 w-4 text-amber-600" />
+              Payments Awaiting Verification
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {pendingInvoices.slice(0, 3).map(inv => (
+                <div key={inv.id} className="flex items-center justify-between p-2 bg-background rounded-md">
+                  <div>
+                    <p className="font-medium text-sm">{inv.store_name}</p>
+                    <p className="text-xs text-muted-foreground">{inv.invoice_number}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold">${inv.amount}</p>
+                    <p className="text-xs text-muted-foreground">Ref: {inv.payment_reference}</p>
+                  </div>
+                </div>
+              ))}
+              {pendingInvoices.length > 3 && (
+                <p className="text-xs text-muted-foreground text-center">
+                  +{pendingInvoices.length - 3} more pending
+                </p>
+              )}
+            </div>
+            <Button 
+              className="w-full mt-3" 
+              variant="outline"
+              onClick={() => navigate('/admin/subscriptions')}
+            >
+              Review All Payments
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Platform Analytics */}
+      <AdminPlatformAnalytics />
+
+      {/* Quick Actions & Recent Stores */}
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
@@ -174,7 +261,7 @@ export function AdminOverview() {
             <Button 
               variant="outline" 
               className="w-full justify-start"
-              onClick={() => navigate('/admin/roles')}
+              onClick={() => navigate('/admin/access')}
             >
               <Users className="h-4 w-4 mr-2" />
               Manage User Roles
@@ -186,6 +273,14 @@ export function AdminOverview() {
             >
               <CreditCard className="h-4 w-4 mr-2" />
               Review Subscriptions
+            </Button>
+            <Button 
+              variant="outline" 
+              className="w-full justify-start"
+              onClick={() => navigate('/admin/support')}
+            >
+              <MessageSquare className="h-4 w-4 mr-2" />
+              Merchant Support FAQs
             </Button>
             <Button 
               variant="outline" 
@@ -210,13 +305,21 @@ export function AdminOverview() {
             <div className="space-y-3">
               {recentStores.map((store) => (
                 <div key={store.id} className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium text-sm">{store.name}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-sm truncate">{store.name}</p>
                     <p className="text-xs text-muted-foreground">/{store.slug}</p>
                   </div>
-                  <span className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
-                    {store.subscription_status}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge variant="secondary" className="text-xs">
+                      {store.subscription_plan || 'starter'}
+                    </Badge>
+                    <Badge 
+                      variant={store.subscription_status === 'active' ? 'default' : 'outline'}
+                      className="text-xs"
+                    >
+                      {store.subscription_status}
+                    </Badge>
+                  </div>
                 </div>
               ))}
               {recentStores.length === 0 && (

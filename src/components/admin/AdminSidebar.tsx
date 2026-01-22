@@ -12,7 +12,8 @@ import {
   UserCheck,
   Activity,
   FileText,
-  ChevronDown
+  ChevronDown,
+  MessageSquare
 } from 'lucide-react';
 import {
   Sidebar,
@@ -63,8 +64,9 @@ const menuGroups = [
     ],
   },
   {
-    label: 'Marketing',
+    label: 'Support & Marketing',
     items: [
+      { title: 'Merchant Support', url: '/admin/support', icon: MessageSquare },
       { title: 'Newsletter', url: '/admin/newsletter', icon: Mail },
       { title: 'Reports', url: '/admin/reports', icon: FileText },
     ],
