@@ -212,7 +212,7 @@ export default function Index() {
                   <Link to="/auth">Log in</Link>
                 </Button>
                 <Button asChild className="bg-[hsl(199,100%,50%)] hover:bg-[hsl(199,100%,45%)] text-[hsl(215,50%,6%)] font-medium h-10 px-5 rounded-lg">
-                  <Link to="/auth">Start Free</Link>
+                  <Link to="/select-plan">Start Free</Link>
                 </Button>
               </>
             )}
@@ -282,7 +282,7 @@ export default function Index() {
                 className="flex flex-col sm:flex-row gap-4 mb-4"
               >
                 <Button size="lg" asChild className="bg-[hsl(199,100%,50%)] hover:bg-[hsl(199,100%,45%)] text-[hsl(215,50%,6%)] font-semibold h-14 px-8 rounded-xl text-base shadow-lg shadow-[hsl(199,100%,50%)]/20">
-                  <Link to="/auth">
+                  <Link to="/select-plan">
                     Start Free Trial
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Link>
@@ -654,7 +654,7 @@ export default function Index() {
                         : 'bg-white/10 hover:bg-white/15 text-white'
                     }`}
                   >
-                    <Link to="/auth">Get Started</Link>
+                    <Link to={`/select-plan?plan=${plan.id}`}>Get Started</Link>
                   </Button>
                 </motion.div>
               </FadeIn>
@@ -738,7 +738,7 @@ export default function Index() {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Button size="lg" asChild className="bg-[hsl(199,100%,50%)] hover:bg-[hsl(199,100%,45%)] text-[hsl(215,50%,6%)] font-semibold h-14 px-10 rounded-xl text-base shadow-lg shadow-[hsl(199,100%,50%)]/20">
-                <Link to="/auth">
+                <Link to="/select-plan">
                   Start Your Free Trial
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>

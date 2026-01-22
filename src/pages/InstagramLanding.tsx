@@ -126,7 +126,7 @@ export default function InstagramLanding() {
               <Link to="/auth">Log in</Link>
             </Button>
             <Button asChild className="bg-[hsl(199,100%,50%)] hover:bg-[hsl(199,100%,45%)] text-[hsl(215,50%,6%)] font-medium h-10 px-5 rounded-lg">
-              <Link to="/auth">Get Started</Link>
+              <Link to="/select-plan?source=instagram">Get Started</Link>
             </Button>
           </div>
         </div>
@@ -173,7 +173,7 @@ export default function InstagramLanding() {
               className="flex flex-col sm:flex-row gap-4 mb-10"
             >
               <Button size="lg" asChild className="bg-[hsl(199,100%,50%)] hover:bg-[hsl(199,100%,45%)] text-[hsl(215,50%,6%)] font-semibold h-12 px-8 rounded-lg">
-                <Link to="/auth">
+                <Link to="/select-plan?source=instagram">
                   Build My Store with AI
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
@@ -391,7 +391,7 @@ export default function InstagramLanding() {
               Join sellers who turned their Instagram into a real business with E-COMETS.
             </p>
             <Button size="lg" asChild className="bg-[hsl(199,100%,50%)] hover:bg-[hsl(199,100%,45%)] text-[hsl(215,50%,6%)] font-semibold h-12 px-8 rounded-lg">
-              <Link to="/auth">
+              <Link to="/select-plan?source=instagram">
                 Build My Store Now
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
