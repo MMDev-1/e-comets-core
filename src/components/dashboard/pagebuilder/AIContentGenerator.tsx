@@ -204,19 +204,36 @@ export function AIContentGenerator({
   };
 
   const uploadAndApplyImage = async () => {
-    if (!generatedImage || !storeId) return;
+    if (!generatedImage || !storeId) {
+      toast({
+        variant: 'destructive',
+        title: 'Upload Failed',
+        description: 'No image or store ID available.',
+      });
+      return;
+    }
     
     setUploadingImage(true);
     try {
-      // Convert base64 to blob
-      const base64Data = generatedImage.split(',')[1];
-      const byteCharacters = atob(base64Data);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      let blob: Blob;
+      
+      // Handle both base64 data URLs and regular URLs
+      if (generatedImage.startsWith('data:')) {
+        // Convert base64 to blob
+        const base64Data = generatedImage.split(',')[1];
+        const byteCharacters = atob(base64Data);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        blob = new Blob([byteArray], { type: 'image/png' });
+      } else {
+        // Fetch the image from URL and convert to blob
+        const response = await fetch(generatedImage);
+        if (!response.ok) throw new Error('Failed to fetch image');
+        blob = await response.blob();
       }
-      const byteArray = new Uint8Array(byteNumbers);
-      const blob = new Blob([byteArray], { type: 'image/png' });
 
       // Upload to Supabase storage
       const fileName = `${storeId}/ai-generated-${Date.now()}.png`;
@@ -230,14 +247,24 @@ export function AIContentGenerator({
         .from('store-media')
         .getPublicUrl(fileName);
 
-      // Apply to section settings
+      // Apply to section settings - map to correct field based on section type
       const imageField = getImageFieldForSection(sectionType);
+      console.log('Applying image to field:', imageField, 'URL:', publicUrl);
+      
       if (imageField) {
-        onGenerate({ ...currentSettings, [imageField]: publicUrl });
+        const updatedSettings = { ...currentSettings, [imageField]: publicUrl };
+        onGenerate(updatedSettings);
         setOpen(false);
+        setGeneratedImage(null);
         toast({
           title: 'Image Applied',
-          description: 'AI-generated image has been added to your section.',
+          description: `AI-generated image has been set as ${imageField}.`,
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Field Not Found',
+          description: 'Could not determine image field for this section type.',
         });
       }
     } catch (err) {
@@ -245,7 +272,7 @@ export function AIContentGenerator({
       toast({
         variant: 'destructive',
         title: 'Upload Failed',
-        description: 'Could not upload the generated image.',
+        description: err instanceof Error ? err.message : 'Could not upload the generated image.',
       });
     }
     setUploadingImage(false);
@@ -346,6 +373,16 @@ export function AIContentGenerator({
       });
     }
   };
+
+  // Show lock if plan doesn't have AI features
+  if (!hasAIAccess) {
+    return (
+      <Button variant="outline" size="sm" disabled className="gap-1.5 opacity-60">
+        <Lock className="h-3.5 w-3.5" />
+        AI (Upgrade)
+      </Button>
+    );
+  }
 
   if (!isSupported) return null;
 

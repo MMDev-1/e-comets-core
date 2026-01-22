@@ -83,24 +83,38 @@ export function SubscriptionSettings() {
   async function saveAllSettings() {
     setSaving(true);
     
-    const promises = Object.entries(settings).map(async ([key, value]) => {
-      // Try update first, then insert if no rows affected
-      const { error: updateError } = await supabase
+    try {
+      // Use upsert which handles both insert and update properly
+      const upsertData = Object.entries(settings).map(([key, value]) => ({
+        setting_key: key,
+        setting_value: value || '',
+      }));
+
+      const { error } = await supabase
         .from('subscription_settings')
-        .update({ setting_value: value })
-        .eq('setting_key', key);
+        .upsert(upsertData, { 
+          onConflict: 'setting_key',
+          ignoreDuplicates: false 
+        });
 
-      if (updateError) {
-        // Insert if doesn't exist
-        await supabase
-          .from('subscription_settings')
-          .insert({ setting_key: key, setting_value: value });
+      if (error) {
+        // Fallback: try individual upserts
+        for (const [key, value] of Object.entries(settings)) {
+          await supabase
+            .from('subscription_settings')
+            .upsert({ setting_key: key, setting_value: value || '' }, { onConflict: 'setting_key' });
+        }
       }
-    });
-
-    await Promise.all(promises);
-    
-    toast({ title: 'Settings saved successfully!' });
+      
+      toast({ title: 'Settings saved successfully!' });
+    } catch (err) {
+      console.error('Save error:', err);
+      toast({ 
+        variant: 'destructive',
+        title: 'Save failed', 
+        description: 'Could not save settings. Please try again.' 
+      });
+    }
     setSaving(false);
   }
 
