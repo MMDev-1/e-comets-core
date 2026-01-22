@@ -47,3 +47,6 @@ verify_jwt = false
 
 [functions.get-all-users]
 verify_jwt = false
+
+[functions.invite-admin]
+verify_jwt = false
