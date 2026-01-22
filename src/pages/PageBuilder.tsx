@@ -1408,6 +1408,8 @@ export default function PageBuilder() {
               onClose={() => setSelectedSection(null)}
               onOpenMediaPicker={openMediaPicker}
               storeId={store?.id}
+              plan={subscription.plan}
+              businessType={store?.theme ?? 'fashion'}
             />
           </aside>
         )}
