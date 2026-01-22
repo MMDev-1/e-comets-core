@@ -16,7 +16,9 @@ export interface PlanConfig {
   price: number;
   priceLabel: string;
   description: string;
+  tagline?: string;
   popular?: boolean;
+  standoutFeatures?: string[];
   limits: {
     stores: number; // -1 = unlimited
     products: number; // -1 = unlimited
@@ -68,7 +70,14 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     name: 'Starter',
     price: 29,
     priceLabel: '$29/mo',
-    description: 'Perfect for new businesses getting started',
+    description: 'For solo entrepreneurs',
+    tagline: 'Get started selling online',
+    standoutFeatures: [
+      '100 products',
+      'All 7 industry themes',
+      'Discount codes & banners',
+      'Email support',
+    ],
     limits: {
       stores: 1,
       products: 100,
@@ -118,8 +127,16 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     name: 'Grow',
     price: 79,
     priceLabel: '$79/mo',
-    description: 'For scaling businesses ready to grow',
+    description: 'For small teams',
+    tagline: 'Scale with powerful tools',
     popular: true,
+    standoutFeatures: [
+      'Unlimited products',
+      'AI content generation',
+      'Custom domain',
+      '5 staff accounts',
+      'Priority support',
+    ],
     limits: {
       stores: 3,
       products: -1,
@@ -169,7 +186,15 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     name: 'Business',
     price: 299,
     priceLabel: '$299/mo',
-    description: 'For established brands with advanced needs',
+    description: 'As your business scales',
+    tagline: 'Enterprise-grade features',
+    standoutFeatures: [
+      'Unlimited products',
+      'White label branding',
+      'Full API access',
+      '20 staff accounts',
+      'Dedicated account manager',
+    ],
     limits: {
       stores: 10,
       products: -1,
@@ -219,7 +244,15 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     name: 'Enterprise',
     price: 0,
     priceLabel: 'Custom',
-    description: 'Custom solutions for large enterprises',
+    description: 'Custom solutions',
+    tagline: 'Tailored for your needs',
+    standoutFeatures: [
+      'Everything in Business',
+      'Unlimited everything',
+      'SLA guarantee',
+      'Custom integrations',
+      'Dedicated support team',
+    ],
     limits: {
       stores: -1,
       products: -1,
@@ -306,26 +339,27 @@ export const FEATURE_DISPLAY: Record<string, { name: string; description: string
   slaGuarantee: { name: 'SLA Guarantee', description: 'Uptime and response guarantees' },
 };
 
-// Helper to get formatted features list for a plan
+// Helper to get formatted features list for a plan (returns standoutFeatures or fallback)
 export function getPlanFeaturesList(planId: PlanId): string[] {
   const plan = PLANS[planId];
+  
+  // Use standoutFeatures if available
+  if (plan.standoutFeatures && plan.standoutFeatures.length > 0) {
+    return plan.standoutFeatures;
+  }
+  
+  // Fallback to generated list
   const features: string[] = [];
-  
-  // Add limits
-  features.push(plan.limits.stores === -1 ? 'Unlimited Stores' : `${plan.limits.stores} Store${plan.limits.stores > 1 ? 's' : ''}`);
-  features.push(plan.limits.products === -1 ? 'Unlimited Products' : `${plan.limits.products} Products`);
-  
-  // Add key features
-  if (plan.features.allThemes) features.push('All 7 Themes');
-  if (plan.features.aiFeatures) features.push('AI Content Generation');
-  if (plan.features.customDomain) features.push('Custom Domain');
-  if (plan.features.catalogPriceRules) features.push('Price Rules');
-  if (plan.features.staffAccess) features.push('Staff Access');
-  if (plan.features.whiteLabel) features.push('White Label');
-  if (plan.features.apiAccess) features.push('API Access');
-  if (plan.features.prioritySupport) features.push('Priority Support');
-  if (plan.features.dedicatedManager) features.push('Dedicated Manager');
-  if (plan.features.slaGuarantee) features.push('SLA Guarantee');
+  if (plan.features.unlimitedProducts) features.push('Unlimited products');
+  else features.push(`${plan.limits.products} products`);
+  if (plan.features.allThemes) features.push('All 7 industry themes');
+  if (plan.features.aiFeatures) features.push('AI content generation');
+  if (plan.features.customDomain) features.push('Custom domain');
+  if (plan.features.staffAccess) features.push(`${plan.limits.staff} staff accounts`);
+  if (plan.features.whiteLabel) features.push('White label branding');
+  if (plan.features.apiAccess) features.push('Full API access');
+  if (plan.features.prioritySupport) features.push('Priority support');
+  if (plan.features.dedicatedManager) features.push('Dedicated manager');
   
   return features;
 }
