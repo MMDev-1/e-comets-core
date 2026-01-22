@@ -70,6 +70,9 @@ import {
 import { PageManager, CustomPage, defaultPages } from '@/components/dashboard/PageManager';
 import { MediaLibrary, MediaItem, MediaPicker } from '@/components/dashboard/MediaLibrary';
 import { SectionEditor } from '@/components/dashboard/pagebuilder/SectionEditor';
+import { TemplateManager, HomepageTemplate } from '@/components/dashboard/pagebuilder/TemplateManager';
+import { useSubscription } from '@/hooks/useSubscription';
+import { usePlanGating } from '@/hooks/usePlanGating';
 
 // Icon mapping for section types
 const sectionIcons: Record<string, React.FC<{ className?: string }>> = {
@@ -517,6 +520,10 @@ export default function PageBuilder() {
   const { toast } = useToast();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   
+  // Subscription check
+  const subscription = useSubscription(store);
+  const planGating = usePlanGating(store);
+  
   const [sections, setSections] = useState<SectionConfig[]>([]);
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
@@ -526,11 +533,14 @@ export default function PageBuilder() {
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [iframeReady, setIframeReady] = useState(false);
   
-  // Templates state
+  // Templates state (section templates)
   const [templates, setTemplates] = useState<SectionTemplate[]>([]);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [templateName, setTemplateName] = useState('');
   const [sectionToSave, setSectionToSave] = useState<SectionConfig | null>(null);
+  
+  // Homepage templates state
+  const [homepageTemplates, setHomepageTemplates] = useState<HomepageTemplate[]>([]);
   
   // Theme colors state
   const [themeColors, setThemeColors] = useState<Record<string, string>>({
@@ -666,18 +676,28 @@ export default function PageBuilder() {
     loadMedia();
   }, [store]);
 
-  // Switch page
+  // Switch page - Fixed to properly handle state transitions
   const handleSelectPage = useCallback((pageId: string) => {
-    // Save current sections to pagesSections
-    setPagesSections(prev => ({ ...prev, [currentPageId]: sections }));
+    if (pageId === currentPageId) return; // Skip if same page
     
-    // Load sections for new page
-    const newPageSections = pagesSections[pageId] || getDefaultSections(themeId);
-    setSections(newPageSections);
-    setCurrentPageId(pageId);
-    setSelectedSection(null);
-    sendToPreview(newPageSections);
-  }, [currentPageId, sections, pagesSections, themeId, sendToPreview]);
+    // Save current sections to pagesSections using functional update
+    setPagesSections(prev => {
+      const updated = { ...prev, [currentPageId]: sections };
+      
+      // Load sections for new page (using the updated state)
+      const newPageSections = updated[pageId] || getDefaultSections(themeId);
+      
+      // Update sections state
+      setSections(newPageSections);
+      setCurrentPageId(pageId);
+      setSelectedSection(null);
+      
+      // Send to preview
+      setTimeout(() => sendToPreview(newPageSections), 0);
+      
+      return updated;
+    });
+  }, [currentPageId, sections, themeId, sendToPreview]);
 
   // Page CRUD handlers
   const handleCreatePage = useCallback((page: Omit<CustomPage, 'id' | 'createdAt' | 'updatedAt'>) => {
@@ -1279,6 +1299,7 @@ export default function PageBuilder() {
               onUpdate={(updates) => handleUpdateSection(selectedSectionData.id, updates)}
               onClose={() => setSelectedSection(null)}
               onOpenMediaPicker={openMediaPicker}
+              storeId={store?.id}
             />
           </aside>
         )}
