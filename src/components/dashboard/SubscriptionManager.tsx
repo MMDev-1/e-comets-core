@@ -1,23 +1,20 @@
 // Merchant Subscription Manager - Complete subscription workflow
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
 import { useSubscription, getPlanName, SubscriptionPlan } from '@/hooks/useSubscription';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { PLANS, PlanId } from '@/lib/planConfig';
 import { PlanCard, InvoiceStatusBadge, SubscriptionStatusBadge } from './PlanCard';
 import { 
   Loader2, AlertTriangle, CheckCircle2, Clock, CreditCard, FileText, 
-  Banknote, Crown, Check, ArrowRight, XCircle, Phone, Calendar,
+  Banknote, Crown, Check, ArrowRight, XCircle, Phone,
   ShieldCheck, Zap, AlertCircle
 } from 'lucide-react';
 import { format, differenceInDays, addMonths } from 'date-fns';
@@ -53,7 +50,7 @@ interface PlatformSettings {
 const DISPLAY_PLANS: SubscriptionPlan[] = ['starter', 'grow', 'business'];
 
 export function SubscriptionManager() {
-  const { store, setStore, refetchStore } = useStore();
+  const { store, refetchStore } = useStore();
   const subscription = useSubscription(store);
   const { toast } = useToast();
   
@@ -84,15 +81,7 @@ export function SubscriptionManager() {
     business_price: '299',
   });
 
-  useEffect(() => {
-    fetchSettings();
-  }, []);
-
-  useEffect(() => {
-    if (store) fetchInvoices();
-  }, [store]);
-
-  async function fetchSettings() {
+  const fetchSettings = useCallback(async () => {
     const { data } = await supabase
       .from('subscription_settings')
       .select('setting_key, setting_value');
@@ -104,9 +93,9 @@ export function SubscriptionManager() {
       });
       setSettings(prev => ({ ...prev, ...settingsMap }));
     }
-  }
+  }, []);
 
-  async function fetchInvoices() {
+  const fetchInvoices = useCallback(async () => {
     if (!store) return;
     
     const { data } = await supabase
@@ -117,7 +106,15 @@ export function SubscriptionManager() {
 
     if (data) setInvoices(data as SubscriptionInvoice[]);
     setLoading(false);
-  }
+  }, [store]);
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
+
+  useEffect(() => {
+    if (store) fetchInvoices();
+  }, [store, fetchInvoices]);
 
   const getPlanPrice = (plan: SubscriptionPlan): number => {
     switch (plan) {
@@ -183,7 +180,6 @@ export function SubscriptionManager() {
     setChangingPlan(true);
     
     try {
-      // Update store plan
       const { error } = await supabase
         .from('stores')
         .update({ subscription_plan: selectedNewPlan })
@@ -191,7 +187,6 @@ export function SubscriptionManager() {
 
       if (error) throw error;
 
-      // Create invoice for new plan if not in trial
       if (store.subscription_status !== 'trial') {
         await createInvoice(selectedNewPlan);
       }
@@ -273,23 +268,37 @@ export function SubscriptionManager() {
     setSubmittingPayment(false);
   };
 
-  // Cancel subscription
+  // Cancel subscription - FIXED
   const handleCancelSubscription = async () => {
     if (!store) return;
     
     setCanceling(true);
     
-    const { error } = await supabase
-      .from('stores')
-      .update({ subscription_status: 'canceled' })
-      .eq('id', store.id);
+    try {
+      const { error } = await supabase
+        .from('stores')
+        .update({ 
+          subscription_status: 'canceled',
+          is_active: false 
+        })
+        .eq('id', store.id);
 
-    if (error) {
-      toast({ title: 'Error', description: 'Failed to cancel subscription', variant: 'destructive' });
-    } else {
-      toast({ title: 'Subscription Canceled', description: 'Your subscription has been canceled.' });
+      if (error) throw error;
+      
+      toast({ 
+        title: 'Subscription Canceled', 
+        description: 'Your subscription has been canceled. You can resubscribe anytime.' 
+      });
+      
       await refetchStore();
       setCancelDialogOpen(false);
+    } catch (error: any) {
+      console.error('Cancel error:', error);
+      toast({ 
+        title: 'Error', 
+        description: error.message || 'Failed to cancel subscription', 
+        variant: 'destructive' 
+      });
     }
     
     setCanceling(false);
@@ -392,11 +401,11 @@ export function SubscriptionManager() {
                 Subscribe Now - ${getPlanPrice(subscription.plan)}/mo
               </Button>
             )}
-            {store?.subscription_status === 'active' && (
+            {(store?.subscription_status === 'active' || store?.subscription_status === 'trial') && (
               <Button 
                 variant="outline" 
                 onClick={() => setCancelDialogOpen(true)}
-                className="text-muted-foreground"
+                className="text-muted-foreground hover:text-destructive hover:border-destructive"
               >
                 Cancel Subscription
               </Button>
@@ -678,7 +687,7 @@ export function SubscriptionManager() {
               <AlertTitle>What happens when you cancel</AlertTitle>
               <AlertDescription>
                 <ul className="mt-2 space-y-1 text-sm">
-                  <li>• Your store will be deactivated</li>
+                  <li>• Your store will be deactivated immediately</li>
                   <li>• Customers won't be able to access your store</li>
                   <li>• Your data will be preserved for 30 days</li>
                   <li>• You can resubscribe anytime to reactivate</li>
