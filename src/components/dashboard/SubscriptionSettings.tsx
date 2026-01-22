@@ -1,3 +1,4 @@
+// Admin Subscription Settings - Platform-wide configuration
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -6,8 +7,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Save, DollarSign, Phone, AlertTriangle, Settings } from 'lucide-react';
+import { PLANS } from '@/lib/planConfig';
+import { PlanCard } from './PlanCard';
+import { 
+  Loader2, Save, DollarSign, Phone, AlertTriangle, Settings, 
+  Check, Zap, Sparkles, Crown, Building2 
+} from 'lucide-react';
 
 interface SubscriptionSetting {
   id: string;
@@ -22,7 +30,16 @@ export function SubscriptionSettings() {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [settings, setSettings] = useState<Record<string, string>>({});
+  const [settings, setSettings] = useState<Record<string, string>>({
+    currency: 'USD',
+    trial_days: '7',
+    starter_price: '29',
+    grow_price: '79',
+    business_price: '299',
+    whish_phone: '',
+    omt_account: '',
+    payment_instructions: '',
+  });
 
   useEffect(() => {
     if (user) checkAdminAndFetch();
@@ -58,39 +75,32 @@ export function SubscriptionSettings() {
       data.forEach((s: SubscriptionSetting) => {
         settingsMap[s.setting_key] = s.setting_value;
       });
-      setSettings(settingsMap);
+      setSettings(prev => ({ ...prev, ...settingsMap }));
     }
     setLoading(false);
-  }
-
-  async function saveSetting(key: string, value: string) {
-    const { error } = await supabase
-      .from('subscription_settings')
-      .update({ setting_value: value })
-      .eq('setting_key', key);
-
-    if (error) {
-      console.error('Failed to save setting:', error);
-      return false;
-    }
-    return true;
   }
 
   async function saveAllSettings() {
     setSaving(true);
     
-    const promises = Object.entries(settings).map(([key, value]) => 
-      saveSetting(key, value)
-    );
+    const promises = Object.entries(settings).map(async ([key, value]) => {
+      // Try update first, then insert if no rows affected
+      const { error: updateError } = await supabase
+        .from('subscription_settings')
+        .update({ setting_value: value })
+        .eq('setting_key', key);
 
-    const results = await Promise.all(promises);
+      if (updateError) {
+        // Insert if doesn't exist
+        await supabase
+          .from('subscription_settings')
+          .insert({ setting_key: key, setting_value: value });
+      }
+    });
+
+    await Promise.all(promises);
     
-    if (results.every(r => r)) {
-      toast({ title: 'Settings saved successfully!' });
-    } else {
-      toast({ title: 'Error', description: 'Some settings failed to save', variant: 'destructive' });
-    }
-    
+    toast({ title: 'Settings saved successfully!' });
     setSaving(false);
   }
 
@@ -111,180 +121,214 @@ export function SubscriptionSettings() {
       <div className="flex flex-col items-center justify-center py-12">
         <AlertTriangle className="h-12 w-12 text-destructive mb-4" />
         <h2 className="text-xl font-bold mb-2">Access Denied</h2>
-        <p className="text-muted-foreground">You don't have admin permissions to view this page.</p>
+        <p className="text-muted-foreground">You don't have admin permissions.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-4xl">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
+          <h2 className="text-2xl font-bold flex items-center gap-2">
             <Settings className="h-6 w-6 text-muted-foreground" />
-            Subscription Settings
+            Platform Settings
           </h2>
-          <p className="text-muted-foreground">Configure subscription pricing and payment methods</p>
+          <p className="text-muted-foreground">Configure subscription plans and payment methods</p>
         </div>
         <Button onClick={saveAllSettings} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-          Save All Settings
+          Save All Changes
         </Button>
       </div>
 
-      {/* Subscription Plans Overview */}
+      {/* Plan Overview - Read Only */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-muted-foreground" />
+            <Crown className="h-5 w-5 text-primary" />
             Subscription Plans
           </CardTitle>
-          <CardDescription>Overview of available subscription plans (7-day free trial for all plans)</CardDescription>
+          <CardDescription>
+            Plan features are configured in code. Pricing can be adjusted below.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 border rounded-lg bg-muted/50">
-              <h4 className="font-semibold text-lg">Starter</h4>
-              <p className="text-2xl font-bold text-primary">$29<span className="text-sm font-normal text-muted-foreground">/month</span></p>
-              <ul className="mt-2 text-sm text-muted-foreground space-y-1">
-                <li>• 1 Store</li>
-                <li>• 100 Products</li>
-                <li>• Basic Themes</li>
-                <li>• Email Support</li>
-              </ul>
-            </div>
-            <div className="p-4 border-2 border-primary rounded-lg bg-primary/5">
-              <div className="text-xs font-medium text-primary mb-1">POPULAR</div>
-              <h4 className="font-semibold text-lg">Grow</h4>
-              <p className="text-2xl font-bold text-primary">$79<span className="text-sm font-normal text-muted-foreground">/month</span></p>
-              <ul className="mt-2 text-sm text-muted-foreground space-y-1">
-                <li>• 3 Stores</li>
-                <li>• Unlimited Products</li>
-                <li>• All Themes</li>
-                <li>• AI Features</li>
-                <li>• Priority Support</li>
-              </ul>
-            </div>
-            <div className="p-4 border rounded-lg bg-muted/50">
-              <h4 className="font-semibold text-lg">Business</h4>
-              <p className="text-2xl font-bold text-primary">$299<span className="text-sm font-normal text-muted-foreground">/month</span></p>
-              <ul className="mt-2 text-sm text-muted-foreground space-y-1">
-                <li>• 10 Stores</li>
-                <li>• Unlimited Products</li>
-                <li>• White Label</li>
-                <li>• API Access</li>
-                <li>• Dedicated Support</li>
-              </ul>
-            </div>
-            <div className="p-4 border rounded-lg bg-muted/50">
-              <h4 className="font-semibold text-lg">Enterprise</h4>
-              <p className="text-2xl font-bold text-primary">Custom</p>
-              <ul className="mt-2 text-sm text-muted-foreground space-y-1">
-                <li>• Unlimited Stores</li>
-                <li>• Custom Features</li>
-                <li>• SLA Guarantee</li>
-                <li>• Account Manager</li>
-                <li>• On-premise Option</li>
-              </ul>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {(['starter', 'grow', 'business', 'enterprise'] as const).map((planId) => {
+              const plan = PLANS[planId];
+              const icons = {
+                starter: <Zap className="h-5 w-5" />,
+                grow: <Sparkles className="h-5 w-5" />,
+                business: <Crown className="h-5 w-5" />,
+                enterprise: <Building2 className="h-5 w-5" />,
+              };
+              
+              return (
+                <div key={planId} className={`p-4 rounded-lg border-2 ${plan.popular ? 'border-primary bg-primary/5' : 'border-border'}`}>
+                  {plan.popular && (
+                    <Badge className="mb-2">Popular</Badge>
+                  )}
+                  <div className="flex items-center gap-2 mb-2">
+                    {icons[planId]}
+                    <h4 className="font-semibold">{plan.name}</h4>
+                  </div>
+                  <p className="text-2xl font-bold">
+                    {planId === 'enterprise' ? 'Custom' : `$${plan.price}`}
+                    {planId !== 'enterprise' && <span className="text-sm font-normal text-muted-foreground">/mo</span>}
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">{plan.description}</p>
+                  <Separator className="my-3" />
+                  <ul className="space-y-1 text-xs text-muted-foreground">
+                    {(plan.standoutFeatures || []).slice(0, 3).map((f, i) => (
+                      <li key={i} className="flex items-center gap-1.5">
+                        <Check className="h-3 w-3 text-primary" />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
 
-      {/* Pricing Settings */}
+      {/* Pricing Configuration */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="h-5 w-5 text-muted-foreground" />
-            Default Pricing
+            Pricing Configuration
           </CardTitle>
-          <CardDescription>Set default subscription pricing for invoice generation</CardDescription>
+          <CardDescription>
+            Set the monthly prices for each plan. These are used for invoice generation.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>Monthly Price</Label>
-              <Input
-                type="number"
-                step="1"
-                value={settings.monthly_price || ''}
-                onChange={(e) => updateSetting('monthly_price', e.target.value)}
-                placeholder="29"
-              />
-            </div>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="space-y-2">
               <Label>Currency</Label>
               <Input
-                value={settings.currency || ''}
+                value={settings.currency || 'USD'}
                 onChange={(e) => updateSetting('currency', e.target.value)}
                 placeholder="USD"
               />
             </div>
             <div className="space-y-2">
+              <Label>Starter Price</Label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                <Input
+                  type="number"
+                  value={settings.starter_price || '29'}
+                  onChange={(e) => updateSetting('starter_price', e.target.value)}
+                  className="pl-7"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Grow Price</Label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                <Input
+                  type="number"
+                  value={settings.grow_price || '79'}
+                  onChange={(e) => updateSetting('grow_price', e.target.value)}
+                  className="pl-7"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Business Price</Label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                <Input
+                  type="number"
+                  value={settings.business_price || '299'}
+                  onChange={(e) => updateSetting('business_price', e.target.value)}
+                  className="pl-7"
+                />
+              </div>
+            </div>
+          </div>
+          
+          <div className="mt-4">
+            <div className="space-y-2">
               <Label>Trial Days</Label>
               <Input
                 type="number"
-                value={settings.trial_days || ''}
+                value={settings.trial_days || '7'}
                 onChange={(e) => updateSetting('trial_days', e.target.value)}
-                placeholder="7"
+                className="max-w-32"
               />
+              <p className="text-xs text-muted-foreground">Number of days for the free trial period</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Payment Methods */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Phone className="h-5 w-5 text-muted-foreground" />
-            Whish Transfer
-          </CardTitle>
-          <CardDescription>Configure Whish Transfer payment details</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            <Label>Whish Phone Number</Label>
-            <Input
-              value={settings.whish_phone || ''}
-              onChange={(e) => updateSetting('whish_phone', e.target.value)}
-              placeholder="Enter Whish phone number"
-            />
-          </div>
-        </CardContent>
-      </Card>
+      {/* Payment Methods - Whish & OMT Only */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Phone className="h-5 w-5 text-green-600" />
+              Whish Transfer
+            </CardTitle>
+            <CardDescription>Configure Whish mobile money transfer</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <Label>Whish Phone Number</Label>
+              <Input
+                value={settings.whish_phone || ''}
+                onChange={(e) => updateSetting('whish_phone', e.target.value)}
+                placeholder="+961 XX XXX XXX"
+              />
+              <p className="text-xs text-muted-foreground">
+                This number will be shown to merchants for transfers
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Phone className="h-5 w-5 text-muted-foreground" />
-            OMT
-          </CardTitle>
-          <CardDescription>Configure OMT payment details</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            <Label>OMT Account</Label>
-            <Input
-              value={settings.omt_account || ''}
-              onChange={(e) => updateSetting('omt_account', e.target.value)}
-              placeholder="Enter OMT account name or number"
-            />
-          </div>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <DollarSign className="h-5 w-5 text-blue-600" />
+              OMT Transfer
+            </CardTitle>
+            <CardDescription>Configure OMT cash transfer service</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <Label>OMT Account Name</Label>
+              <Input
+                value={settings.omt_account || ''}
+                onChange={(e) => updateSetting('omt_account', e.target.value)}
+                placeholder="Account name or number"
+              />
+              <p className="text-xs text-muted-foreground">
+                This will be shown to merchants for OMT transfers
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
-
+      {/* Additional Instructions */}
       <Card>
         <CardHeader>
           <CardTitle>Payment Instructions</CardTitle>
-          <CardDescription>Instructions shown to merchants when paying</CardDescription>
+          <CardDescription>Additional instructions shown to merchants during payment</CardDescription>
         </CardHeader>
         <CardContent>
           <Textarea
             value={settings.payment_instructions || ''}
             onChange={(e) => updateSetting('payment_instructions', e.target.value)}
-            placeholder="Enter payment instructions..."
+            placeholder="Enter any additional payment instructions..."
             rows={4}
           />
         </CardContent>

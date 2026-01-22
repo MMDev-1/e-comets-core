@@ -1,15 +1,27 @@
+// Merchant Subscription Manager - Complete subscription workflow
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
-import { useSubscription, getPlanName, getPlanPrice, SubscriptionPlan, getPlanFeatures } from '@/hooks/useSubscription';
+import { useSubscription, getPlanName, SubscriptionPlan } from '@/hooks/useSubscription';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, AlertTriangle, CheckCircle2, Clock, CreditCard, FileText, Banknote, Building, Crown, Check, ArrowRight } from 'lucide-react';
+import { PLANS, PlanId } from '@/lib/planConfig';
+import { PlanCard, InvoiceStatusBadge, SubscriptionStatusBadge } from './PlanCard';
+import { 
+  Loader2, AlertTriangle, CheckCircle2, Clock, CreditCard, FileText, 
+  Banknote, Crown, Check, ArrowRight, XCircle, Phone, Calendar,
+  ShieldCheck, Zap, AlertCircle
+} from 'lucide-react';
 import { format, differenceInDays, addMonths } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 interface SubscriptionInvoice {
   id: string;
@@ -27,14 +39,10 @@ interface SubscriptionInvoice {
   created_at: string;
 }
 
-interface SubscriptionSettings {
-  monthly_price: string;
+interface PlatformSettings {
   currency: string;
   whish_phone: string;
   omt_account: string;
-  bank_name: string;
-  bank_account: string;
-  bank_iban: string;
   payment_instructions: string;
   trial_days: string;
   starter_price: string;
@@ -42,29 +50,34 @@ interface SubscriptionSettings {
   business_price: string;
 }
 
-const ALL_PLANS: SubscriptionPlan[] = ['starter', 'grow', 'business', 'enterprise'];
+const DISPLAY_PLANS: SubscriptionPlan[] = ['starter', 'grow', 'business'];
 
 export function SubscriptionManager() {
-  const { store, setStore } = useStore();
+  const { store, setStore, refetchStore } = useStore();
   const subscription = useSubscription(store);
   const { toast } = useToast();
+  
   const [invoices, setInvoices] = useState<SubscriptionInvoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [submittingPayment, setSubmittingPayment] = useState(false);
   const [paymentReference, setPaymentReference] = useState('');
-  const [selectedMethod, setSelectedMethod] = useState<string>('whish_transfer');
+  const [selectedMethod, setSelectedMethod] = useState<'whish' | 'omt'>('whish');
+  
+  // Plan change dialog
   const [changePlanDialogOpen, setChangePlanDialogOpen] = useState(false);
   const [selectedNewPlan, setSelectedNewPlan] = useState<SubscriptionPlan | null>(null);
   const [changingPlan, setChangingPlan] = useState(false);
-  const [settings, setSettings] = useState<SubscriptionSettings>({
-    monthly_price: '29',
+  
+  // Cancel dialog
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [canceling, setCanceling] = useState(false);
+  
+  // Platform settings
+  const [settings, setSettings] = useState<PlatformSettings>({
     currency: 'USD',
     whish_phone: '',
     omt_account: '',
-    bank_name: '',
-    bank_account: '',
-    bank_iban: '',
-    payment_instructions: 'Please transfer the subscription amount using one of the methods below.',
+    payment_instructions: '',
     trial_days: '7',
     starter_price: '29',
     grow_price: '79',
@@ -85,7 +98,7 @@ export function SubscriptionManager() {
       .select('setting_key, setting_value');
 
     if (data) {
-      const settingsMap: any = {};
+      const settingsMap: Record<string, string> = {};
       data.forEach((s: { setting_key: string; setting_value: string }) => {
         settingsMap[s.setting_key] = s.setting_value;
       });
@@ -96,108 +109,81 @@ export function SubscriptionManager() {
   async function fetchInvoices() {
     if (!store) return;
     
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from('subscription_invoices')
       .select('*')
       .eq('store_id', store.id)
       .order('created_at', { ascending: false });
 
-    if (!error && data) {
-      setInvoices(data as SubscriptionInvoice[]);
-    }
+    if (data) setInvoices(data as SubscriptionInvoice[]);
     setLoading(false);
   }
 
-  const getPlanPriceValue = (plan: SubscriptionPlan): number => {
+  const getPlanPrice = (plan: SubscriptionPlan): number => {
     switch (plan) {
       case 'starter': return parseFloat(settings.starter_price) || 29;
       case 'grow': return parseFloat(settings.grow_price) || 79;
       case 'business': return parseFloat(settings.business_price) || 299;
-      case 'enterprise': return 0; // Custom pricing
+      case 'enterprise': return 0;
       default: return 29;
     }
   };
 
-  const currency = settings.currency || 'USD';
-
-  const getPaymentInstructions = (amount: number) => ({
-    whish_transfer: {
-      label: 'Whish Transfer',
-      icon: Banknote,
-      instructions: settings.whish_phone 
-        ? `To pay via Whish Transfer:\n1. Open your Whish app\n2. Transfer $${amount} to: ${settings.whish_phone}\n3. Save the transaction reference number\n4. Enter the reference below to confirm payment`
-        : 'Whish Transfer is not configured. Please contact support.',
-    },
-    omt_transfer: {
-      label: 'OMT Transfer',
-      icon: Building,
-      instructions: settings.omt_account
-        ? `To pay via OMT:\n1. Visit your nearest OMT agent\n2. Send $${amount} to: ${settings.omt_account}\n3. Keep your receipt with the transaction number\n4. Enter the reference below to confirm payment`
-        : 'OMT Transfer is not configured. Please contact support.',
-    },
-    bank_transfer: {
-      label: 'Bank Transfer',
-      icon: CreditCard,
-      instructions: settings.bank_name
-        ? `Bank Transfer Details:\nBank: ${settings.bank_name}\nAccount: ${settings.bank_account}\nIBAN: ${settings.bank_iban}\nAmount: $${amount}\nReference: Your store name`
-        : 'Bank Transfer is not configured. Please contact support.',
-    },
-  });
-
   const getSubscriptionStatus = () => {
-    if (!store) return { status: 'unknown', daysLeft: 0, color: 'secondary' };
+    if (!store) return { label: 'Unknown', variant: 'secondary' as const, urgent: false };
 
     const trialEnds = store.trial_ends_at ? new Date(store.trial_ends_at) : null;
-    const subscriptionStatus = store.subscription_status;
+    const status = store.subscription_status;
 
-    if (subscriptionStatus === 'active') {
-      return { status: 'Active', daysLeft: null, color: 'default' as const };
+    if (status === 'active') {
+      return { label: 'Active', variant: 'default' as const, urgent: false, daysLeft: null };
     }
 
-    if (subscriptionStatus === 'trial' && trialEnds) {
+    if (status === 'trial' && trialEnds) {
       const daysLeft = differenceInDays(trialEnds, new Date());
       if (daysLeft > 7) {
-        return { status: 'Trial', daysLeft, color: 'secondary' as const };
+        return { label: 'Trial', variant: 'secondary' as const, urgent: false, daysLeft };
       } else if (daysLeft > 0) {
-        return { status: 'Trial Ending', daysLeft, color: 'warning' as const };
+        return { label: 'Trial Ending', variant: 'warning' as const, urgent: true, daysLeft };
       } else {
-        return { status: 'Trial Expired', daysLeft: 0, color: 'destructive' as const };
+        return { label: 'Trial Expired', variant: 'destructive' as const, urgent: true, daysLeft: 0 };
       }
     }
 
-    if (subscriptionStatus === 'past_due') {
-      return { status: 'Past Due', daysLeft: null, color: 'destructive' as const };
+    if (status === 'past_due') {
+      return { label: 'Past Due', variant: 'destructive' as const, urgent: true };
     }
 
-    if (subscriptionStatus === 'canceled') {
-      return { status: 'Canceled', daysLeft: null, color: 'destructive' as const };
+    if (status === 'canceled') {
+      return { label: 'Canceled', variant: 'outline' as const, urgent: false };
     }
 
-    if (subscriptionStatus === 'paused') {
-      return { status: 'Paused', daysLeft: null, color: 'warning' as const };
-    }
-
-    return { status: 'Unknown', daysLeft: null, color: 'secondary' as const };
+    return { label: status || 'Unknown', variant: 'secondary' as const, urgent: false };
   };
 
-  const subscriptionInfo = getSubscriptionStatus();
-  const hasPendingInvoice = invoices.some(inv => inv.status === 'pending');
+  const statusInfo = getSubscriptionStatus();
   const pendingInvoice = invoices.find(inv => inv.status === 'pending');
+  const awaitingVerification = pendingInvoice?.payment_reference;
 
-  async function handleChangePlan(newPlan: SubscriptionPlan) {
-    if (!store || newPlan === subscription.plan) return;
-    
-    setSelectedNewPlan(newPlan);
+  // Handle plan selection
+  const handleSelectPlan = (planId: PlanId) => {
+    if (planId === 'enterprise') {
+      window.open('mailto:support@ecomets.com?subject=Enterprise Plan Inquiry', '_blank');
+      return;
+    }
+    if (planId === subscription.plan) return;
+    setSelectedNewPlan(planId);
     setChangePlanDialogOpen(true);
-  }
+  };
 
-  async function confirmPlanChange() {
+  // Confirm plan change
+  const confirmPlanChange = async () => {
     if (!store || !selectedNewPlan) return;
     
     setChangingPlan(true);
     
     try {
-      // Update the store's subscription plan
+      // Update store plan
       const { error } = await supabase
         .from('stores')
         .update({ subscription_plan: selectedNewPlan })
@@ -205,68 +191,71 @@ export function SubscriptionManager() {
 
       if (error) throw error;
 
-      // Update local state
-      setStore({ ...store, subscription_plan: selectedNewPlan } as any);
+      // Create invoice for new plan if not in trial
+      if (store.subscription_status !== 'trial') {
+        await createInvoice(selectedNewPlan);
+      }
+
+      await refetchStore();
       
       toast({ 
-        title: 'Plan Updated!', 
-        description: `Your subscription has been changed to ${getPlanName(selectedNewPlan)}.` 
+        title: 'Plan Changed!', 
+        description: `You've switched to the ${getPlanName(selectedNewPlan)} plan.` 
       });
       
       setChangePlanDialogOpen(false);
       setSelectedNewPlan(null);
-      
-      // Create a new invoice for the plan change if needed
-      if (store.subscription_status === 'active') {
-        await createInvoiceForPlan(selectedNewPlan);
-      }
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     }
     
     setChangingPlan(false);
-  }
+  };
 
-  async function createInvoiceForPlan(plan: SubscriptionPlan) {
+  // Create invoice
+  const createInvoice = async (plan: SubscriptionPlan = subscription.plan) => {
     if (!store) return;
 
-    const amount = getPlanPriceValue(plan);
-    if (amount === 0) return; // Enterprise is custom
+    const amount = getPlanPrice(plan);
+    if (amount === 0) return;
 
     const now = new Date();
-    const invoiceNumber = `INV-${store.slug.toUpperCase()}-${format(now, 'yyyyMMdd')}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
+    const invoiceNumber = `INV-${store.slug.toUpperCase().slice(0, 6)}-${format(now, 'yyyyMMdd')}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
 
-    await supabase
+    const { error } = await supabase
       .from('subscription_invoices')
       .insert({
         store_id: store.id,
         invoice_number: invoiceNumber,
-        amount: amount,
-        currency: currency,
+        amount,
+        currency: settings.currency || 'USD',
         status: 'pending',
         period_start: now.toISOString(),
         period_end: addMonths(now, 1).toISOString(),
         due_date: addMonths(now, 1).toISOString(),
-        notes: `Plan change to ${getPlanName(plan)}`,
+        notes: `${getPlanName(plan)} Plan - Monthly Subscription`,
       });
 
-    fetchInvoices();
-  }
-
-  async function handleSubmitPayment() {
-    if (!paymentReference.trim() || !pendingInvoice) {
-      toast({ title: 'Error', description: 'Please enter a payment reference', variant: 'destructive' });
-      return;
+    if (error) {
+      toast({ title: 'Error', description: 'Failed to create invoice', variant: 'destructive' });
+    } else {
+      toast({ title: 'Invoice Created', description: 'Please complete payment to activate.' });
+      fetchInvoices();
     }
+  };
+
+  // Submit payment reference
+  const handleSubmitPayment = async () => {
+    if (!paymentReference.trim() || !pendingInvoice) return;
 
     setSubmittingPayment(true);
 
     const { error } = await supabase
       .from('subscription_invoices')
       .update({
-        payment_method: selectedMethod,
+        payment_method: selectedMethod === 'whish' ? 'whish_transfer' : 'omt_transfer',
         payment_reference: paymentReference.trim(),
-        notes: `Payment submitted on ${format(new Date(), 'PPpp')}. Awaiting verification.`,
+        notes: `${pendingInvoice.notes || ''}\nPayment submitted: ${format(new Date(), 'PPpp')}`,
       })
       .eq('id', pendingInvoice.id);
 
@@ -275,54 +264,35 @@ export function SubscriptionManager() {
     } else {
       toast({ 
         title: 'Payment Submitted!', 
-        description: 'We will verify your payment and activate your subscription within 24 hours.' 
+        description: 'We will verify your payment within 24 hours.' 
       });
       setPaymentReference('');
       fetchInvoices();
     }
 
     setSubmittingPayment(false);
-  }
+  };
 
-  async function createInvoice() {
+  // Cancel subscription
+  const handleCancelSubscription = async () => {
     if (!store) return;
-
-    const amount = getPlanPriceValue(subscription.plan);
-    const now = new Date();
-    const invoiceNumber = `INV-${store.slug.toUpperCase()}-${format(now, 'yyyyMMdd')}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
-
+    
+    setCanceling(true);
+    
     const { error } = await supabase
-      .from('subscription_invoices')
-      .insert({
-        store_id: store.id,
-        invoice_number: invoiceNumber,
-        amount: amount,
-        currency: currency,
-        status: 'pending',
-        period_start: now.toISOString(),
-        period_end: addMonths(now, 1).toISOString(),
-        due_date: addMonths(now, 1).toISOString(),
-      });
+      .from('stores')
+      .update({ subscription_status: 'canceled' })
+      .eq('id', store.id);
 
     if (error) {
-      toast({ title: 'Error', description: 'Failed to create invoice', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Failed to cancel subscription', variant: 'destructive' });
     } else {
-      toast({ title: 'Invoice created!' });
-      fetchInvoices();
+      toast({ title: 'Subscription Canceled', description: 'Your subscription has been canceled.' });
+      await refetchStore();
+      setCancelDialogOpen(false);
     }
-  }
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'paid':
-        return <Badge className="bg-green-500">Paid</Badge>;
-      case 'pending':
-        return <Badge variant="outline" className="border-amber-500 text-amber-600">Pending</Badge>;
-      case 'overdue':
-        return <Badge variant="destructive">Overdue</Badge>;
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
+    
+    setCanceling(false);
   };
 
   if (loading) {
@@ -333,211 +303,259 @@ export function SubscriptionManager() {
     );
   }
 
-  const PAYMENT_INSTRUCTIONS = getPaymentInstructions(pendingInvoice?.amount || getPlanPriceValue(subscription.plan));
-
   return (
-    <div className="space-y-6 max-w-4xl">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Subscription</h2>
-        <p className="text-muted-foreground">Manage your store subscription and billing</p>
+    <div className="space-y-6 max-w-5xl">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold flex items-center gap-2">
+            <Crown className="h-6 w-6 text-primary" />
+            Subscription
+          </h2>
+          <p className="text-muted-foreground">Manage your plan and billing</p>
+        </div>
+        <SubscriptionStatusBadge status={store?.subscription_status || 'unknown'} />
       </div>
 
-      {/* Subscription Status Alert */}
-      {(subscriptionInfo.status === 'Trial Ending' || subscriptionInfo.status === 'Trial Expired' || subscriptionInfo.status === 'Past Due') && (
+      {/* Urgent Alerts */}
+      {statusInfo.urgent && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>
-            {subscriptionInfo.status === 'Trial Ending' && `Your trial ends in ${subscriptionInfo.daysLeft} days`}
-            {subscriptionInfo.status === 'Trial Expired' && 'Your trial has expired'}
-            {subscriptionInfo.status === 'Past Due' && 'Your subscription payment is overdue'}
+            {statusInfo.label === 'Trial Ending' && `Your trial ends in ${statusInfo.daysLeft} days`}
+            {statusInfo.label === 'Trial Expired' && 'Your trial has expired'}
+            {statusInfo.label === 'Past Due' && 'Payment overdue'}
           </AlertTitle>
           <AlertDescription>
-            {subscriptionInfo.status === 'Trial Ending' && 'Subscribe now to keep your store active.'}
-            {subscriptionInfo.status === 'Trial Expired' && 'Your store is currently inactive. Subscribe to reactivate.'}
-            {subscriptionInfo.status === 'Past Due' && 'Please complete your payment to keep your store active.'}
+            {statusInfo.label === 'Trial Ending' && 'Subscribe now to keep your store active after the trial.'}
+            {statusInfo.label === 'Trial Expired' && 'Your store is locked. Subscribe to reactivate.'}
+            {statusInfo.label === 'Past Due' && 'Please complete payment to keep your store running.'}
           </AlertDescription>
         </Alert>
       )}
 
-      {/* Available Plans */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-primary" />
-            Subscription Plans
-          </CardTitle>
-          <CardDescription>Choose the plan that fits your business. Click to switch plans.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {ALL_PLANS.map((planId) => {
-              const isCurrentPlan = subscription.plan === planId;
-              const planPrice = getPlanPriceValue(planId);
-              return (
-                <div 
-                  key={planId}
-                  onClick={() => !isCurrentPlan && planId !== 'enterprise' && handleChangePlan(planId)}
-                  className={`p-4 rounded-lg border-2 transition-all cursor-pointer ${
-                    isCurrentPlan 
-                      ? 'border-primary bg-primary/5 cursor-default' 
-                      : 'border-border hover:border-primary/50 hover:bg-muted/50'
-                  }`}
-                >
-                  {isCurrentPlan && (
-                    <Badge className="mb-2">Current Plan</Badge>
-                  )}
-                  <h4 className="font-semibold text-lg">{getPlanName(planId)}</h4>
-                  <p className="text-2xl font-bold text-primary">
-                    {planId === 'enterprise' ? 'Custom' : `$${planPrice}/mo`}
-                  </p>
-                  <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
-                    {getPlanFeatures(planId).slice(0, 4).map((f, i) => (
-                      <li key={i} className="flex items-center gap-2">
-                        <Check className="h-3 w-3 text-primary" />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                  {!isCurrentPlan && planId !== 'enterprise' && (
-                    <Button variant="outline" size="sm" className="w-full mt-3">
-                      Switch to {getPlanName(planId)}
-                    </Button>
-                  )}
-                  {planId === 'enterprise' && !isCurrentPlan && (
-                    <Button variant="outline" size="sm" className="w-full mt-3">
-                      Contact Sales
-                    </Button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+      {/* Awaiting Verification Notice */}
+      {awaitingVerification && (
+        <Alert className="border-amber-200 bg-amber-50 dark:bg-amber-950/20">
+          <Clock className="h-4 w-4 text-amber-600" />
+          <AlertTitle className="text-amber-800 dark:text-amber-200">Payment Under Review</AlertTitle>
+          <AlertDescription className="text-amber-700 dark:text-amber-300">
+            Your payment (Ref: {pendingInvoice?.payment_reference}) is being verified. This usually takes up to 24 hours.
+          </AlertDescription>
+        </Alert>
+      )}
 
-      {/* Current Plan */}
+      {/* Current Plan Summary */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5" />
-                Current Status
+                <ShieldCheck className="h-5 w-5 text-primary" />
+                Current Plan
               </CardTitle>
-              <CardDescription>Your subscription status and payment</CardDescription>
-            </div>
-            <Badge variant={subscriptionInfo.color as any} className="text-sm">
-              {subscriptionInfo.status}
-              {subscriptionInfo.daysLeft !== null && ` (${subscriptionInfo.daysLeft} days left)`}
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-            <div>
-              <h4 className="font-semibold">{getPlanName(subscription.plan)} Plan</h4>
-              <p className="text-sm text-muted-foreground">
-                {subscription.isTrial ? '7-day free trial' : subscription.isActive ? 'Active subscription' : 'Inactive'}
-              </p>
+              <CardDescription>
+                {subscription.isTrial 
+                  ? `${parseInt(settings.trial_days) || 7}-day free trial`
+                  : subscription.isActive ? 'Active subscription' : 'Inactive'}
+              </CardDescription>
             </div>
             <div className="text-right">
-              <p className="text-2xl font-bold">${getPlanPriceValue(subscription.plan)}/mo</p>
+              <p className="text-3xl font-bold">${getPlanPrice(subscription.plan)}</p>
+              <p className="text-sm text-muted-foreground">/month</p>
             </div>
           </div>
-
-          {store?.trial_ends_at && store.subscription_status === 'trial' && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Clock className="h-4 w-4" />
-              Trial ends: {format(new Date(store.trial_ends_at), 'PPP')}
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between p-4 rounded-lg bg-muted/50 mb-4">
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center text-primary-foreground">
+                <Zap className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg">{getPlanName(subscription.plan)}</h3>
+                <p className="text-sm text-muted-foreground">{PLANS[subscription.plan]?.description}</p>
+              </div>
             </div>
-          )}
+            {store?.trial_ends_at && store.subscription_status === 'trial' && (
+              <div className="text-right">
+                <p className="text-sm text-muted-foreground">Trial ends</p>
+                <p className="font-medium">{format(new Date(store.trial_ends_at), 'MMM d, yyyy')}</p>
+              </div>
+            )}
+          </div>
 
-          {!hasPendingInvoice && store?.subscription_status !== 'active' && (
-            <Button onClick={createInvoice} className="w-full">
-              Subscribe Now - ${getPlanPriceValue(subscription.plan)}/mo
-            </Button>
-          )}
+          <div className="flex gap-3">
+            {!pendingInvoice && store?.subscription_status !== 'active' && (
+              <Button onClick={() => createInvoice()} className="flex-1">
+                <CreditCard className="h-4 w-4 mr-2" />
+                Subscribe Now - ${getPlanPrice(subscription.plan)}/mo
+              </Button>
+            )}
+            {store?.subscription_status === 'active' && (
+              <Button 
+                variant="outline" 
+                onClick={() => setCancelDialogOpen(true)}
+                className="text-muted-foreground"
+              >
+                Cancel Subscription
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
 
       {/* Payment Section */}
-      {pendingInvoice && (
-        <Card>
+      {pendingInvoice && !awaitingVerification && (
+        <Card className="border-primary">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Banknote className="h-5 w-5" />
+              <Banknote className="h-5 w-5 text-primary" />
               Complete Payment
             </CardTitle>
             <CardDescription>
-              Invoice #{pendingInvoice.invoice_number} - ${pendingInvoice.amount} {pendingInvoice.currency}
+              Invoice #{pendingInvoice.invoice_number} • ${pendingInvoice.amount} {settings.currency}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Payment Method Selection */}
+            {/* Payment Method Selection - Only Whish & OMT */}
             <div className="space-y-3">
-              <label className="text-sm font-medium">Select Payment Method</label>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {Object.entries(PAYMENT_INSTRUCTIONS).map(([key, method]) => {
-                  const Icon = method.icon;
-                  return (
-                    <button
-                      key={key}
-                      onClick={() => setSelectedMethod(key)}
-                      className={`p-4 rounded-lg border-2 transition-all text-left ${
-                        selectedMethod === key 
-                          ? 'border-primary bg-primary/5' 
-                          : 'border-border hover:border-primary/50'
-                      }`}
-                    >
-                      <Icon className="h-6 w-6 mb-2 text-primary" />
-                      <p className="font-medium">{method.label}</p>
-                    </button>
-                  );
-                })}
+              <Label>Select Payment Method</Label>
+              <div className="grid grid-cols-2 gap-4">
+                <button
+                  onClick={() => setSelectedMethod('whish')}
+                  className={cn(
+                    "p-4 rounded-xl border-2 transition-all text-left",
+                    selectedMethod === 'whish' 
+                      ? "border-primary bg-primary/5" 
+                      : "border-border hover:border-primary/50"
+                  )}
+                >
+                  <div className="h-10 w-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-3">
+                    <Phone className="h-5 w-5 text-green-600" />
+                  </div>
+                  <p className="font-semibold">Whish Transfer</p>
+                  <p className="text-sm text-muted-foreground">Mobile money transfer</p>
+                </button>
+                
+                <button
+                  onClick={() => setSelectedMethod('omt')}
+                  className={cn(
+                    "p-4 rounded-xl border-2 transition-all text-left",
+                    selectedMethod === 'omt' 
+                      ? "border-primary bg-primary/5" 
+                      : "border-border hover:border-primary/50"
+                  )}
+                >
+                  <div className="h-10 w-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mb-3">
+                    <Banknote className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <p className="font-semibold">OMT Transfer</p>
+                  <p className="text-sm text-muted-foreground">Cash transfer service</p>
+                </button>
               </div>
             </div>
 
             {/* Payment Instructions */}
-            <div className="p-4 bg-muted rounded-lg">
-              <h4 className="font-medium mb-2">Payment Instructions</h4>
-              <pre className="text-sm text-muted-foreground whitespace-pre-wrap font-sans">
-                {PAYMENT_INSTRUCTIONS[selectedMethod as keyof typeof PAYMENT_INSTRUCTIONS].instructions}
-              </pre>
+            <div className="p-4 rounded-lg bg-muted/50 border">
+              <h4 className="font-medium mb-3 flex items-center gap-2">
+                <FileText className="h-4 w-4" />
+                Payment Instructions
+              </h4>
+              {selectedMethod === 'whish' ? (
+                <div className="space-y-2 text-sm">
+                  {settings.whish_phone ? (
+                    <>
+                      <p>1. Open your Whish app</p>
+                      <p>2. Transfer <strong>${pendingInvoice.amount}</strong> to:</p>
+                      <div className="p-3 bg-background rounded-lg border font-mono text-lg">
+                        {settings.whish_phone}
+                      </div>
+                      <p>3. Save the transaction reference number</p>
+                      <p>4. Enter the reference below</p>
+                    </>
+                  ) : (
+                    <p className="text-amber-600">Whish Transfer is not configured. Please contact support.</p>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2 text-sm">
+                  {settings.omt_account ? (
+                    <>
+                      <p>1. Visit your nearest OMT agent</p>
+                      <p>2. Send <strong>${pendingInvoice.amount}</strong> to:</p>
+                      <div className="p-3 bg-background rounded-lg border font-mono text-lg">
+                        {settings.omt_account}
+                      </div>
+                      <p>3. Keep your receipt with the transaction number</p>
+                      <p>4. Enter the reference below</p>
+                    </>
+                  ) : (
+                    <p className="text-amber-600">OMT Transfer is not configured. Please contact support.</p>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Reference Input */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Payment Reference Number</label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
+              <Label>Payment Reference Number</Label>
+              <div className="flex gap-3">
+                <Input
                   value={paymentReference}
                   onChange={(e) => setPaymentReference(e.target.value)}
                   placeholder="Enter your transaction reference"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  className="flex-1"
                 />
-                <Button onClick={handleSubmitPayment} disabled={submittingPayment || !paymentReference.trim()}>
-                  {submittingPayment && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  Submit Payment
+                <Button 
+                  onClick={handleSubmitPayment} 
+                  disabled={submittingPayment || !paymentReference.trim()}
+                >
+                  {submittingPayment ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 mr-2" />
+                      Submit
+                    </>
+                  )}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                After submitting, we'll verify your payment within 24 hours and activate your subscription.
+                We'll verify your payment within 24 hours and activate your subscription.
               </p>
             </div>
-
-            {pendingInvoice.payment_reference && (
-              <Alert>
-                <CheckCircle2 className="h-4 w-4" />
-                <AlertTitle>Payment Submitted</AlertTitle>
-                <AlertDescription>
-                  Reference: {pendingInvoice.payment_reference} - Awaiting verification
-                </AlertDescription>
-              </Alert>
-            )}
           </CardContent>
         </Card>
       )}
+
+      {/* Available Plans */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold">Available Plans</h3>
+          <p className="text-sm text-muted-foreground">Cancel anytime • No hidden fees</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {DISPLAY_PLANS.map((planId) => (
+            <PlanCard
+              key={planId}
+              planId={planId}
+              isCurrentPlan={subscription.plan === planId}
+              onSelect={handleSelectPlan}
+              disabled={!!awaitingVerification}
+            />
+          ))}
+        </div>
+        
+        {/* Enterprise CTA */}
+        <div className="p-4 rounded-lg border-2 border-dashed border-muted-foreground/30 text-center">
+          <p className="font-medium">Need more? Contact us for Enterprise pricing</p>
+          <p className="text-sm text-muted-foreground mb-3">Custom features, unlimited everything, dedicated support</p>
+          <Button variant="outline" onClick={() => handleSelectPlan('enterprise')}>
+            Contact Sales
+          </Button>
+        </div>
+      </div>
 
       {/* Invoice History */}
       <Card>
@@ -549,20 +567,28 @@ export function SubscriptionManager() {
         </CardHeader>
         <CardContent>
           {invoices.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">No invoices yet</p>
+            <div className="text-center py-8 text-muted-foreground">
+              <FileText className="h-12 w-12 mx-auto mb-3 opacity-30" />
+              <p>No invoices yet</p>
+            </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {invoices.map((invoice) => (
-                <div key={invoice.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
-                  <div>
-                    <p className="font-medium">{invoice.invoice_number}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {format(new Date(invoice.created_at), 'PPP')}
-                    </p>
+                <div key={invoice.id} className="flex items-center justify-between p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
+                  <div className="flex items-center gap-4">
+                    <div className="h-10 w-10 rounded-lg bg-background flex items-center justify-center border">
+                      <FileText className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                    <div>
+                      <p className="font-medium">{invoice.invoice_number}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {format(new Date(invoice.created_at), 'MMM d, yyyy')}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-4">
                     <p className="font-semibold">${invoice.amount}</p>
-                    {getStatusBadge(invoice.status)}
+                    <InvoiceStatusBadge status={invoice.status} />
                   </div>
                 </div>
               ))}
@@ -575,41 +601,49 @@ export function SubscriptionManager() {
       <Dialog open={changePlanDialogOpen} onOpenChange={setChangePlanDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Change Subscription Plan</DialogTitle>
+            <DialogTitle>Change Plan</DialogTitle>
             <DialogDescription>
-              You are about to change from {getPlanName(subscription.plan)} to {selectedNewPlan ? getPlanName(selectedNewPlan) : ''}.
+              Switch from {getPlanName(subscription.plan)} to {selectedNewPlan ? getPlanName(selectedNewPlan) : ''}
             </DialogDescription>
           </DialogHeader>
           
           {selectedNewPlan && (
             <div className="space-y-4 py-4">
-              <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-                <div>
-                  <p className="text-sm text-muted-foreground">Current Plan</p>
+              <div className="flex items-center justify-between p-4 rounded-lg bg-muted">
+                <div className="text-center flex-1">
+                  <p className="text-sm text-muted-foreground">Current</p>
                   <p className="font-semibold">{getPlanName(subscription.plan)}</p>
+                  <p className="text-lg font-bold text-muted-foreground">${getPlanPrice(subscription.plan)}/mo</p>
                 </div>
-                <ArrowRight className="h-5 w-5 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">New Plan</p>
+                <ArrowRight className="h-5 w-5 text-muted-foreground mx-4" />
+                <div className="text-center flex-1">
+                  <p className="text-sm text-muted-foreground">New</p>
                   <p className="font-semibold text-primary">{getPlanName(selectedNewPlan)}</p>
+                  <p className="text-lg font-bold text-primary">${getPlanPrice(selectedNewPlan)}/mo</p>
                 </div>
               </div>
-              
-              <div className="p-4 border rounded-lg">
-                <p className="font-medium mb-2">New Plan Features:</p>
-                <ul className="space-y-1 text-sm text-muted-foreground">
-                  {getPlanFeatures(selectedNewPlan).map((f, i) => (
-                    <li key={i} className="flex items-center gap-2">
-                      <Check className="h-3 w-3 text-primary" />
+
+              <div className="p-4 rounded-lg border">
+                <p className="font-medium mb-2">{getPlanName(selectedNewPlan)} includes:</p>
+                <ul className="space-y-1.5">
+                  {(PLANS[selectedNewPlan]?.standoutFeatures || []).map((f, i) => (
+                    <li key={i} className="flex items-center gap-2 text-sm">
+                      <Check className="h-4 w-4 text-primary" />
                       {f}
                     </li>
                   ))}
                 </ul>
               </div>
-              
-              <p className="text-sm text-muted-foreground">
-                Your new billing amount will be ${getPlanPriceValue(selectedNewPlan)}/month.
-              </p>
+
+              {subscription.isTrial ? (
+                <p className="text-sm text-muted-foreground">
+                  Your plan will change immediately. Billing starts when your trial ends.
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  A new invoice of ${getPlanPrice(selectedNewPlan)} will be created for your next billing cycle.
+                </p>
+              )}
             </div>
           )}
           
@@ -620,6 +654,46 @@ export function SubscriptionManager() {
             <Button onClick={confirmPlanChange} disabled={changingPlan}>
               {changingPlan && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Confirm Change
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Cancel Subscription Dialog */}
+      <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <XCircle className="h-5 w-5" />
+              Cancel Subscription
+            </DialogTitle>
+            <DialogDescription>
+              Are you sure you want to cancel your subscription?
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>What happens when you cancel</AlertTitle>
+              <AlertDescription>
+                <ul className="mt-2 space-y-1 text-sm">
+                  <li>• Your store will be deactivated</li>
+                  <li>• Customers won't be able to access your store</li>
+                  <li>• Your data will be preserved for 30 days</li>
+                  <li>• You can resubscribe anytime to reactivate</li>
+                </ul>
+              </AlertDescription>
+            </Alert>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCancelDialogOpen(false)}>
+              Keep Subscription
+            </Button>
+            <Button variant="destructive" onClick={handleCancelSubscription} disabled={canceling}>
+              {canceling && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Yes, Cancel
             </Button>
           </DialogFooter>
         </DialogContent>
