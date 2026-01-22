@@ -14,6 +14,56 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_role: string | null
+          created_at: string | null
+          entity_id: string | null
+          entity_type: string
+          id: string
+          ip_address: unknown
+          metadata: Json | null
+          store_id: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_role?: string | null
+          created_at?: string | null
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          ip_address?: unknown
+          metadata?: Json | null
+          store_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_role?: string | null
+          created_at?: string | null
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          ip_address?: unknown
+          metadata?: Json | null
+          store_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_log_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_notifications: {
         Row: {
           created_at: string | null
@@ -54,6 +104,226 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ai_contexts: {
+        Row: {
+          brand_name: string | null
+          brand_tone: string | null
+          color_palette: Json | null
+          created_at: string | null
+          custom_instructions: string | null
+          forbidden_words: string[] | null
+          id: string
+          industry: string | null
+          keywords: string[] | null
+          language: string | null
+          seo_guidelines: string | null
+          store_id: string
+          target_audience: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          brand_name?: string | null
+          brand_tone?: string | null
+          color_palette?: Json | null
+          created_at?: string | null
+          custom_instructions?: string | null
+          forbidden_words?: string[] | null
+          id?: string
+          industry?: string | null
+          keywords?: string[] | null
+          language?: string | null
+          seo_guidelines?: string | null
+          store_id: string
+          target_audience?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          brand_name?: string | null
+          brand_tone?: string | null
+          color_palette?: Json | null
+          created_at?: string | null
+          custom_instructions?: string | null
+          forbidden_words?: string[] | null
+          id?: string
+          industry?: string | null
+          keywords?: string[] | null
+          language?: string | null
+          seo_guidelines?: string | null
+          store_id?: string
+          target_audience?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_contexts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_execution_log: {
+        Row: {
+          cost_estimate: number | null
+          created_at: string | null
+          execution_time_ms: number | null
+          function_name: string
+          id: string
+          input_tokens: number | null
+          model: string
+          output_tokens: number | null
+          prompt_template_id: string | null
+          request_payload: Json | null
+          response_content: string | null
+          response_valid: boolean | null
+          store_id: string | null
+          total_tokens: number | null
+          user_id: string | null
+          validation_errors: string[] | null
+        }
+        Insert: {
+          cost_estimate?: number | null
+          created_at?: string | null
+          execution_time_ms?: number | null
+          function_name: string
+          id?: string
+          input_tokens?: number | null
+          model: string
+          output_tokens?: number | null
+          prompt_template_id?: string | null
+          request_payload?: Json | null
+          response_content?: string | null
+          response_valid?: boolean | null
+          store_id?: string | null
+          total_tokens?: number | null
+          user_id?: string | null
+          validation_errors?: string[] | null
+        }
+        Update: {
+          cost_estimate?: number | null
+          created_at?: string | null
+          execution_time_ms?: number | null
+          function_name?: string
+          id?: string
+          input_tokens?: number | null
+          model?: string
+          output_tokens?: number | null
+          prompt_template_id?: string | null
+          request_payload?: Json | null
+          response_content?: string | null
+          response_valid?: boolean | null
+          store_id?: string | null
+          total_tokens?: number | null
+          user_id?: string | null
+          validation_errors?: string[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_execution_log_prompt_template_id_fkey"
+            columns: ["prompt_template_id"]
+            isOneToOne: false
+            referencedRelation: "ai_prompt_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_execution_log_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_output_validators: {
+        Row: {
+          config: Json
+          created_at: string | null
+          error_message: string | null
+          id: string
+          is_active: boolean | null
+          prompt_template_id: string | null
+          validator_type: string
+        }
+        Insert: {
+          config: Json
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          is_active?: boolean | null
+          prompt_template_id?: string | null
+          validator_type: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          is_active?: boolean | null
+          prompt_template_id?: string | null
+          validator_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_output_validators_prompt_template_id_fkey"
+            columns: ["prompt_template_id"]
+            isOneToOne: false
+            referencedRelation: "ai_prompt_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_prompt_templates: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          max_tokens: number | null
+          model: string | null
+          name: string
+          prompt_template: string
+          slug: string
+          temperature: number | null
+          updated_at: string | null
+          variables: string[] | null
+          version: number
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_tokens?: number | null
+          model?: string | null
+          name: string
+          prompt_template: string
+          slug: string
+          temperature?: number | null
+          updated_at?: string | null
+          variables?: string[] | null
+          version?: number
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_tokens?: number | null
+          model?: string | null
+          name?: string
+          prompt_template?: string
+          slug?: string
+          temperature?: number | null
+          updated_at?: string | null
+          variables?: string[] | null
+          version?: number
+        }
+        Relationships: []
       }
       ai_usage: {
         Row: {
@@ -599,6 +869,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      feature_flags: {
+        Row: {
+          config: Json | null
+          created_at: string | null
+          description: string | null
+          id: string
+          is_enabled: boolean | null
+          min_plan: Database["public"]["Enums"]["subscription_plan"] | null
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          config?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          min_plan?: Database["public"]["Enums"]["subscription_plan"] | null
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          config?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          min_plan?: Database["public"]["Enums"]["subscription_plan"] | null
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       import_history: {
         Row: {
@@ -2058,6 +2361,47 @@ export type Database = {
           },
         ]
       }
+      webhook_idempotency: {
+        Row: {
+          created_at: string | null
+          id: string
+          idempotency_key: string
+          payload_hash: string | null
+          processed_at: string | null
+          result: Json | null
+          store_id: string | null
+          webhook_type: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          idempotency_key: string
+          payload_hash?: string | null
+          processed_at?: string | null
+          result?: Json | null
+          store_id?: string | null
+          webhook_type: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          idempotency_key?: string
+          payload_hash?: string | null
+          processed_at?: string | null
+          result?: Json | null
+          store_id?: string | null
+          webhook_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_idempotency_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wishlists: {
         Row: {
           created_at: string | null
@@ -2120,7 +2464,27 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_ai_usage: {
+        Args: { p_month_year: string; p_store_id: string }
+        Returns: undefined
+      }
       is_store_owner: { Args: { _store_id: string }; Returns: boolean }
+      log_activity: {
+        Args: {
+          p_action: string
+          p_actor_id?: string
+          p_actor_role?: string
+          p_entity_id: string
+          p_entity_type: string
+          p_metadata?: Json
+          p_store_id: string
+        }
+        Returns: string
+      }
+      validate_discount_code: {
+        Args: { _code: string; _store_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "merchant" | "customer"
