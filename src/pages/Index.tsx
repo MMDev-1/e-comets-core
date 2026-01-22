@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { useRef, useEffect, useState } from 'react';
+import { useRef } from 'react';
 import { 
   ArrowRight, Check, ChevronRight,
   Store, CreditCard, BarChart3, Package, Users, 
@@ -10,7 +10,7 @@ import {
   Play, Star, TrendingUp, Clock, Layers, MessageCircle
 } from 'lucide-react';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
-
+import { PLANS, getPlanFeaturesList, PlanId } from '@/lib/planConfig';
 
 // Simple fade animation
 function FadeIn({ 
@@ -148,25 +148,29 @@ export default function Index() {
     { icon: TrendingUp, title: 'Growth Tools', description: 'Scale your business' },
   ];
 
+  // Use centralized plan config for pricing
   const pricingPlans = [
     { 
-      name: 'Starter', 
-      price: '$29', 
-      description: 'For new businesses',
-      features: ['1 Store', '100 Products', 'Basic Themes', 'Email Support'],
+      id: 'starter' as PlanId,
+      name: PLANS.starter.name, 
+      price: PLANS.starter.priceLabel.replace('/mo', ''), 
+      description: PLANS.starter.description,
+      features: getPlanFeaturesList('starter'),
     },
     { 
-      name: 'Growth', 
-      price: '$79', 
-      description: 'For scaling businesses',
-      features: ['3 Stores', 'Unlimited Products', 'All Themes', 'AI Features', 'Priority Support'],
-      popular: true
+      id: 'grow' as PlanId,
+      name: PLANS.grow.name, 
+      price: PLANS.grow.priceLabel.replace('/mo', ''), 
+      description: PLANS.grow.description,
+      features: getPlanFeaturesList('grow'),
+      popular: PLANS.grow.popular,
     },
     { 
-      name: 'Enterprise', 
-      price: '$299', 
-      description: 'For established brands',
-      features: ['Unlimited Stores', 'White Label', 'API Access', 'Dedicated Manager'],
+      id: 'business' as PlanId,
+      name: PLANS.business.name, 
+      price: PLANS.business.priceLabel.replace('/mo', ''), 
+      description: PLANS.business.description,
+      features: getPlanFeaturesList('business'),
     },
   ];
 

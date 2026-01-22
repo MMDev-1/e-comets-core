@@ -106,7 +106,7 @@ export function StoreSetup({ onComplete }: StoreSetupProps) {
       toast({
         variant: 'destructive',
         title: 'Store Limit Reached',
-        description: `Your ${getPlanName(subscription.plan)} plan allows up to ${subscription.limits.maxStores} store(s). Upgrade to create more stores.`
+        description: `Your ${getPlanName(subscription.plan)} plan allows up to ${subscription.limits.stores} store(s). Upgrade to create more stores.`
       });
       return;
     }
@@ -181,7 +181,7 @@ export function StoreSetup({ onComplete }: StoreSetupProps) {
             </div>
             <CardTitle>Store Limit Reached</CardTitle>
             <CardDescription>
-              Your {getPlanName(subscription.plan)} plan allows a maximum of {subscription.limits.maxStores} store(s).
+              Your {getPlanName(subscription.plan)} plan allows a maximum of {subscription.limits.stores} store(s).
               You currently have {storeCount} store(s).
             </CardDescription>
           </CardHeader>

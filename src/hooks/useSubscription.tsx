@@ -1,24 +1,13 @@
+// Subscription Hook - Uses centralized plan configuration
 import { useMemo } from 'react';
 import { differenceInDays } from 'date-fns';
 import { Store } from '@/hooks/useStore';
+import { PLANS, PlanId, PlanConfig, PLAN_ORDER, isHigherPlan, getMinimumPlanForFeature } from '@/lib/planConfig';
 
-export type SubscriptionPlan = 'starter' | 'grow' | 'business' | 'enterprise';
+export type SubscriptionPlan = PlanId;
 
-export interface PlanLimits {
-  maxStores: number;
-  maxProducts: number;
-  allThemes: boolean;
-  aiFeatures: boolean;
-  customDomain: boolean;
-  whiteLabel: boolean;
-  apiAccess: boolean;
-  pageBuilder: boolean;
-  priceRules: boolean;
-  staffAccess: boolean;
-  analytics: boolean;
-  promoBanners: boolean;
-  newsletter: boolean;
-}
+// Re-export for backwards compatibility
+export type { PlanConfig };
 
 export interface SubscriptionStatus {
   isActive: boolean;
@@ -26,73 +15,9 @@ export interface SubscriptionStatus {
   isExpired: boolean;
   daysLeft: number | null;
   plan: SubscriptionPlan;
-  limits: PlanLimits;
+  planConfig: PlanConfig;
 }
 
-const PLAN_LIMITS: Record<SubscriptionPlan, PlanLimits> = {
-  starter: {
-    maxStores: 1,
-    maxProducts: 100,
-    allThemes: true, // All themes available for all plans
-    aiFeatures: false,
-    customDomain: false,
-    whiteLabel: false,
-    apiAccess: false,
-    pageBuilder: true, // Basic page builder
-    priceRules: false,
-    staffAccess: false,
-    analytics: true, // Basic analytics
-    promoBanners: true,
-    newsletter: true,
-  },
-  grow: {
-    maxStores: 3,
-    maxProducts: -1, // Unlimited
-    allThemes: true,
-    aiFeatures: true,
-    customDomain: true,
-    whiteLabel: false,
-    apiAccess: false,
-    pageBuilder: true,
-    priceRules: true,
-    staffAccess: true,
-    analytics: true,
-    promoBanners: true,
-    newsletter: true,
-  },
-  business: {
-    maxStores: 10,
-    maxProducts: -1,
-    allThemes: true,
-    aiFeatures: true,
-    customDomain: true,
-    whiteLabel: true,
-    apiAccess: true,
-    pageBuilder: true,
-    priceRules: true,
-    staffAccess: true,
-    analytics: true,
-    promoBanners: true,
-    newsletter: true,
-  },
-  enterprise: {
-    maxStores: -1,
-    maxProducts: -1,
-    allThemes: true,
-    aiFeatures: true,
-    customDomain: true,
-    whiteLabel: true,
-    apiAccess: true,
-    pageBuilder: true,
-    priceRules: true,
-    staffAccess: true,
-    analytics: true,
-    promoBanners: true,
-    newsletter: true,
-  },
-};
-
-// All themes available for all subscription plans
 export const ALL_THEMES = ['cosmetics', 'electronics', 'fashion', 'food', 'home', 'health', 'toys'];
 
 export function useSubscription(store: Store | null) {
@@ -104,12 +29,12 @@ export function useSubscription(store: Store | null) {
         isExpired: true,
         daysLeft: null,
         plan: 'starter',
-        limits: PLAN_LIMITS.starter,
+        planConfig: PLANS.starter,
       };
     }
 
     const plan = (store as any).subscription_plan as SubscriptionPlan || 'starter';
-    const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.starter;
+    const planConfig = PLANS[plan] || PLANS.starter;
     const subscriptionStatus = store.subscription_status;
     const trialEnds = store.trial_ends_at ? new Date(store.trial_ends_at) : null;
 
@@ -131,7 +56,6 @@ export function useSubscription(store: Store | null) {
       isExpired = true;
     }
 
-    // Trial and active subscriptions are considered active
     if (isTrial || subscriptionStatus === 'active') {
       isActive = true;
     }
@@ -142,45 +66,68 @@ export function useSubscription(store: Store | null) {
       isExpired,
       daysLeft,
       plan,
-      limits,
+      planConfig,
     };
   }, [store]);
 
-  const canAccessFeature = (feature: keyof PlanLimits): boolean => {
+  // Check if a specific feature is available
+  const canAccessFeature = (feature: keyof PlanConfig['features']): boolean => {
     if (!status.isActive) return false;
-    const value = status.limits[feature];
-    return typeof value === 'boolean' ? value : true;
+    return status.planConfig.features[feature] ?? false;
   };
 
+  // Check theme access (all themes available for all plans)
   const canUseTheme = (themeId: string): boolean => {
-    // All themes available for all plans
     if (!status.isActive) return false;
     return ALL_THEMES.includes(themeId);
   };
 
+  // Check product limit
   const isWithinProductLimit = (currentCount: number): boolean => {
     if (!status.isActive) return false;
-    if (status.limits.maxProducts === -1) return true;
-    return currentCount < status.limits.maxProducts;
+    if (status.planConfig.limits.products === -1) return true;
+    return currentCount < status.planConfig.limits.products;
   };
 
+  // Check store limit
   const isWithinStoreLimit = (currentCount: number): boolean => {
     if (!status.isActive) return false;
-    if (status.limits.maxStores === -1) return true;
-    return currentCount < status.limits.maxStores;
+    if (status.planConfig.limits.stores === -1) return true;
+    return currentCount < status.planConfig.limits.stores;
   };
 
+  // Check staff limit
+  const isWithinStaffLimit = (currentCount: number): boolean => {
+    if (!status.isActive) return false;
+    if (status.planConfig.limits.staff === -1) return true;
+    return currentCount < status.planConfig.limits.staff;
+  };
+
+  // Check section limit for page builder
+  const isWithinSectionLimit = (currentCount: number): boolean => {
+    if (!status.isActive) return false;
+    if (status.planConfig.limits.pageBuilderSections === -1) return true;
+    return currentCount < status.planConfig.limits.pageBuilderSections;
+  };
+
+  // Get upgrade message
   const getUpgradeMessage = (feature: string): string => {
-    switch (status.plan) {
-      case 'starter':
-        return `Upgrade to Grow ($79/mo) to unlock ${feature}`;
-      case 'grow':
-        return `Upgrade to Business ($299/mo) to unlock ${feature}`;
-      case 'business':
-        return `Contact us for Enterprise features`;
-      default:
-        return `Upgrade your plan to access ${feature}`;
-    }
+    const nextPlan = PLAN_ORDER[PLAN_ORDER.indexOf(status.plan) + 1];
+    if (!nextPlan) return 'You have the highest plan';
+    
+    const nextPlanConfig = PLANS[nextPlan];
+    return `Upgrade to ${nextPlanConfig.name} (${nextPlanConfig.priceLabel}) to unlock ${feature}`;
+  };
+
+  // Check if feature requires higher plan
+  const requiresUpgrade = (feature: keyof PlanConfig['features']): boolean => {
+    const requiredPlan = getMinimumPlanForFeature(feature);
+    return isHigherPlan(requiredPlan, status.plan);
+  };
+
+  // Get minimum plan for a feature
+  const getRequiredPlan = (feature: keyof PlanConfig['features']): PlanId => {
+    return getMinimumPlanForFeature(feature);
   };
 
   return {
@@ -189,42 +136,48 @@ export function useSubscription(store: Store | null) {
     canUseTheme,
     isWithinProductLimit,
     isWithinStoreLimit,
+    isWithinStaffLimit,
+    isWithinSectionLimit,
     getUpgradeMessage,
-    planLimits: PLAN_LIMITS,
+    requiresUpgrade,
+    getRequiredPlan,
+    // Expose limits directly
+    limits: status.planConfig.limits,
+    features: status.planConfig.features,
+    // All plans config for UI
+    allPlans: PLANS,
   };
 }
 
+// Helper functions for display
 export function getPlanName(plan: SubscriptionPlan): string {
-  const names: Record<SubscriptionPlan, string> = {
-    starter: 'Starter',
-    grow: 'Grow',
-    business: 'Business',
-    enterprise: 'Enterprise',
-  };
-  return names[plan] || 'Starter';
+  return PLANS[plan]?.name || 'Starter';
 }
 
 export function getPlanPrice(plan: SubscriptionPlan): string {
-  const prices: Record<SubscriptionPlan, string> = {
-    starter: '$29/mo',
-    grow: '$79/mo',
-    business: '$299/mo',
-    enterprise: 'Custom',
-  };
-  return prices[plan] || '$29/mo';
+  return PLANS[plan]?.priceLabel || '$29/mo';
 }
 
 export function getPlanFeatures(plan: SubscriptionPlan): string[] {
-  switch (plan) {
-    case 'starter':
-      return ['1 Store', '100 Products', 'All Themes', 'Basic Analytics', 'Email Support'];
-    case 'grow':
-      return ['3 Stores', 'Unlimited Products', 'All Themes', 'AI Features', 'Custom Domain', 'Price Rules', 'Staff Access'];
-    case 'business':
-      return ['10 Stores', 'Unlimited Products', 'White Label', 'API Access', 'Dedicated Support', 'Full Analytics'];
-    case 'enterprise':
-      return ['Unlimited Stores', 'Custom Features', 'SLA Guarantee', 'Account Manager', 'Priority Support'];
-    default:
-      return [];
-  }
+  const planConfig = PLANS[plan];
+  if (!planConfig) return [];
+
+  const features: string[] = [];
+  
+  // Limits
+  features.push(planConfig.limits.stores === -1 ? 'Unlimited Stores' : `${planConfig.limits.stores} Store${planConfig.limits.stores > 1 ? 's' : ''}`);
+  features.push(planConfig.limits.products === -1 ? 'Unlimited Products' : `${planConfig.limits.products} Products`);
+  
+  // Key features
+  if (planConfig.features.allThemes) features.push('All Themes');
+  if (planConfig.features.aiFeatures) features.push('AI Features');
+  if (planConfig.features.customDomain) features.push('Custom Domain');
+  if (planConfig.features.catalogPriceRules) features.push('Price Rules');
+  if (planConfig.features.staffAccess) features.push('Staff Access');
+  if (planConfig.features.whiteLabel) features.push('White Label');
+  if (planConfig.features.apiAccess) features.push('API Access');
+  if (planConfig.features.prioritySupport) features.push('Priority Support');
+  if (planConfig.features.dedicatedManager) features.push('Dedicated Manager');
+  
+  return features;
 }
