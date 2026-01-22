@@ -41,12 +41,10 @@ serve(async (req) => {
 
   try {
     const { type, theme, storeName, context } = await req.json() as ContentRequest;
-    // Note: API key name kept as LOVABLE_API_KEY for compatibility with existing environment variables
-    // Update your environment variable name if you switch to a different AI service
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     
-    if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+    if (!OPENAI_API_KEY) {
+      throw new Error("OPENAI_API_KEY is not configured");
     }
 
     const themeContext = themePrompts[theme] || themePrompts.fashion;
@@ -58,17 +56,16 @@ serve(async (req) => {
       
       console.log("Generating banner image with prompt:", imagePrompt);
       
-      // Note: Update this endpoint if you switch to a different AI service provider
-      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      const response = await fetch("https://api.openai.com/v1/images/generations", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          Authorization: `Bearer ${OPENAI_API_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash-image-preview",
-          messages: [{ role: "user", content: imagePrompt }],
-          modalities: ["image", "text"]
+          model: "gpt-image-1",
+          prompt: imagePrompt,
+          size: "1792x1024"
         }),
       });
 
@@ -91,7 +88,7 @@ serve(async (req) => {
       const data = await response.json();
       console.log("Image generation response received");
       
-      const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+      const imageUrl = data.data?.[0]?.url;
       if (!imageUrl) {
         throw new Error("No image URL in response");
       }
@@ -135,14 +132,14 @@ serve(async (req) => {
         prompt = `Generate marketing content for "${storeName}". Theme: ${themeContext}. ${context || ""}`;
     }
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${OPENAI_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: "gpt-4o-mini",
         messages: [
           { role: "system", content: "You are an e-commerce copywriter. Generate concise, compelling content. For JSON requests, return valid JSON only." },
           { role: "user", content: prompt }

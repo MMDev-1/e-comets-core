@@ -30,6 +30,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (!resendApiKey) {
       throw new Error("RESEND_API_KEY not configured");
     }
+    const appBaseUrl = Deno.env.get("PUBLIC_APP_URL") || "https://e-comets.com";
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -130,7 +131,7 @@ const handler = async (req: Request): Promise<Response> => {
           <p style="color: #666;">Hi ${customer.first_name}, we've received your order and it's being processed.</p>
           ${order.payment_method ? `<p style="color: #666; margin-top: 10px;"><strong>Payment Method:</strong> ${order.payment_method.replace(/_/g, ' ')}</p>` : ''}
           <p style="margin-top: 20px;">
-            <a href="${Deno.env.get('SUPABASE_URL')?.replace('.supabase.co', '.lovable.app')}/track-order" style="background: #3b82f6; color: white; padding: 12px 24px; border-radius: 5px; text-decoration: none; display: inline-block;">Track Your Order</a>
+            <a href="${appBaseUrl}/track-order" style="background: #3b82f6; color: white; padding: 12px 24px; border-radius: 5px; text-decoration: none; display: inline-block;">Track Your Order</a>
           </p>
           <p style="color: #888; font-size: 12px; margin-top: 10px;">Use order number: <strong>${order.order_number}</strong></p>
         </div>

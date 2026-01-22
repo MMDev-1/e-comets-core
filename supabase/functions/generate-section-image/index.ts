@@ -38,9 +38,9 @@ serve(async (req) => {
   try {
     const { businessType, imageType, context, aspectRatio = '16:9' } = await req.json() as ImageGenerationRequest;
     
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
+    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+    if (!OPENAI_API_KEY) {
+      throw new Error('OPENAI_API_KEY is not configured');
     }
 
     const style = businessTypeStyles[businessType] || businessTypeStyles.fashion;
@@ -62,18 +62,24 @@ Requirements:
 
     console.log('Generating image:', { businessType, imageType, aspectRatio });
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const sizeMap: Record<string, string> = {
+      '16:9': '1792x1024',
+      '1:1': '1024x1024',
+      '4:3': '1024x1024',
+      '3:4': '1024x1792',
+    };
+    const size = sizeMap[aspectRatio] || '1024x1024';
+
+    const response = await fetch('https://api.openai.com/v1/images/generations', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${OPENAI_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash-image',
-        messages: [
-          { role: 'user', content: prompt },
-        ],
-        modalities: ['image', 'text'],
+        model: 'gpt-image-1',
+        prompt,
+        size,
       }),
     });
 
@@ -91,12 +97,12 @@ Requirements:
         });
       }
       const errorText = await response.text();
-      console.error('AI gateway error:', response.status, errorText);
-      throw new Error(`AI gateway error: ${response.status}`);
+      console.error('AI image error:', response.status, errorText);
+      throw new Error(`AI image error: ${response.status}`);
     }
 
     const data = await response.json();
-    const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    const imageUrl = data.data?.[0]?.url;
     
     if (!imageUrl) {
       throw new Error('No image in AI response');
