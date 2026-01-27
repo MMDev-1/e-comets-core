@@ -1,12 +1,12 @@
 // Home Header - Wayfair Inspired
 // Full mega menu with room categories, image-rich dropdowns
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
 import { getDemoContent } from '@/lib/demoContent';
+import { SearchWithSuggestions } from '@/components/storefront/common/SearchWithSuggestions';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { 
   Search, ShoppingCart, Heart, User, Menu, X, ChevronRight, ChevronDown
@@ -25,17 +25,9 @@ export function HomeHeader({
 }: HeaderProps) {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
   const { categories } = useHeaderCategories(storeId, themeId);
-  const demoContent = getDemoContent(themeId);
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/store/${storeSlug}/products?search=${encodeURIComponent(searchQuery)}`);
-    }
-  };
+  const demoContent = useMemo(() => getDemoContent(themeId), [themeId]);
 
   return (
     <header className="sticky top-0 z-50 bg-background">
@@ -73,23 +65,16 @@ export function HomeHeader({
             </Link>
 
             {/* Search Bar - Wide */}
-            <form onSubmit={handleSearch} className="flex-1 hidden md:block max-w-2xl">
-              <div className="relative">
-                <Input
-                  placeholder="Find anything home..."
-                  className="h-11 pl-4 pr-12 rounded-lg"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <Button 
-                  type="submit" 
-                  size="icon"
-                  className="absolute right-1 top-1 h-9 w-9 rounded-md"
-                >
-                  <Search className="h-4 w-4" />
-                </Button>
-              </div>
-            </form>
+            <div className="flex-1 hidden md:block max-w-2xl">
+              <SearchWithSuggestions
+                storeId={storeId || ''}
+                storeSlug={storeSlug}
+                themeId={themeId}
+                isOpen={true}
+                onClose={() => {}}
+                className="w-full"
+              />
+            </div>
 
             {/* Actions */}
             <div className="flex items-center gap-1 ml-auto">
@@ -225,19 +210,16 @@ export function HomeHeader({
             </div>
 
             {/* Mobile Search */}
-            <form onSubmit={(e) => { handleSearch(e); setMobileMenuOpen(false); }} className="p-4 border-b">
-              <div className="relative">
-                <Input
-                  placeholder="Search..."
-                  className="pr-10"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <Button type="submit" variant="ghost" size="icon" className="absolute right-0 top-0">
-                  <Search className="h-4 w-4" />
-                </Button>
-              </div>
-            </form>
+            <div className="p-4 border-b">
+              <Link
+                to={`/store/${storeSlug}/products`}
+                className="flex items-center gap-3 px-4 py-3 bg-muted rounded-lg text-muted-foreground"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Search className="h-4 w-4" />
+                Search products...
+              </Link>
+            </div>
 
             <nav className="flex-1 overflow-y-auto">
               {categories.map((category) => (

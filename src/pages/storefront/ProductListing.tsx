@@ -485,11 +485,14 @@ function ProductListingContent() {
 function ProductCard({ product, storeSlug, addToCart }: { product: Product; storeSlug: string; addToCart: any }) {
   const [isHovered, setIsHovered] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
+  const [imageError, setImageError] = useState(false);
   
-  const mainImage = product.images?.[0] || '/placeholder.svg';
+  const mainImage = !imageError && product.images?.[0] ? product.images[0] : '/placeholder.svg';
   const hoverImage = product.images?.[1] || mainImage;
   const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
   const discountPercent = hasDiscount ? Math.round((1 - product.price / product.compareAtPrice!) * 100) : 0;
+
+  const handleImageError = () => setImageError(true);
 
   return (
     <div 
@@ -498,43 +501,52 @@ function ProductCard({ product, storeSlug, addToCart }: { product: Product; stor
       onMouseLeave={() => setIsHovered(false)}
     >
       <Link to={`/store/${storeSlug}/product/${product.slug}`}>
-        <div className="relative aspect-[3/4] overflow-hidden bg-muted mb-3 rounded-sm">
+        <div className="relative aspect-[3/4] overflow-hidden bg-muted mb-3 rounded-lg">
           <img
             src={mainImage}
             alt={product.name}
+            onError={handleImageError}
+            loading="lazy"
             className={cn(
-              "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
-              isHovered ? "opacity-0" : "opacity-100"
+              "absolute inset-0 w-full h-full object-cover transition-all duration-500",
+              isHovered && product.images?.length > 1 ? "opacity-0 scale-105" : "opacity-100 scale-100"
             )}
           />
-          <img
-            src={hoverImage}
-            alt={product.name}
-            className={cn(
-              "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
-              isHovered ? "opacity-100" : "opacity-0"
+          {product.images?.length > 1 && !imageError && (
+            <img
+              src={hoverImage}
+              alt={product.name}
+              onError={handleImageError}
+              loading="lazy"
+              className={cn(
+                "absolute inset-0 w-full h-full object-cover transition-all duration-500",
+                isHovered ? "opacity-100 scale-100" : "opacity-0 scale-105"
+              )}
+            />
+          )}
+          
+          {/* Badges */}
+          <div className="absolute top-3 left-3 flex flex-col gap-1.5">
+            {hasDiscount && (
+              <Badge className="bg-red-500 hover:bg-red-500 text-white text-[10px] font-semibold px-2 py-0.5">
+                -{discountPercent}%
+              </Badge>
             )}
-          />
-          
-          {hasDiscount && (
-            <Badge className="absolute top-2 left-2 bg-destructive text-destructive-foreground">
-              -{discountPercent}%
-            </Badge>
-          )}
-          
-          {product.tags?.[0] && !hasDiscount && (
-            <Badge variant="secondary" className="absolute top-2 left-2">
-              {product.tags[0]}
-            </Badge>
-          )}
+            {product.tags?.[0] && !hasDiscount && (
+              <Badge variant="secondary" className="text-[10px] font-semibold px-2 py-0.5 capitalize">
+                {product.tags[0]}
+              </Badge>
+            )}
+          </div>
 
+          {/* Quick Actions */}
           <div className={cn(
-            "absolute bottom-0 left-0 right-0 p-3 flex gap-2 transition-all duration-300",
+            "absolute bottom-0 left-0 right-0 p-3 transition-all duration-300",
             isHovered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           )}>
             <Button
               size="sm"
-              className="flex-1 text-xs"
+              className="w-full h-10 text-xs font-semibold gap-2 shadow-lg"
               onClick={(e) => {
                 e.preventDefault();
                 addToCart({
@@ -545,29 +557,33 @@ function ProductCard({ product, storeSlug, addToCart }: { product: Product; stor
                 });
               }}
             >
-              <ShoppingBag className="h-4 w-4 mr-1" />
+              <ShoppingBag className="h-4 w-4" />
               Add to Bag
             </Button>
           </div>
 
+          {/* Wishlist */}
           <button
             onClick={(e) => {
               e.preventDefault();
               setIsWishlisted(!isWishlisted);
             }}
             className={cn(
-              "absolute top-2 right-2 p-2 bg-background/80 rounded-full transition-all",
+              "absolute top-3 right-3 p-2.5 bg-background/90 backdrop-blur-sm rounded-full shadow-sm transition-all",
+              "hover:bg-background hover:scale-110",
               isHovered || isWishlisted ? "opacity-100" : "opacity-0"
             )}
           >
-            <Heart className={cn("h-4 w-4", isWishlisted ? "fill-destructive text-destructive" : "")} />
+            <Heart className={cn("h-4 w-4", isWishlisted ? "fill-red-500 text-red-500" : "")} />
           </button>
         </div>
 
-        <div className="space-y-1">
-          <h3 className="text-sm font-medium line-clamp-1 group-hover:underline">{product.name}</h3>
+        <div className="space-y-1.5">
+          <h3 className="text-sm font-medium line-clamp-2 group-hover:text-primary transition-colors">
+            {product.name}
+          </h3>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold">${product.price.toFixed(2)}</span>
+            <span className="text-base font-bold">${product.price.toFixed(2)}</span>
             {hasDiscount && (
               <span className="text-sm text-muted-foreground line-through">
                 ${product.compareAtPrice!.toFixed(2)}
@@ -582,46 +598,54 @@ function ProductCard({ product, storeSlug, addToCart }: { product: Product; stor
 
 // Product List Item Component (for list view)
 function ProductListItem({ product, storeSlug, addToCart }: { product: Product; storeSlug: string; addToCart: any }) {
-  const mainImage = product.images?.[0] || '/placeholder.svg';
+  const [imageError, setImageError] = useState(false);
+  const mainImage = !imageError && product.images?.[0] ? product.images[0] : '/placeholder.svg';
   const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
   const discountPercent = hasDiscount ? Math.round((1 - product.price / product.compareAtPrice!) * 100) : 0;
 
   return (
     <Link 
       to={`/store/${storeSlug}/product/${product.slug}`}
-      className="flex gap-6 p-4 bg-card border rounded-lg hover:shadow-md transition-shadow"
+      className="flex gap-6 p-4 bg-card border rounded-lg hover:shadow-lg transition-all group"
     >
-      <div className="w-32 h-40 flex-shrink-0 bg-muted rounded overflow-hidden">
-        <img src={mainImage} alt={product.name} className="w-full h-full object-cover" />
+      <div className="w-32 h-40 flex-shrink-0 bg-muted rounded-lg overflow-hidden">
+        <img 
+          src={mainImage} 
+          alt={product.name} 
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          onError={() => setImageError(true)}
+          loading="lazy"
+        />
       </div>
       <div className="flex-1 flex flex-col justify-between">
         <div>
           <div className="flex items-start justify-between mb-2">
-            <h3 className="font-semibold text-lg">{product.name}</h3>
+            <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">{product.name}</h3>
             {hasDiscount && (
-              <Badge className="bg-destructive text-destructive-foreground">-{discountPercent}%</Badge>
+              <Badge className="bg-red-500 hover:bg-red-500 text-white">-{discountPercent}%</Badge>
             )}
           </div>
           {product.shortDescription && (
             <p className="text-muted-foreground text-sm line-clamp-2 mb-2">{product.shortDescription}</p>
           )}
           {product.tags && product.tags.length > 0 && (
-            <div className="flex gap-1">
+            <div className="flex gap-1.5">
               {product.tags.slice(0, 3).map(tag => (
-                <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                <Badge key={tag} variant="outline" className="text-xs capitalize">{tag}</Badge>
               ))}
             </div>
           )}
         </div>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-lg font-bold">${product.price.toFixed(2)}</span>
+            <span className="text-xl font-bold">${product.price.toFixed(2)}</span>
             {hasDiscount && (
               <span className="text-muted-foreground line-through">${product.compareAtPrice!.toFixed(2)}</span>
             )}
           </div>
           <Button
             size="sm"
+            className="gap-2"
             onClick={(e) => {
               e.preventDefault();
               addToCart({
@@ -632,7 +656,7 @@ function ProductListItem({ product, storeSlug, addToCart }: { product: Product; 
               });
             }}
           >
-            <ShoppingBag className="h-4 w-4 mr-2" />
+            <ShoppingBag className="h-4 w-4" />
             Add to Bag
           </Button>
         </div>
