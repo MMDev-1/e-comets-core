@@ -1,5 +1,5 @@
 // Electronics Header - Amazon/Newegg Inspired with Enhanced Search
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
@@ -28,7 +28,7 @@ export function ElectronicsHeader({
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
   const { categories, hasRealCategories } = useHeaderCategories(storeId, themeId);
-  const demoContent = getDemoContent(themeId);
+  const demoContent = useMemo(() => getDemoContent(themeId), [themeId]);
 
   const hoverTimeoutRef = useRef<number | null>(null);
 
@@ -105,6 +105,7 @@ export function ElectronicsHeader({
               <SearchWithSuggestions
                 storeId={storeId || ''}
                 storeSlug={storeSlug}
+                themeId={themeId}
                 isOpen={true}
                 onClose={() => {}}
                 className="w-full"
@@ -162,6 +163,7 @@ export function ElectronicsHeader({
             <SearchWithSuggestions
               storeId={storeId || ''}
               storeSlug={storeSlug}
+              themeId={themeId}
               isOpen={true}
               onClose={() => {}}
             />

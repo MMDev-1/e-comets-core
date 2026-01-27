@@ -1,5 +1,5 @@
-// Fashion Header - Zara/ASOS Inspired with Clean Mega Menu
-import { useState, useRef, useCallback } from 'react';
+// Fashion Header - Premium Zara-Inspired Design
+import { useState, useRef, useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
@@ -25,7 +25,7 @@ export function FashionHeader({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
   const { categories, hasRealCategories } = useHeaderCategories(storeId, themeId);
-  const demoContent = getDemoContent(themeId);
+  const demoContent = useMemo(() => getDemoContent(themeId), [themeId]);
   
   const hoverTimeoutRef = useRef<number | null>(null);
 
@@ -269,6 +269,7 @@ export function FashionHeader({
             <SearchWithSuggestions
               storeId={storeId || ''}
               storeSlug={storeSlug}
+              themeId={themeId}
               isOpen={searchOpen}
               onClose={() => setSearchOpen(false)}
               className="flex-1"
