@@ -301,16 +301,14 @@ export default function Index() {
                 transition={{ duration: 0.5, delay: 0.35 }}
                 className="mb-8"
               >
-                <a 
-                  href="/store/demo" 
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link 
+                  to="/store/oleum-perfumes" 
                   className="inline-flex items-center gap-2 text-[hsl(199,100%,50%)] hover:text-[hsl(199,100%,60%)] text-sm font-medium transition-colors group"
                 >
                   <Store className="h-4 w-4" />
                   Explore Live Demo Store
                   <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                </a>
+                </Link>
               </motion.div>
 
               <motion.div
