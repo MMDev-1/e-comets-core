@@ -105,7 +105,7 @@ export function AdminNotificationBell() {
           if ('Notification' in window && Notification.permission === 'granted') {
             new Notification('New Payment Verification', {
               body: `Invoice ${updated.invoice_number} - $${updated.amount} awaiting verification`,
-              icon: '/ecomets-logo.ico',
+              icon: '/favicon.jpeg',
               tag: 'payment-verification',
             });
           }

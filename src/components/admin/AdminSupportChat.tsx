@@ -97,7 +97,7 @@ export default function AdminSupportChat() {
       const conv = conversationsRef.current.find(c => c.store_id === msg.store_id);
       new Notification(`Message from ${conv?.store_name || 'Store'}`, {
         body: msg.message.slice(0, 100),
-        icon: '/ecomets-logo.ico',
+        icon: '/favicon.jpeg',
         tag: 'admin-support',
       });
     }
