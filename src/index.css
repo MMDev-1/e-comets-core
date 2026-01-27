@@ -880,3 +880,36 @@
   transform: translateY(-8px);
   box-shadow: 0 20px 40px -10px hsl(199 100% 50% / 0.2);
 }
+
+/* Marquee Animation for Announcement Bars */
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 20s linear infinite;
+}
+
+/* Scrollbar Hide Utility */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Theme-specific scale utilities */
+.group-hover\:scale-102:hover {
+  transform: scale(1.02);
+}
+
+.group-hover\:scale-103:hover {
+  transform: scale(1.03);
+}
