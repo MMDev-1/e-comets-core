@@ -1,4 +1,5 @@
 // Advanced Product Listing - Theme-aware with Filters, Sorting, Grid/List Toggle
+// Renovated with unified theme components
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,6 +9,7 @@ import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHead
 import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
 import { WishlistDrawer } from '@/components/storefront/common/WishlistDrawer';
+import { UnifiedProductCard, ProductData } from '@/components/storefront/sections';
 import { getDemoContent } from '@/lib/demoContent';
 import { CartProvider, useCart } from '@/hooks/useCart';
 import { Button } from '@/components/ui/button';
@@ -23,6 +25,20 @@ import {
   Loader2, SlidersHorizontal, Grid3X3, LayoutGrid, List, X, 
   Search, Heart, ShoppingBag, ChevronDown, Star
 } from 'lucide-react';
+
+// Helper to convert Product to ProductData
+function toProductData(product: Product): ProductData {
+  return {
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    price: product.price,
+    compareAtPrice: product.compareAtPrice,
+    images: product.images || [],
+    tags: product.tags || [],
+    category: product.category,
+  };
+}
 
 function ProductListingContent() {
   const { storeSlug, categorySlug } = useParams();
@@ -448,11 +464,18 @@ function ProductListingContent() {
               ) : viewMode === 'grid' ? (
                 <div className={cn("grid gap-4 md:gap-6", gridColsClass[gridCols])}>
                   {filteredProducts.map((product) => (
-                    <ProductCard 
+                    <UnifiedProductCard 
                       key={product.id} 
-                      product={product} 
+                      product={toProductData(product)}
                       storeSlug={storeSlug!}
-                      addToCart={addToCart}
+                      themeId={themeId}
+                      onAddToCart={(p) => addToCart({
+                        id: p.id,
+                        name: p.name,
+                        price: p.price,
+                        image: p.images[0] || '/placeholder.svg',
+                      })}
+                      showRating={themeId === 'electronics' || themeId === 'cosmetics'}
                     />
                   ))}
                 </div>
