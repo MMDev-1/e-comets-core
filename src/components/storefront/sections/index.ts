@@ -1,14 +1,20 @@
-// Unified Storefront Sections - Production Component Exports
-// All sections are theme-aware and use CSS tokens
+// Storefront Sections - Clean Exports
+// Primary renderer + supporting components
 
-// Core section renderer
-export { UnifiedSectionRenderer } from './UnifiedSectionRenderer';
+// Main section renderer
+export { SectionRenderer } from './SectionRenderer';
 
-// Category-specific components (purpose-built per theme)
-export { CategoryProductCard, type ProductData } from './CategoryProductCard';
-export { CategoryCard, type CategoryData } from './CategoryCard';
+// Hero component
+export { ThemeHeroSection, type HeroSlide } from './ThemeHeroSection';
 
-// Legacy unified components (backwards compatibility)
-export { UnifiedProductCard } from './UnifiedProductCard';
-export { UnifiedCategoryCard } from './UnifiedCategoryCard';
-export { UnifiedHeroSection, type HeroSlide } from './UnifiedHeroSection';
+// Common section components
+export * from './common';
+
+// Legacy exports for backwards compatibility
+// These re-export from the new card system
+export { ThemeProductCard as CategoryProductCard, type ProductCardData } from '@/components/storefront/cards';
+export { ThemeCategoryCard as CategoryCard, type CategoryCardData } from '@/components/storefront/cards';
+
+// Keep UnifiedSectionRenderer as alias for backwards compatibility
+export { SectionRenderer as UnifiedSectionRenderer } from './SectionRenderer';
+export { ThemeHeroSection as UnifiedHeroSection } from './ThemeHeroSection';

@@ -9,7 +9,7 @@ import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHead
 import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
 import { WishlistDrawer } from '@/components/storefront/common/WishlistDrawer';
-import { UnifiedProductCard, ProductData } from '@/components/storefront/sections';
+import { ThemeProductCard, ProductCardData } from '@/components/storefront/cards';
 import { getDemoContent } from '@/lib/demoContent';
 import { CartProvider, useCart } from '@/hooks/useCart';
 import { Button } from '@/components/ui/button';
@@ -26,8 +26,8 @@ import {
   Search, Heart, ShoppingBag, ChevronDown, Star
 } from 'lucide-react';
 
-// Helper to convert Product to ProductData
-function toProductData(product: Product): ProductData {
+// Helper to convert Product to ProductCardData
+function toProductData(product: Product): ProductCardData {
   return {
     id: product.id,
     name: product.name,
@@ -464,7 +464,7 @@ function ProductListingContent() {
               ) : viewMode === 'grid' ? (
                 <div className={cn("grid gap-4 md:gap-6", gridColsClass[gridCols])}>
                   {filteredProducts.map((product) => (
-                    <UnifiedProductCard 
+                    <ThemeProductCard 
                       key={product.id} 
                       product={toProductData(product)}
                       storeSlug={storeSlug!}
@@ -475,7 +475,6 @@ function ProductListingContent() {
                         price: p.price,
                         image: p.images[0] || '/placeholder.svg',
                       })}
-                      showRating={themeId === 'electronics' || themeId === 'cosmetics'}
                     />
                   ))}
                 </div>
