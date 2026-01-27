@@ -1,14 +1,13 @@
-// Fashion Header - Zara/ASOS Inspired
-// Split navigation, centered logo, minimal mega menu with children on hover
+// Fashion Header - Zara/ASOS Inspired with Clean Mega Menu
 import { useState, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
 import { getDemoContent } from '@/lib/demoContent';
+import { SearchWithSuggestions } from '@/components/storefront/common/SearchWithSuggestions';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
-import { Search, ShoppingBag, Heart, User, Menu, X, ChevronRight, ChevronDown } from 'lucide-react';
+import { Search, ShoppingBag, Heart, User, Menu, X, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function FashionHeader({
@@ -24,13 +23,10 @@ export function FashionHeader({
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
-  const [hoveredChild, setHoveredChild] = useState<string | null>(null);
-  const { categories } = useHeaderCategories(storeId, themeId);
+  const { categories, hasRealCategories } = useHeaderCategories(storeId, themeId);
   const demoContent = getDemoContent(themeId);
   
-  // Timeout ref to prevent flickering on hover
   const hoverTimeoutRef = useRef<number | null>(null);
 
   const handleCategoryEnter = useCallback((categoryId: string) => {
@@ -42,10 +38,8 @@ export function FashionHeader({
   }, []);
 
   const handleCategoryLeave = useCallback(() => {
-    // Small delay before closing to allow mouse to reach dropdown
     hoverTimeoutRef.current = window.setTimeout(() => {
       setHoveredCategory(null);
-      setHoveredChild(null);
     }, 150);
   }, []);
 
@@ -58,25 +52,22 @@ export function FashionHeader({
 
   const handleDropdownLeave = useCallback(() => {
     setHoveredCategory(null);
-    setHoveredChild(null);
   }, []);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/store/${storeSlug}/products?search=${encodeURIComponent(searchQuery)}`);
-      setSearchOpen(false);
-    }
-  };
+  // Split categories for left/right navigation
+  const leftCategories = categories.slice(0, Math.ceil(categories.length / 2));
+  const rightCategories = categories.slice(Math.ceil(categories.length / 2));
+
+  const hoveredCategoryData = categories.find(c => c.id === hoveredCategory);
 
   return (
     <header className="sticky top-0 z-50 bg-background">
-      {/* Announcement Bar - Fashion style thin black bar */}
+      {/* Announcement Bar */}
       <div className="bg-foreground text-background text-center py-2 text-xs tracking-[0.15em] uppercase">
         {demoContent.announcement || 'Free shipping on orders over $100'}
       </div>
 
-      {/* Main Header - Split Navigation */}
+      {/* Main Header */}
       <div className="border-b border-border">
         <div className="container mx-auto px-4">
           <div className="flex items-center h-14 lg:h-16">
@@ -91,9 +82,9 @@ export function FashionHeader({
                 <Menu className="h-5 w-5" />
               </Button>
               
-              {/* Left Nav - First half of categories */}
+              {/* Left Nav */}
               <nav className="hidden lg:flex items-center gap-6">
-                {categories.slice(0, Math.ceil(categories.length / 2)).map((category) => (
+                {leftCategories.map((category) => (
                   <div
                     key={category.id}
                     className="relative"
@@ -102,7 +93,10 @@ export function FashionHeader({
                   >
                     <Link
                       to={`/store/${storeSlug}/category/${category.slug}`}
-                      className="text-xs font-medium tracking-[0.1em] uppercase hover:opacity-60 transition-opacity py-4 block"
+                      className={cn(
+                        "text-xs font-medium tracking-[0.1em] uppercase transition-opacity py-4 block",
+                        hoveredCategory === category.id ? "opacity-100" : "hover:opacity-60"
+                      )}
                     >
                       {category.name}
                     </Link>
@@ -111,11 +105,16 @@ export function FashionHeader({
               </nav>
             </div>
 
-            {/* Center: Logo - Always Centered */}
+            {/* Center: Logo */}
             <div className="flex-shrink-0 px-8">
               <Link to={`/store/${storeSlug}`} className="block">
                 {logoUrl ? (
-                  <img src={logoUrl} alt={storeName} className="h-6 lg:h-8 object-contain" />
+                  <img 
+                    src={logoUrl} 
+                    alt={storeName} 
+                    className="h-6 lg:h-8 object-contain"
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                  />
                 ) : (
                   <span 
                     className="text-lg lg:text-xl font-bold tracking-[0.15em] uppercase"
@@ -129,9 +128,9 @@ export function FashionHeader({
 
             {/* Right: Right Navigation + Actions */}
             <div className="flex items-center gap-6 flex-1 justify-end">
-              {/* Right Nav - Second half of categories */}
+              {/* Right Nav */}
               <nav className="hidden lg:flex items-center gap-6">
-                {categories.slice(Math.ceil(categories.length / 2)).map((category) => (
+                {rightCategories.map((category) => (
                   <div
                     key={category.id}
                     className="relative"
@@ -140,7 +139,10 @@ export function FashionHeader({
                   >
                     <Link
                       to={`/store/${storeSlug}/category/${category.slug}`}
-                      className="text-xs font-medium tracking-[0.1em] uppercase hover:opacity-60 transition-opacity py-4 block"
+                      className={cn(
+                        "text-xs font-medium tracking-[0.1em] uppercase transition-opacity py-4 block",
+                        hoveredCategory === category.id ? "opacity-100" : "hover:opacity-60"
+                      )}
                     >
                       {category.name}
                     </Link>
@@ -174,8 +176,8 @@ export function FashionHeader({
           </div>
         </div>
 
-        {/* Mega Menu Dropdown - Full Width */}
-        {hoveredCategory && (
+        {/* Mega Menu Dropdown */}
+        {hoveredCategory && hoveredCategoryData && (
           <div 
             className="absolute left-0 right-0 bg-background border-b border-border shadow-lg z-[60]"
             onMouseEnter={handleDropdownEnter}
@@ -183,87 +185,95 @@ export function FashionHeader({
           >
             <div className="container mx-auto px-4 py-8">
               <div className="flex gap-12">
-                {/* Parent category children list */}
-                <div className="w-48">
-                  {categories.find(c => c.id === hoveredCategory)?.children?.map((child) => (
-                    <div
-                      key={child.id}
-                      className="relative"
-                      onMouseEnter={() => setHoveredChild(child.id)}
-                    >
-                      <Link
-                        to={`/store/${storeSlug}/category/${child.slug}`}
-                        className={cn(
-                          "flex items-center justify-between py-2 text-sm transition-colors",
-                          hoveredChild === child.id ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        {child.name}
-                        {child.children && child.children.length > 0 && (
-                          <ChevronRight className="h-4 w-4" />
-                        )}
-                      </Link>
-                    </div>
-                  ))}
-                  <Link
-                    to={`/store/${storeSlug}/category/${categories.find(c => c.id === hoveredCategory)?.slug}`}
-                    className="block mt-4 pt-4 border-t text-xs font-medium tracking-wide uppercase hover:underline"
-                  >
-                    View All
-                  </Link>
-                </div>
-
-                {/* Grandchildren (3rd level) */}
-                {hoveredChild && (
-                  <div className="flex-1 grid grid-cols-3 gap-4">
-                    {categories
-                      .find(c => c.id === hoveredCategory)
-                      ?.children?.find(ch => ch.id === hoveredChild)
-                      ?.children?.map((grandchild) => (
+                {/* Subcategories */}
+                {hoveredCategoryData.children && hoveredCategoryData.children.length > 0 ? (
+                  <div className="flex-1 grid grid-cols-4 gap-8">
+                    {hoveredCategoryData.children.map((child) => (
+                      <div key={child.id}>
                         <Link
-                          key={grandchild.id}
-                          to={`/store/${storeSlug}/category/${grandchild.slug}`}
-                          className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                          to={`/store/${storeSlug}/category/${child.slug}`}
+                          className="block text-sm font-semibold mb-3 hover:underline"
                         >
-                          {grandchild.name}
+                          {child.name}
                         </Link>
-                      ))}
+                        {child.children && child.children.length > 0 && (
+                          <ul className="space-y-2">
+                            {child.children.map((grandchild) => (
+                              <li key={grandchild.id}>
+                                <Link
+                                  to={`/store/${storeSlug}/category/${grandchild.slug}`}
+                                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                                >
+                                  {grandchild.name}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex-1 flex items-center justify-center py-8">
+                    <Link
+                      to={`/store/${storeSlug}/category/${hoveredCategoryData.slug}`}
+                      className="text-center"
+                    >
+                      <Button size="lg">Shop {hoveredCategoryData.name}</Button>
+                    </Link>
                   </div>
                 )}
 
                 {/* Featured Image */}
-                <div className="w-64 hidden xl:block">
-                  <div className="aspect-[3/4] bg-muted rounded overflow-hidden">
-                    <img 
-                      src={categories.find(c => c.id === hoveredCategory)?.image || '/placeholder.svg'}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+                <div className="w-72 hidden xl:block">
+                  {hoveredCategoryData.image ? (
+                    <Link to={`/store/${storeSlug}/category/${hoveredCategoryData.slug}`}>
+                      <div className="aspect-[3/4] rounded overflow-hidden">
+                        <img 
+                          src={hoveredCategoryData.image}
+                          alt={hoveredCategoryData.name}
+                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                        />
+                      </div>
+                    </Link>
+                  ) : (
+                    <div className="aspect-[3/4] bg-muted rounded flex items-center justify-center">
+                      <span className="text-4xl font-bold text-muted-foreground/30">
+                        {hoveredCategoryData.name.charAt(0)}
+                      </span>
+                    </div>
+                  )}
                 </div>
+              </div>
+
+              {/* View All Link */}
+              <div className="mt-6 pt-4 border-t">
+                <Link
+                  to={`/store/${storeSlug}/category/${hoveredCategoryData.slug}`}
+                  className="text-xs font-medium tracking-wide uppercase hover:underline"
+                >
+                  View All {hoveredCategoryData.name} →
+                </Link>
               </div>
             </div>
           </div>
         )}
 
-        {/* Search Bar - Expandable */}
+        {/* Search Bar */}
         <div className={cn(
           "overflow-hidden transition-all duration-200 border-t",
-          searchOpen ? "h-14 opacity-100" : "h-0 opacity-0 border-t-0"
+          searchOpen ? "h-16 opacity-100" : "h-0 opacity-0 border-t-0"
         )}>
-          <form onSubmit={handleSearch} className="container mx-auto px-4 h-full flex items-center gap-4">
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="What are you looking for?"
-              className="flex-1 border-0 bg-transparent focus-visible:ring-0 text-sm"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              autoFocus={searchOpen}
+          <div className="container mx-auto px-4 h-full flex items-center">
+            <SearchWithSuggestions
+              storeId={storeId || ''}
+              storeSlug={storeSlug}
+              isOpen={searchOpen}
+              onClose={() => setSearchOpen(false)}
+              className="flex-1"
             />
-            <Button type="button" variant="ghost" size="sm" onClick={() => setSearchOpen(false)}>
-              <X className="h-4 w-4" />
-            </Button>
-          </form>
+          </div>
         </div>
       </div>
 

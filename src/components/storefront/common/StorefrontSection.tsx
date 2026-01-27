@@ -505,8 +505,16 @@ function ProductCard({
 }) {
   const [isHovered, setIsHovered] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
-  const mainImage = product.images?.[0] || '/placeholder.svg';
-  const hoverImage = product.images?.[1] || mainImage;
+  const [imageError, setImageError] = useState(false);
+  
+  // Handle image URLs - use placeholder if no valid image
+  const getImageUrl = (url: string | undefined) => {
+    if (!url || imageError) return '/placeholder.svg';
+    return url;
+  };
+  
+  const mainImage = getImageUrl(product.images?.[0]);
+  const hoverImage = getImageUrl(product.images?.[1]) || mainImage;
   const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
   const discountPercent = hasDiscount ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
 
@@ -521,19 +529,24 @@ function ProductCard({
           <img
             src={mainImage}
             alt={product.name}
+            loading="lazy"
+            onError={() => setImageError(true)}
             className={cn(
               "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
-              isHovered ? "opacity-0" : "opacity-100"
+              isHovered && product.images?.length > 1 ? "opacity-0" : "opacity-100"
             )}
           />
-          <img
-            src={hoverImage}
-            alt={product.name}
-            className={cn(
-              "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
-              isHovered ? "opacity-100" : "opacity-0"
-            )}
-          />
+          {product.images?.length > 1 && (
+            <img
+              src={hoverImage}
+              alt={product.name}
+              loading="lazy"
+              className={cn(
+                "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
+                isHovered ? "opacity-100" : "opacity-0"
+              )}
+            />
+          )}
           
           {hasDiscount && (
             <Badge className="absolute top-2 left-2 bg-destructive text-destructive-foreground">

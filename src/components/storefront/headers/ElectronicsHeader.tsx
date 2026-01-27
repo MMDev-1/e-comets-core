@@ -1,16 +1,15 @@
-// Electronics Header - Amazon/Newegg Inspired
-// Dense layout with prominent search, departments mega menu, deals bar
+// Electronics Header - Amazon/Newegg Inspired with Enhanced Search
 import { useState, useRef, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
 import { getDemoContent } from '@/lib/demoContent';
+import { SearchWithSuggestions } from '@/components/storefront/common/SearchWithSuggestions';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { 
   Search, ShoppingCart, Heart, User, Menu, X, ChevronRight, 
-  MapPin, Truck, Tag, ChevronDown
+  MapPin, Tag, ChevronDown
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -24,15 +23,13 @@ export function ElectronicsHeader({
   onWishlistClick,
   storeId,
 }: HeaderProps) {
-  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(true); // Always show search
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
-  const { categories } = useHeaderCategories(storeId, themeId);
+  const { categories, hasRealCategories } = useHeaderCategories(storeId, themeId);
   const demoContent = getDemoContent(themeId);
 
-  // Timeout ref for hover delay
   const hoverTimeoutRef = useRef<number | null>(null);
 
   const handleMenuEnter = useCallback(() => {
@@ -50,16 +47,9 @@ export function ElectronicsHeader({
     }, 150);
   }, []);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/store/${storeSlug}/products?search=${encodeURIComponent(searchQuery)}`);
-    }
-  };
-
   return (
     <header className="sticky top-0 z-50">
-      {/* Top Bar - Dense info bar */}
+      {/* Top Bar */}
       <div className="bg-primary text-primary-foreground">
         <div className="container mx-auto px-4">
           <div className="flex items-center h-10 text-xs gap-6">
@@ -68,7 +58,7 @@ export function ElectronicsHeader({
               <span>Deliver to your location</span>
             </Link>
             <div className="hidden md:flex items-center gap-4 ml-auto">
-              <Link to={`/store/${storeSlug}/deals`} className="flex items-center gap-1.5 hover:underline">
+              <Link to={`/store/${storeSlug}/products`} className="flex items-center gap-1.5 hover:underline">
                 <Tag className="h-3.5 w-3.5" />
                 Today's Deals
               </Link>
@@ -97,7 +87,12 @@ export function ElectronicsHeader({
             {/* Logo */}
             <Link to={`/store/${storeSlug}`} className="flex-shrink-0">
               {logoUrl ? (
-                <img src={logoUrl} alt={storeName} className="h-8 object-contain" />
+                <img 
+                  src={logoUrl} 
+                  alt={storeName} 
+                  className="h-8 object-contain"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
               ) : (
                 <span className="text-xl font-bold text-primary">
                   {storeName}
@@ -106,23 +101,19 @@ export function ElectronicsHeader({
             </Link>
 
             {/* Search Bar - Prominent */}
-            <form onSubmit={handleSearch} className="flex-1 hidden md:flex max-w-2xl">
-              <div className="flex w-full">
-                <Input
-                  placeholder="Search products, brands, and more..."
-                  className="rounded-r-none border-r-0 h-10 bg-muted/50"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <Button type="submit" className="rounded-l-none h-10 px-4 bg-accent hover:bg-accent/90">
-                  <Search className="h-5 w-5" />
-                </Button>
-              </div>
-            </form>
+            <div className="flex-1 hidden md:block max-w-2xl">
+              <SearchWithSuggestions
+                storeId={storeId || ''}
+                storeSlug={storeSlug}
+                isOpen={true}
+                onClose={() => {}}
+                className="w-full"
+              />
+            </div>
 
             {/* Right Actions */}
             <div className="flex items-center gap-1 ml-auto">
-              {/* Account Dropdown */}
+              {/* Account */}
               <Link 
                 to={`/store/${storeSlug}/account`}
                 className="hidden lg:flex flex-col items-start px-3 py-1 hover:bg-muted rounded transition-colors"
@@ -167,19 +158,14 @@ export function ElectronicsHeader({
           </div>
 
           {/* Mobile Search */}
-          <form onSubmit={handleSearch} className="md:hidden pb-3">
-            <div className="flex">
-              <Input
-                placeholder="Search..."
-                className="rounded-r-none border-r-0 h-10"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <Button type="submit" className="rounded-l-none h-10 px-3 bg-accent">
-                <Search className="h-5 w-5" />
-              </Button>
-            </div>
-          </form>
+          <div className="md:hidden pb-3">
+            <SearchWithSuggestions
+              storeId={storeId || ''}
+              storeSlug={storeSlug}
+              isOpen={true}
+              onClose={() => {}}
+            />
+          </div>
         </div>
       </div>
 
@@ -215,7 +201,7 @@ export function ElectronicsHeader({
               </div>
             ))}
 
-            <Link to={`/store/${storeSlug}/deals`} className="text-error font-medium ml-auto">
+            <Link to={`/store/${storeSlug}/products`} className="text-destructive font-medium ml-auto">
               Today's Deals
             </Link>
           </div>
