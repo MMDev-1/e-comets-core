@@ -95,12 +95,12 @@ export default function Index() {
   const showcaseImages = [
     { 
       image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=600&h=400&fit=crop',
-      title: 'Fashion Store',
+      title: 'Fashion',
       revenue: '$45K/mo'
     },
     { 
       image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=600&h=400&fit=crop',
-      title: 'Beauty Brand',
+      title: 'Cosmetics',
       revenue: '$32K/mo'
     },
     { 
@@ -110,7 +110,7 @@ export default function Index() {
     },
     { 
       image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=600&h=400&fit=crop',
-      title: 'Home & Living',
+      title: 'Home',
       revenue: '$28K/mo'
     },
   ];
