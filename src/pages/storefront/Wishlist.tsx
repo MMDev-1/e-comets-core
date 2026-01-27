@@ -2,12 +2,12 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { ThemeProvider, applyTheme, getThemeOrDefault } from '@/themes';
+import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Category } from '@/themes/types';
-import { FashionHeader } from '@/components/storefront/fashion/FashionHeader';
-import { FashionFooter } from '@/components/storefront/fashion/FashionFooter';
+import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
+import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
-import { MegaMenu } from '@/components/storefront/common/MegaMenu';
+import { WishlistDrawer } from '@/components/storefront/common/WishlistDrawer';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/hooks/useCart';
 import { Loader2, Heart } from 'lucide-react';
@@ -15,10 +15,9 @@ import { Loader2, Heart } from 'lucide-react';
 export default function Wishlist() {
   const { storeSlug } = useParams();
   const [store, setStore] = useState<any>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [cartOpen, setCartOpen] = useState(false);
-  const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [wishlistOpen, setWishlistOpen] = useState(false);
   const { cartItems } = useCart();
 
   useEffect(() => {
@@ -41,21 +40,6 @@ export default function Wishlist() {
 
     if (storeData) {
       setStore(storeData);
-
-      const { data: categoriesData } = await supabase
-        .from('categories')
-        .select('id, name, slug, image_url')
-        .eq('store_id', storeData.id)
-        .eq('is_active', true);
-
-      if (categoriesData) {
-        setCategories(categoriesData.map(c => ({
-          id: c.id,
-          name: c.name,
-          slug: c.slug,
-          image: c.image_url || undefined,
-        })));
-      }
     }
     setLoading(false);
   }
@@ -72,21 +56,23 @@ export default function Wishlist() {
     return <div className="min-h-screen flex items-center justify-center">Store not found</div>;
   }
 
+  const themeId = ((store.settings as any)?.themeId || 'fashion') as ThemeId;
+
   // TODO: Connect to actual wishlist state
   const wishlistItems: any[] = [];
 
   return (
-    <ThemeProvider>
+    <ThemeProvider initialThemeId={themeId}>
       <div id="storefront-root" className="min-h-screen bg-background">
-        <FashionHeader
+        <ThemeAwareHeader
           storeName={store.name}
           logoUrl={store.logo_url}
           storeSlug={store.slug}
+          themeId={themeId}
           cartCount={cartItems.length}
+          storeId={store.id}
           onCartClick={() => setCartOpen(true)}
-          onWishlistClick={() => {}}
-          onMenuClick={() => setMegaMenuOpen(true)}
-          categories={categories}
+          onWishlistClick={() => setWishlistOpen(true)}
         />
 
         <main className="container mx-auto px-4 py-8">
@@ -108,9 +94,9 @@ export default function Wishlist() {
           )}
         </main>
 
-        <FashionFooter storeName={store.name} storeSlug={store.slug} />
+        <ThemedFooter storeName={store.name} storeSlug={store.slug} themeId={themeId} />
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} storeSlug={storeSlug!} />
-        <MegaMenu open={megaMenuOpen} onClose={() => setMegaMenuOpen(false)} categories={categories} storeSlug={storeSlug!} />
+        <WishlistDrawer open={wishlistOpen} onClose={() => setWishlistOpen(false)} storeSlug={storeSlug!} />
       </div>
     </ThemeProvider>
   );
