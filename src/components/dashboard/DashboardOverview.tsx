@@ -159,7 +159,7 @@ export function DashboardOverview() {
       id: 'theme',
       title: 'Customize your theme',
       description: 'Design your storefront',
-      link: '/dashboard/theme',
+      link: '/dashboard/themes',
       check: (s) => s.hasTheme
     },
     {
@@ -266,7 +266,7 @@ export function DashboardOverview() {
               </Link>
             </Button>
             <Button variant="outline" className="justify-between" asChild>
-              <Link to="/dashboard/theme">
+              <Link to="/dashboard/themes">
                 Customize theme
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
