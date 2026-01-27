@@ -1,15 +1,14 @@
-// Beauty Header - Sephora/Ulta Inspired
-// Black header with accent highlights, beauty-focused mega menu
+// Beauty Header - Sephora/Ulta Inspired with Enhanced Search
 import { useState, useRef, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
 import { getDemoContent } from '@/lib/demoContent';
+import { SearchWithSuggestions } from '@/components/storefront/common/SearchWithSuggestions';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { 
-  Search, ShoppingBag, Heart, User, Menu, X, ChevronRight, ChevronDown, Gift
+  Search, ShoppingBag, Heart, User, Menu, X, ChevronRight, ChevronDown
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -23,15 +22,12 @@ export function BeautyHeader({
   onWishlistClick,
   storeId,
 }: HeaderProps) {
-  const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
-  const { categories } = useHeaderCategories(storeId, themeId);
+  const { categories, hasRealCategories } = useHeaderCategories(storeId, themeId);
   const demoContent = getDemoContent(themeId);
   
-  // Timeout ref to prevent flickering
   const hoverTimeoutRef = useRef<number | null>(null);
 
   const handleCategoryEnter = useCallback((categoryId: string) => {
@@ -59,17 +55,11 @@ export function BeautyHeader({
     setHoveredCategory(null);
   }, []);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/store/${storeSlug}/products?search=${encodeURIComponent(searchQuery)}`);
-      setSearchOpen(false);
-    }
-  };
+  const hoveredCategoryData = categories.find(c => c.id === hoveredCategory);
 
   return (
     <header className="sticky top-0 z-50">
-      {/* Promo Banner - Accent color */}
+      {/* Promo Banner */}
       <div className="bg-accent text-accent-foreground text-center py-2 text-xs font-medium">
         {demoContent.announcement || '✨ Free shipping on orders $50+ | Join our rewards program ✨'}
       </div>
@@ -91,7 +81,12 @@ export function BeautyHeader({
             {/* Logo */}
             <Link to={`/store/${storeSlug}`} className="flex-shrink-0">
               {logoUrl ? (
-                <img src={logoUrl} alt={storeName} className="h-7 object-contain brightness-0 invert" />
+                <img 
+                  src={logoUrl} 
+                  alt={storeName} 
+                  className="h-7 object-contain brightness-0 invert"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
               ) : (
                 <span 
                   className="text-xl font-bold tracking-wider"
@@ -126,30 +121,10 @@ export function BeautyHeader({
 
             {/* Search and Actions */}
             <div className="flex items-center gap-2 ml-auto">
-              {/* Search */}
-              <div className="hidden md:block relative">
-                <form onSubmit={handleSearch} className="flex items-center">
-                  <Input
-                    placeholder="Search..."
-                    className="w-48 lg:w-64 h-9 bg-background/10 border-background/20 text-background placeholder:text-background/60 focus:bg-background focus:text-foreground rounded-full text-sm"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                  <Button 
-                    type="submit" 
-                    variant="ghost" 
-                    size="icon" 
-                    className="absolute right-0 text-background/60 hover:text-background hover:bg-transparent"
-                  >
-                    <Search className="h-4 w-4" />
-                  </Button>
-                </form>
-              </div>
-
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="md:hidden text-background hover:bg-background/10"
+                className="text-background hover:bg-background/10"
                 onClick={() => setSearchOpen(!searchOpen)}
               >
                 <Search className="h-5 w-5" />
@@ -193,7 +168,7 @@ export function BeautyHeader({
         </div>
 
         {/* Mega Menu */}
-        {hoveredCategory && (
+        {hoveredCategory && hoveredCategoryData && (
           <div 
             className="absolute left-0 right-0 bg-background text-foreground border-b shadow-lg z-[60]"
             onMouseEnter={handleDropdownEnter}
@@ -203,42 +178,59 @@ export function BeautyHeader({
               <div className="grid grid-cols-4 gap-8">
                 {/* Subcategories */}
                 <div className="col-span-3 grid grid-cols-3 gap-8">
-                  {categories.find(c => c.id === hoveredCategory)?.children?.map((child) => (
-                    <div key={child.id}>
-                      <Link
-                        to={`/store/${storeSlug}/category/${child.slug}`}
-                        className="font-semibold text-sm hover:text-accent block mb-3"
-                      >
-                        {child.name}
+                  {hoveredCategoryData.children && hoveredCategoryData.children.length > 0 ? (
+                    hoveredCategoryData.children.map((child) => (
+                      <div key={child.id}>
+                        <Link
+                          to={`/store/${storeSlug}/category/${child.slug}`}
+                          className="font-semibold text-sm hover:text-accent block mb-3"
+                        >
+                          {child.name}
+                        </Link>
+                        {child.children && (
+                          <div className="space-y-2">
+                            {child.children.slice(0, 6).map((grandchild) => (
+                              <Link
+                                key={grandchild.id}
+                                to={`/store/${storeSlug}/category/${grandchild.slug}`}
+                                className="block text-sm text-muted-foreground hover:text-accent"
+                              >
+                                {grandchild.name}
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="col-span-3 flex items-center justify-center py-8">
+                      <Link to={`/store/${storeSlug}/category/${hoveredCategoryData.slug}`}>
+                        <Button size="lg">Shop {hoveredCategoryData.name}</Button>
                       </Link>
-                      {child.children && (
-                        <div className="space-y-2">
-                          {child.children.slice(0, 6).map((grandchild) => (
-                            <Link
-                              key={grandchild.id}
-                              to={`/store/${storeSlug}/category/${grandchild.slug}`}
-                              className="block text-sm text-muted-foreground hover:text-accent"
-                            >
-                              {grandchild.name}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
                     </div>
-                  ))}
+                  )}
                 </div>
 
                 {/* Featured Section */}
                 <div className="border-l pl-8">
                   <div className="aspect-square bg-secondary rounded-lg overflow-hidden mb-4">
-                    <img 
-                      src={categories.find(c => c.id === hoveredCategory)?.image || '/placeholder.svg'}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
+                    {hoveredCategoryData.image ? (
+                      <img 
+                        src={hoveredCategoryData.image}
+                        alt={hoveredCategoryData.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-muted">
+                        <span className="text-4xl font-bold text-muted-foreground/30">
+                          {hoveredCategoryData.name.charAt(0)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <Link
-                    to={`/store/${storeSlug}/category/${categories.find(c => c.id === hoveredCategory)?.slug}`}
+                    to={`/store/${storeSlug}/category/${hoveredCategoryData.slug}`}
                     className="text-sm font-medium text-accent hover:underline flex items-center gap-1"
                   >
                     Shop All <ChevronRight className="h-4 w-4" />
@@ -249,23 +241,20 @@ export function BeautyHeader({
           </div>
         )}
 
-        {/* Mobile Search */}
+        {/* Search Bar */}
         <div className={cn(
-          "overflow-hidden transition-all duration-200 md:hidden",
-          searchOpen ? "h-14 opacity-100" : "h-0 opacity-0"
+          "overflow-hidden transition-all duration-200",
+          searchOpen ? "h-16 opacity-100" : "h-0 opacity-0"
         )}>
-          <form onSubmit={handleSearch} className="container mx-auto px-4 h-full flex items-center gap-2">
-            <Input
-              placeholder="Search products..."
-              className="flex-1 h-10 bg-background text-foreground"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              autoFocus={searchOpen}
+          <div className="container mx-auto px-4 h-full flex items-center">
+            <SearchWithSuggestions
+              storeId={storeId || ''}
+              storeSlug={storeSlug}
+              isOpen={searchOpen}
+              onClose={() => setSearchOpen(false)}
+              className="flex-1"
             />
-            <Button type="button" variant="ghost" size="icon" className="text-background" onClick={() => setSearchOpen(false)}>
-              <X className="h-4 w-4" />
-            </Button>
-          </form>
+          </div>
         </div>
       </div>
 

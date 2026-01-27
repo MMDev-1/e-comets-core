@@ -138,7 +138,7 @@ function StorefrontContent() {
 
     setStore(storeData);
 
-    // Load products
+    // Load products - check if store has ANY products
     const { data: productsData } = await supabase
       .from('products')
       .select('id, name, slug, price, compare_at_price, images, description, short_description, is_featured, tags')
@@ -146,8 +146,11 @@ function StorefrontContent() {
       .eq('is_active', true)
       .limit(20);
 
-    if (productsData && productsData.length > 0) {
-      setHasRealProducts(true);
+    // Only set hasRealProducts to true if we actually have products
+    const hasProducts = productsData && productsData.length > 0;
+    setHasRealProducts(hasProducts);
+    
+    if (hasProducts) {
       setProducts(productsData.map(p => ({
         id: p.id,
         name: p.name,
@@ -160,11 +163,11 @@ function StorefrontContent() {
         tags: p.tags || [],
       })));
     } else {
-      setHasRealProducts(false);
+      // No products - will use demo data
       setProducts([]);
     }
 
-    // Load categories
+    // Load categories - check if store has ANY categories
     const { data: categoriesData } = await supabase
       .from('categories')
       .select('id, name, slug, image_url, description')
@@ -173,8 +176,11 @@ function StorefrontContent() {
       .is('parent_id', null)
       .order('sort_order');
 
-    if (categoriesData && categoriesData.length > 0) {
-      setHasRealCategories(true);
+    // Only set hasRealCategories to true if we actually have categories
+    const hasCategories = categoriesData && categoriesData.length > 0;
+    setHasRealCategories(hasCategories);
+    
+    if (hasCategories) {
       setCategories(categoriesData.map(c => ({
         id: c.id,
         name: c.name,
@@ -183,7 +189,7 @@ function StorefrontContent() {
         description: c.description || undefined,
       })));
     } else {
-      setHasRealCategories(false);
+      // No categories - will use demo data
       setCategories([]);
     }
 
