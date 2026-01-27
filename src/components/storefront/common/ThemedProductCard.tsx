@@ -43,10 +43,12 @@ export const ThemedProductCard = memo(function ThemedProductCard({
   const [isHovered, setIsHovered] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const { addToCart } = useCart();
 
-  const mainImage = product.images[0] || '/placeholder.svg';
-  const hoverImage = product.images[1] || mainImage;
+  // Safe image handling with fallback
+  const mainImage = imageError || !product.images?.[0] ? '/placeholder.svg' : product.images[0];
+  const hoverImage = product.images?.[1] || mainImage;
   const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
   const discountPercent = hasDiscount 
     ? Math.round((1 - product.price / product.compareAtPrice!) * 100)
@@ -168,20 +170,22 @@ export const ThemedProductCard = memo(function ThemedProductCard({
             alt={product.name}
             loading={priority ? 'eager' : 'lazy'}
             decoding={priority ? 'sync' : 'async'}
+            onError={() => setImageError(true)}
             className={cn(
-              'absolute inset-0 w-full h-full object-cover transition-opacity duration-300',
-              isHovered && product.images.length > 1 ? 'opacity-0' : 'opacity-100'
+              'absolute inset-0 w-full h-full object-cover transition-all duration-500',
+              isHovered && product.images?.length > 1 && !imageError ? 'opacity-0 scale-105' : 'opacity-100 scale-100'
             )}
           />
           {/* Hover Image */}
-          {product.images.length > 1 && (
+          {product.images?.length > 1 && !imageError && (
             <img
               src={hoverImage}
               alt={product.name}
               loading="lazy"
+              onError={() => setImageError(true)}
               className={cn(
-                'absolute inset-0 w-full h-full object-cover transition-opacity duration-300',
-                isHovered ? 'opacity-100' : 'opacity-0'
+                'absolute inset-0 w-full h-full object-cover transition-all duration-500',
+                isHovered ? 'opacity-100 scale-100' : 'opacity-0 scale-105'
               )}
             />
           )}

@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
 import { getDemoContent } from '@/lib/demoContent';
+import { SearchWithSuggestions } from '@/components/storefront/common/SearchWithSuggestions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
@@ -189,23 +190,17 @@ export function KidsHeader({
         {/* Search Bar - Expandable */}
         <div className={cn(
           "overflow-hidden transition-all duration-200",
-          searchOpen ? "h-16 opacity-100" : "h-0 opacity-0"
+          searchOpen ? "h-auto py-4 opacity-100" : "h-0 opacity-0"
         )}>
-          <form onSubmit={handleSearch} className="container mx-auto px-4 h-full flex items-center gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                placeholder="What are you looking for? 🔍"
-                className="pl-12 h-12 rounded-full bg-secondary border-0 text-base"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                autoFocus={searchOpen}
-              />
-            </div>
-            <Button type="button" variant="ghost" size="icon" className="rounded-full" onClick={() => setSearchOpen(false)}>
-              <X className="h-5 w-5" />
-            </Button>
-          </form>
+          <div className="container mx-auto px-4">
+            <SearchWithSuggestions
+              storeSlug={storeSlug}
+              storeId={storeId}
+              themeId={themeId}
+              isOpen={searchOpen}
+              onClose={() => setSearchOpen(false)}
+            />
+          </div>
         </div>
       </div>
 
