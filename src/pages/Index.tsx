@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 import { PLANS, getPlanFeaturesList, PlanId } from '@/lib/planConfig';
+import { ThemeShowcase } from '@/components/landing/ThemeShowcase';
 
 // Simple fade animation
 function FadeIn({ 
@@ -92,28 +93,6 @@ export default function Index() {
     },
   ];
 
-  const showcaseImages = [
-    { 
-      image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=600&h=400&fit=crop',
-      title: 'Fashion',
-      revenue: '$45K/mo'
-    },
-    { 
-      image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=600&h=400&fit=crop',
-      title: 'Cosmetics',
-      revenue: '$32K/mo'
-    },
-    { 
-      image: 'https://images.unsplash.com/photo-1468495244123-6c6c332eeece?w=600&h=400&fit=crop',
-      title: 'Electronics',
-      revenue: '$78K/mo'
-    },
-    { 
-      image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=600&h=400&fit=crop',
-      title: 'Home',
-      revenue: '$28K/mo'
-    },
-  ];
 
   const testimonials = [
     { 
@@ -466,43 +445,8 @@ export default function Index() {
         </div>
       </section>
 
-      {/* Showcase Section */}
-      <section className="py-24 px-6">
-        <div className="max-w-7xl mx-auto">
-          <FadeIn className="text-center max-w-3xl mx-auto mb-16">
-            <p className="text-[hsl(199,100%,50%)] font-medium text-sm mb-4 tracking-wide uppercase">Success Stories</p>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-6 tracking-tight">
-              Powering stores across every industry
-            </h2>
-            <p className="text-lg text-white/50">
-              From fashion to electronics, see what's possible with E-COMETS.
-            </p>
-          </FadeIn>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {showcaseImages.map((item, index) => (
-              <FadeIn key={item.title} delay={index * 0.1}>
-                <motion.div
-                  className="group relative aspect-[4/3] rounded-2xl overflow-hidden cursor-pointer"
-                  whileHover={{ y: -8 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <img 
-                    src={item.image} 
-                    alt={item.title}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                  <div className="absolute bottom-0 left-0 right-0 p-5">
-                    <p className="text-white font-semibold mb-1">{item.title}</p>
-                    <p className="text-[hsl(199,100%,50%)] text-sm font-medium">{item.revenue}</p>
-                  </div>
-                </motion.div>
-              </FadeIn>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Theme Showcase Section */}
+      <ThemeShowcase />
 
       {/* Features Section */}
       <section id="features" className="py-24 px-6 border-t border-white/5">
