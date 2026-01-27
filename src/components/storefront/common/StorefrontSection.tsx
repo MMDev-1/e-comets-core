@@ -198,7 +198,12 @@ function HeroSection({
   const headline = (settings.headline as string) || hero.title;
   const subheadline = (settings.subheadline as string) || hero.subtitle;
   const buttonText = (settings.buttonText as string) || hero.ctaText;
-  const buttonLink = (settings.buttonLink as string) || `/store/${storeSlug}/products`;
+  // Settings buttonLink is relative (e.g. /products), ctaLink from demo is also relative
+  const rawButtonLink = (settings.buttonLink as string) || hero.ctaLink || '/products';
+  // Ensure proper path - if it starts with /store/ it's already absolute, otherwise prepend store path
+  const buttonLink = rawButtonLink.startsWith('/store/') 
+    ? rawButtonLink 
+    : `/store/${storeSlug}${rawButtonLink.startsWith('/') ? rawButtonLink : `/${rawButtonLink}`}`;
   const imageUrl = (settings.imageUrl as string) || hero.image;
   const overlayOpacity = (settings.overlayOpacity as number) || 30;
   const textAlign = (settings.textAlign as string) || 'center';
@@ -234,7 +239,7 @@ function HeroSection({
         </p>
         <div className="flex flex-col sm:flex-row gap-4">
           <Button asChild size="lg" className="bg-background text-foreground hover:bg-background/90 px-8">
-            <Link to={buttonLink.startsWith('/') ? `/store/${storeSlug}${buttonLink}` : buttonLink}>
+            <Link to={buttonLink}>
               {buttonText}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
