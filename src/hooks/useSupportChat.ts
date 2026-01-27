@@ -63,7 +63,7 @@ export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseS
       try {
         new Notification(title, {
           body,
-          icon: '/favicon.ico',
+          icon: '/ecomets-logo.ico',
           tag: 'support-chat',
         });
       } catch (e) {
