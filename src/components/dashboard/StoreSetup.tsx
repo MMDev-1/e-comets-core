@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useStore } from '@/hooks/useStore';
+import { useStore, StoreTheme } from '@/hooks/useStore';
 import { useSubscription } from '@/hooks/useSubscription';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -15,20 +15,20 @@ import { trackCustomEvent } from '@/hooks/useFacebookPixel';
 import { Loader2, Sparkles, Store, ShieldAlert, UserX, Lock, Crown } from 'lucide-react';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 import { getPlanName } from '@/hooks/useSubscription';
+import { THEME_DISPLAY_CONFIG } from '@/themes/themeMapping';
+import { ThemeId } from '@/themes/types';
 
 interface StoreSetupProps {
   onComplete: () => void;
 }
 
-const themes = [
-  { id: 'cosmetics', name: 'Cosmetics & Beauty', emoji: '💄', color: 'bg-pink-500' },
-  { id: 'electronics', name: 'Electronics & Tech', emoji: '📱', color: 'bg-blue-600' },
-  { id: 'fashion', name: 'Fashion & Apparel', emoji: '👗', color: 'bg-purple-500' },
-  { id: 'food', name: 'Food & Grocery', emoji: '🥗', color: 'bg-green-500' },
-  { id: 'home', name: 'Home & Living', emoji: '🏠', color: 'bg-amber-500' },
-  { id: 'health', name: 'Health & Fitness', emoji: '💪', color: 'bg-teal-500' },
-  { id: 'toys', name: 'Toys & Kids', emoji: '🧸', color: 'bg-orange-500' },
-] as const;
+// Use unified theme configuration
+const themes = Object.values(THEME_DISPLAY_CONFIG).map(config => ({
+  id: config.id,
+  name: config.name,
+  emoji: config.emoji,
+  color: config.color,
+}));
 
 export function StoreSetup({ onComplete }: StoreSetupProps) {
   const { user } = useAuth();
@@ -131,7 +131,7 @@ export function StoreSetup({ onComplete }: StoreSetupProps) {
           name: storeName.trim(),
           slug: generateSlug(storeName),
           description: storeDescription.trim() || null,
-          theme: selectedTheme as 'cosmetics' | 'electronics' | 'fashion' | 'food' | 'home' | 'health' | 'toys'
+          theme: selectedTheme as ThemeId
         });
 
       if (storeError) {

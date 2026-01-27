@@ -42,7 +42,7 @@ const themeConfigs: Record<ThemeId, ThemeAccountConfig> = {
     AuthIcon: Cpu,
     welcomeText: 'Access Your Account',
   },
-  beauty: {
+  cosmetics: {
     containerClass: 'bg-gradient-to-b from-pink-50/50 to-background',
     cardClass: 'border rounded-2xl shadow-lg',
     headerClass: 'font-serif italic text-xl',
@@ -66,7 +66,7 @@ const themeConfigs: Record<ThemeId, ThemeAccountConfig> = {
     AuthIcon: Leaf,
     welcomeText: 'Welcome to Freshness',
   },
-  jewelry: {
+  health: {
     containerClass: 'bg-gradient-to-b from-amber-50/30 to-background',
     cardClass: 'border border-amber-200/50 rounded-sm shadow-xl',
     headerClass: 'font-serif tracking-wide text-xl',
@@ -90,7 +90,7 @@ const themeConfigs: Record<ThemeId, ThemeAccountConfig> = {
     AuthIcon: Home,
     welcomeText: 'Welcome Home',
   },
-  kids: {
+  toys: {
     containerClass: 'bg-gradient-to-b from-purple-50/50 via-pink-50/30 to-background',
     cardClass: 'border-2 border-dashed border-primary/30 rounded-3xl shadow-lg',
     headerClass: 'font-bold text-xl',

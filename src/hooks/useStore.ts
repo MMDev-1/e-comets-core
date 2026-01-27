@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { ThemeId } from '@/themes/types';
 
 export type SubscriptionPlan = 'starter' | 'grow' | 'business' | 'enterprise';
+
+// Store theme type matches ThemeId for consistency
+export type StoreTheme = ThemeId;
 
 export interface Store {
   id: string;
   name: string;
   slug: string;
   description: string | null;
-  theme: 'cosmetics' | 'electronics' | 'fashion' | 'food' | 'home' | 'health' | 'toys';
+  theme: StoreTheme;
   logo_url: string | null;
   banner_url: string | null;
   primary_color: string | null;

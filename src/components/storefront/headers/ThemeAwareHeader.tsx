@@ -10,14 +10,16 @@ import { JewelryHeader } from './JewelryHeader';
 import { HomeHeader } from './HomeHeader';
 import { KidsHeader } from './KidsHeader';
 
+// Maps unified theme IDs to header components
+// Note: BeautyHeader used for cosmetics, JewelryHeader used for health, KidsHeader used for toys
 const headerMap: Record<ThemeId, React.ComponentType<HeaderProps>> = {
   fashion: FashionHeader,
   electronics: ElectronicsHeader,
-  beauty: BeautyHeader,
+  cosmetics: BeautyHeader,
   food: FoodHeader,
-  jewelry: JewelryHeader,
+  health: JewelryHeader,
   home: HomeHeader,
-  kids: KidsHeader,
+  toys: KidsHeader,
 };
 
 export function ThemeAwareHeader(props: HeaderProps) {

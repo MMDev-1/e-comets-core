@@ -1,13 +1,15 @@
 // Theme System Types - 7 Professional E-commerce Themes
+// Uses unified theme IDs matching database enum
 
+// Unified theme IDs (matches database store_theme enum)
 export type ThemeId = 
   | 'fashion'      // Zara/ASOS inspired
-  | 'beauty'       // Sephora inspired  
+  | 'cosmetics'    // Sephora inspired (formerly 'beauty')
   | 'electronics'  // Amazon inspired
   | 'food'         // ThriveMarket inspired
-  | 'jewelry'      // Tiffany inspired
+  | 'health'       // Tiffany/wellness inspired (formerly 'jewelry')
   | 'home'         // Wayfair inspired
-  | 'kids';        // Primary inspired
+  | 'toys';        // Primary inspired (formerly 'kids')
 
 export interface ThemeConfig {
   id: ThemeId;

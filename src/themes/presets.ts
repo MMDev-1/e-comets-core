@@ -49,9 +49,9 @@ export const fashionTheme: ThemeConfig = {
   },
 };
 
-export const beautyTheme: ThemeConfig = {
-  id: 'beauty',
-  name: 'Health & Beauty',
+export const cosmeticsTheme: ThemeConfig = {
+  id: 'cosmetics',
+  name: 'Cosmetics & Beauty',
   description: 'Clean, engaging beauty commerce inspired by Sephora',
   inspiration: ['sephora.com', 'ulta.com', 'sweetcare.com'],
   thumbnail: '/placeholder.svg',
@@ -193,10 +193,10 @@ export const foodTheme: ThemeConfig = {
   },
 };
 
-export const jewelryTheme: ThemeConfig = {
-  id: 'jewelry',
-  name: 'Jewelry & Luxury',
-  description: 'Elegant, refined luxury experience inspired by Tiffany',
+export const healthTheme: ThemeConfig = {
+  id: 'health',
+  name: 'Health & Wellness',
+  description: 'Elegant, refined wellness experience inspired by Tiffany',
   inspiration: ['tiffany.com', 'swarovski.com', 'mvmt.com'],
   thumbnail: '/placeholder.svg',
   colors: {
@@ -289,9 +289,9 @@ export const homeTheme: ThemeConfig = {
   },
 };
 
-export const kidsTheme: ThemeConfig = {
-  id: 'kids',
-  name: 'Kids & Toys',
+export const toysTheme: ThemeConfig = {
+  id: 'toys',
+  name: 'Toys & Kids',
   description: 'Playful, vibrant shopping experience inspired by Primary',
   inspiration: ['primary.com', 'mumzworld.com', 'rocketsofawesome.com'],
   thumbnail: '/placeholder.svg',
@@ -340,12 +340,12 @@ export const kidsTheme: ThemeConfig = {
 // All themes collection
 export const allThemes: ThemeConfig[] = [
   fashionTheme,
-  beautyTheme,
+  cosmeticsTheme,
   electronicsTheme,
   foodTheme,
-  jewelryTheme,
+  healthTheme,
   homeTheme,
-  kidsTheme,
+  toysTheme,
 ];
 
 export function getThemeById(id: string): ThemeConfig | undefined {

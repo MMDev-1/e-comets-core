@@ -17,23 +17,25 @@ interface ContentRequest {
   context?: string;
 }
 
+// Unified theme prompts matching database enum
 const themePrompts: Record<string, string> = {
   cosmetics: "luxury beauty, elegant, feminine, rose gold aesthetics, self-care, glamour",
   electronics: "cutting-edge tech, innovation, futuristic, smart devices, digital lifestyle",
   fashion: "haute couture, runway trends, timeless elegance, style statement",
   food: "farm-fresh, artisanal, delicious flavors, gourmet, wholesome",
   home: "cozy living, interior design, home comfort, sustainable living",
-  health: "wellness journey, vitality, mindfulness, natural healing",
+  health: "wellness journey, vitality, mindfulness, natural healing, luxury jewelry",
   toys: "magical playtime, imagination, adventure, learning through play"
 };
 
+// Unified theme image styles matching database enum
 const themeImageStyles: Record<string, string> = {
   cosmetics: "Elegant beauty products photography, soft pink and rose gold tones, luxurious cosmetics display, professional product photography, soft lighting, minimalist background",
   electronics: "Modern tech gadgets, sleek futuristic design, electric blue neon accents, dark background with glowing elements, professional product photography",
   fashion: "High-end fashion photography, elegant models wearing stylish clothes, monochrome with gold accents, studio lighting, minimalist backdrop",
   food: "Appetizing food photography, fresh organic ingredients, warm terracotta tones, rustic wooden table, natural lighting, professional culinary photography",
   home: "Modern home interior design, sage green and earthy tones, cozy living spaces, natural materials, professional interior photography",
-  health: "Wellness and fitness lifestyle, serene teal colors, mindfulness and calm, natural supplements, peaceful atmosphere",
+  health: "Wellness and fitness lifestyle, serene teal colors, luxury jewelry display, mindfulness and calm, elegant presentation",
   toys: "Colorful playful toys, vibrant purple and rainbow colors, fun and imaginative, children's products photography, bright cheerful lighting"
 };
 

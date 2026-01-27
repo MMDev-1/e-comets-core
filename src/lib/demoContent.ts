@@ -218,7 +218,7 @@ export const themeDemoContent: Record<ThemeId, ThemeDemoContent> = {
     trustBadges: ['Free Shipping', 'Easy Returns', 'Secure Payment', 'Authentic Products'],
   },
   
-  beauty: {
+  cosmetics: {
     hero: {
       title: 'Glow Different',
       subtitle: 'Premium skincare and makeup for your unique beauty',
@@ -317,7 +317,7 @@ export const themeDemoContent: Record<ThemeId, ThemeDemoContent> = {
     trustBadges: ['USDA Organic', 'Non-GMO', 'Sustainable', 'Fresh Guarantee'],
   },
 
-  jewelry: {
+  health: {
     hero: {
       title: 'Timeless Elegance',
       subtitle: 'Handcrafted luxury jewelry for life\'s precious moments',
@@ -383,7 +383,7 @@ export const themeDemoContent: Record<ThemeId, ThemeDemoContent> = {
     trustBadges: ['Free Design Help', 'Easy Assembly', '90-Day Returns', 'Quality Guarantee'],
   },
 
-  kids: {
+  toys: {
     hero: {
       title: 'Play & Grow',
       subtitle: 'Fun, safe, and colorful essentials for little ones',

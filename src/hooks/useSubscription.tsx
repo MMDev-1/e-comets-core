@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 import { differenceInDays } from 'date-fns';
 import { Store } from '@/hooks/useStore';
 import { PLANS, PlanId, PlanConfig, PLAN_ORDER, isHigherPlan, getMinimumPlanForFeature } from '@/lib/planConfig';
+import { ALL_THEME_IDS } from '@/themes/themeMapping';
+import { ThemeId } from '@/themes/types';
 
 export type SubscriptionPlan = PlanId;
 
@@ -18,7 +20,8 @@ export interface SubscriptionStatus {
   planConfig: PlanConfig;
 }
 
-export const ALL_THEMES = ['cosmetics', 'electronics', 'fashion', 'food', 'home', 'health', 'toys'];
+// Use unified theme IDs from theme mapping
+export const ALL_THEMES = ALL_THEME_IDS;
 
 export function useSubscription(store: Store | null) {
   const status = useMemo<SubscriptionStatus>(() => {
@@ -79,7 +82,7 @@ export function useSubscription(store: Store | null) {
   // Check theme access (all themes available for all plans)
   const canUseTheme = (themeId: string): boolean => {
     if (!status.isActive) return false;
-    return ALL_THEMES.includes(themeId);
+    return ALL_THEMES.includes(themeId as ThemeId);
   };
 
   // Check product limit
