@@ -5,8 +5,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { HeaderProps, CategoryWithChildren } from './types';
 import { useHeaderCategories } from './useHeaderCategories';
 import { getDemoContent } from '@/lib/demoContent';
+import { SearchWithSuggestions } from '@/components/storefront/common/SearchWithSuggestions';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { 
   Search, ShoppingBag, Heart, User, Menu, X, ChevronDown, Phone
@@ -174,20 +174,19 @@ export function JewelryHeader({
         {/* Search Overlay */}
         <div className={cn(
           "overflow-hidden transition-all duration-300 border-t",
-          searchOpen ? "h-16 opacity-100" : "h-0 opacity-0 border-t-0"
+          searchOpen ? "h-auto py-4 opacity-100" : "h-0 opacity-0 border-t-0"
         )}>
-          <form onSubmit={handleSearch} className="container mx-auto px-4 h-full flex items-center justify-center gap-4">
-            <Input
-              placeholder="Search our collection..."
-              className="max-w-md border-0 border-b rounded-none focus-visible:ring-0 text-center"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              autoFocus={searchOpen}
-            />
-            <Button type="button" variant="ghost" size="icon" onClick={() => setSearchOpen(false)}>
-              <X className="h-4 w-4" />
-            </Button>
-          </form>
+          <div className="container mx-auto px-4 flex justify-center">
+            <div className="w-full max-w-lg">
+              <SearchWithSuggestions
+                storeSlug={storeSlug}
+                storeId={storeId}
+                themeId={themeId}
+                isOpen={searchOpen}
+                onClose={() => setSearchOpen(false)}
+              />
+            </div>
+          </div>
         </div>
       </div>
 

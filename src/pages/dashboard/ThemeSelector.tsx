@@ -264,12 +264,12 @@ export default function ThemeSelector() {
           <TabsList className="mb-6">
             <TabsTrigger value="all">All Themes</TabsTrigger>
             <TabsTrigger value="fashion">Fashion</TabsTrigger>
-            <TabsTrigger value="beauty">Beauty</TabsTrigger>
+            <TabsTrigger value="cosmetics">Beauty</TabsTrigger>
             <TabsTrigger value="electronics">Electronics</TabsTrigger>
             <TabsTrigger value="food">Food</TabsTrigger>
-            <TabsTrigger value="jewelry">Jewelry</TabsTrigger>
+            <TabsTrigger value="health">Jewelry</TabsTrigger>
             <TabsTrigger value="home">Home</TabsTrigger>
-            <TabsTrigger value="kids">Kids</TabsTrigger>
+            <TabsTrigger value="toys">Kids</TabsTrigger>
           </TabsList>
 
           <TabsContent value="all">
