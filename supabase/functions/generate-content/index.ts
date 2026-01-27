@@ -1,4 +1,6 @@
+// Generate Content - Uses centralized AI execution
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,6 +13,7 @@ interface ContentRequest {
   type: ContentType;
   theme: string;
   storeName: string;
+  storeId?: string;
   context?: string;
 }
 
@@ -40,32 +43,35 @@ serve(async (req) => {
   }
 
   try {
-    const { type, theme, storeName, context } = await req.json() as ContentRequest;
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    const { type, theme, storeName, storeId, context } = await req.json() as ContentRequest;
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     
-    if (!OPENAI_API_KEY) {
-      throw new Error("OPENAI_API_KEY is not configured");
+    if (!LOVABLE_API_KEY) {
+      throw new Error("LOVABLE_API_KEY is not configured");
     }
 
     const themeContext = themePrompts[theme] || themePrompts.fashion;
+    const startTime = Date.now();
     
-    // Handle image generation separately
+    // Handle image generation separately (can't go through text templates)
     if (type === "banner-image") {
       const imageStyle = themeImageStyles[theme] || themeImageStyles.fashion;
       const imagePrompt = `Create a professional e-commerce hero banner image for a ${theme} store called "${storeName}". Style: ${imageStyle}. ${context || "Wide aspect ratio, suitable for website hero banner, 16:9 aspect ratio, ultra high resolution, professional commercial photography."}`;
       
       console.log("Generating banner image with prompt:", imagePrompt);
       
-      const response = await fetch("https://api.openai.com/v1/images/generations", {
+      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${OPENAI_API_KEY}`,
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "gpt-image-1",
-          prompt: imagePrompt,
-          size: "1792x1024"
+          model: "google/gemini-2.5-flash-image-preview",
+          messages: [{ role: "user", content: imagePrompt }],
+          modalities: ["image", "text"]
         }),
       });
 
@@ -86,11 +92,21 @@ serve(async (req) => {
       }
 
       const data = await response.json();
-      console.log("Image generation response received");
-      
-      const imageUrl = data.data?.[0]?.url;
+      const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
       if (!imageUrl) {
         throw new Error("No image URL in response");
+      }
+
+      // Log execution if storeId provided
+      if (storeId && SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+        const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+        await supabase.from('ai_execution_log').insert({
+          store_id: storeId,
+          function_name: 'generate-content-image',
+          model: 'google/gemini-2.5-flash-image-preview',
+          execution_time_ms: Date.now() - startTime,
+          response_valid: true,
+        });
       }
 
       return new Response(JSON.stringify({ 
@@ -101,7 +117,7 @@ serve(async (req) => {
       });
     }
 
-    // Text content generation
+    // Text content generation - build prompt based on type
     let prompt = "";
     switch (type) {
       case "headline":
@@ -132,14 +148,14 @@ serve(async (req) => {
         prompt = `Generate marketing content for "${storeName}". Theme: ${themeContext}. ${context || ""}`;
     }
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: "google/gemini-2.5-flash",
         messages: [
           { role: "system", content: "You are an e-commerce copywriter. Generate concise, compelling content. For JSON requests, return valid JSON only." },
           { role: "user", content: prompt }
@@ -163,6 +179,31 @@ serve(async (req) => {
 
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content || "";
+    const inputTokens = data.usage?.prompt_tokens || 0;
+    const outputTokens = data.usage?.completion_tokens || 0;
+
+    // Log execution if storeId provided
+    if (storeId && SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      await supabase.from('ai_execution_log').insert({
+        store_id: storeId,
+        function_name: `generate-content-${type}`,
+        model: 'google/gemini-2.5-flash',
+        input_tokens: inputTokens,
+        output_tokens: outputTokens,
+        total_tokens: inputTokens + outputTokens,
+        execution_time_ms: Date.now() - startTime,
+        response_valid: true,
+        cost_estimate: (inputTokens + outputTokens) * 0.00001,
+      });
+
+      // Increment usage counter
+      const monthYear = new Date().toISOString().slice(0, 7);
+      await supabase.rpc('increment_ai_usage', { 
+        p_store_id: storeId, 
+        p_month_year: monthYear 
+      });
+    }
 
     return new Response(JSON.stringify({ content: content.trim() }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

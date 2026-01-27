@@ -1,4 +1,6 @@
+// Generate Section Image - Uses centralized logging
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -10,6 +12,7 @@ interface ImageGenerationRequest {
   imageType: 'hero' | 'product' | 'lifestyle' | 'banner' | 'category';
   context?: string;
   aspectRatio?: '16:9' | '1:1' | '4:3' | '3:4';
+  storeId?: string;
 }
 
 const businessTypeStyles: Record<string, string> = {
@@ -35,12 +38,17 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const startTime = Date.now();
+
   try {
-    const { businessType, imageType, context, aspectRatio = '16:9' } = await req.json() as ImageGenerationRequest;
+    const { businessType, imageType, context, aspectRatio = '16:9', storeId } = await req.json() as ImageGenerationRequest;
     
-    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
-    if (!OPENAI_API_KEY) {
-      throw new Error('OPENAI_API_KEY is not configured');
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+    if (!LOVABLE_API_KEY) {
+      throw new Error('LOVABLE_API_KEY is not configured');
     }
 
     const style = businessTypeStyles[businessType] || businessTypeStyles.fashion;
@@ -62,28 +70,37 @@ Requirements:
 
     console.log('Generating image:', { businessType, imageType, aspectRatio });
 
-    const sizeMap: Record<string, string> = {
-      '16:9': '1792x1024',
-      '1:1': '1024x1024',
-      '4:3': '1024x1024',
-      '3:4': '1024x1792',
-    };
-    const size = sizeMap[aspectRatio] || '1024x1024';
-
-    const response = await fetch('https://api.openai.com/v1/images/generations', {
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-image-1',
-        prompt,
-        size,
+        model: 'google/gemini-2.5-flash-image',
+        messages: [
+          { role: 'user', content: prompt },
+        ],
+        modalities: ['image', 'text'],
       }),
     });
 
+    const executionTime = Date.now() - startTime;
+
     if (!response.ok) {
+      // Log failed execution
+      if (storeId && SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+        const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+        await supabase.from('ai_execution_log').insert({
+          store_id: storeId,
+          function_name: 'generate-section-image',
+          model: 'google/gemini-2.5-flash-image',
+          execution_time_ms: executionTime,
+          response_valid: false,
+          validation_errors: [`API Error: ${response.status}`],
+        });
+      }
+
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
           status: 429,
@@ -97,18 +114,39 @@ Requirements:
         });
       }
       const errorText = await response.text();
-      console.error('AI image error:', response.status, errorText);
-      throw new Error(`AI image error: ${response.status}`);
+      console.error('AI gateway error:', response.status, errorText);
+      throw new Error(`AI gateway error: ${response.status}`);
     }
 
     const data = await response.json();
-    const imageUrl = data.data?.[0]?.url;
+    const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
     
     if (!imageUrl) {
       throw new Error('No image in AI response');
     }
 
     console.log('Generated image successfully');
+
+    // Log successful execution
+    if (storeId && SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      await supabase.from('ai_execution_log').insert({
+        store_id: storeId,
+        function_name: 'generate-section-image',
+        model: 'google/gemini-2.5-flash-image',
+        execution_time_ms: executionTime,
+        response_valid: true,
+        response_content: imageUrl.slice(0, 500),
+        cost_estimate: 0.01, // Image generation estimate
+      });
+
+      // Increment usage counter
+      const monthYear = new Date().toISOString().slice(0, 7);
+      await supabase.rpc('increment_ai_usage', { 
+        p_store_id: storeId, 
+        p_month_year: monthYear 
+      });
+    }
 
     return new Response(JSON.stringify({ imageUrl }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

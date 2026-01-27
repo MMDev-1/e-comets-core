@@ -105,7 +105,7 @@ export function AdminNotificationBell() {
           if ('Notification' in window && Notification.permission === 'granted') {
             new Notification('New Payment Verification', {
               body: `Invoice ${updated.invoice_number} - $${updated.amount} awaiting verification`,
-              icon: '/favicon-192x192.png',
+              icon: '/favicon.ico',
               tag: 'payment-verification',
             });
           }

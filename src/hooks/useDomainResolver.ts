@@ -57,6 +57,7 @@ export function useDomainResolver(storeSlug?: string): DomainResolution {
 
       // 1. Check if we're on a custom domain
       if (!currentHost.includes('localhost') && 
+          !currentHost.includes('lovableproject.com') && 
           !currentHost.endsWith(PLATFORM_DOMAIN)) {
         
         // Try to find store by custom domain

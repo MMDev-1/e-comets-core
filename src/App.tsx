@@ -15,6 +15,7 @@ import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import TrackOrder from "./pages/TrackOrder";
 import OrderConfirmation from "./pages/storefront/OrderConfirmation";
+import TrackOrderStorefront from "./pages/storefront/TrackOrderStorefront";
 import InstagramLanding from "./pages/InstagramLanding";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
@@ -75,6 +76,8 @@ const App = () => {
               <Route path="/store/:storeSlug/checkout" element={<Checkout />} />
               <Route path="/store/:storeSlug/account" element={<CustomerAccount />} />
               <Route path="/store/:storeSlug/order-confirmation/:orderId" element={<OrderConfirmation />} />
+              <Route path="/store/:storeSlug/track-order" element={<TrackOrderStorefront />} />
+              <Route path="/store/:storeSlug/track-order/:orderNumber" element={<TrackOrderStorefront />} />
               <Route path="/instagram-to-website" element={<InstagramLanding />} />
               <Route path="/contact" element={<Contact />} />
               {/* Catch-all */}

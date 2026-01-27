@@ -10,10 +10,12 @@ import {
   ShieldCheck,
   Mail,
   UserCheck,
+  Brain,
   Activity,
   FileText,
   ChevronDown,
-  MessageSquare
+  MessageSquare,
+  Database
 } from 'lucide-react';
 import {
   Sidebar,
@@ -39,6 +41,8 @@ const menuGroups = [
     items: [
       { title: 'Overview', url: '/admin', icon: LayoutDashboard },
       { title: 'Activity Log', url: '/admin/activity', icon: Activity },
+      { title: 'AI Governance', url: '/admin/ai', icon: Brain },
+      { title: 'Demo Data', url: '/admin/demo', icon: Database },
     ],
   },
   {

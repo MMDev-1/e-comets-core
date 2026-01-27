@@ -28,12 +28,27 @@ interface UseSupportChatOptions {
 
 export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseSupportChatOptions) {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastTypingBroadcastRef = useRef<number>(0);
+  const onNewMessageRef = useRef<UseSupportChatOptions['onNewMessage']>(onNewMessage);
+  const realtimeStatusRef = useRef<string>('');
+
+  // Keep latest callback without forcing re-subscribe/re-fetch
+  useEffect(() => {
+    onNewMessageRef.current = onNewMessage;
+  }, [onNewMessage]);
+
+  // Ensure we never get stuck in a loading state when prerequisites aren't ready
+  useEffect(() => {
+    if (!storeId || !userId) {
+      setLoading(false);
+      setMessages([]);
+    }
+  }, [storeId, userId]);
 
   // Request browser notification permission
   useEffect(() => {
@@ -48,7 +63,7 @@ export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseS
       try {
         new Notification(title, {
           body,
-          icon: '/favicon-192x192.png',
+          icon: '/favicon.ico',
           tag: 'support-chat',
         });
       } catch (e) {
@@ -59,24 +74,46 @@ export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseS
 
   // Fetch messages
   const fetchMessages = useCallback(async () => {
-    if (!storeId) return;
+    if (!storeId) {
+      setLoading(false);
+      setMessages([]);
+      return;
+    }
     
     setLoading(true);
-    const { data, error } = await supabase
-      .from('support_messages')
-      .select('*')
-      .eq('store_id', storeId)
-      .order('created_at', { ascending: true });
+    try {
+      const { data, error } = await supabase
+        .from('support_messages')
+        .select('*')
+        .eq('store_id', storeId)
+        .order('created_at', { ascending: true });
 
-    if (!error && data) {
-      setMessages(data as Message[]);
+      if (!error && data) {
+        setMessages(data as Message[]);
+      } else {
+        setMessages([]);
+      }
+    } catch (e) {
+      console.error('Error fetching messages:', e);
+      setMessages([]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [storeId]);
 
   // Setup realtime subscription
   useEffect(() => {
     if (!storeId || !userId) return;
+
+    // Always tear down any existing channel first (defensive)
+    if (channelRef.current) {
+      try {
+        supabase.removeChannel(channelRef.current);
+      } catch {
+        // ignore
+      }
+      channelRef.current = null;
+    }
 
     fetchMessages();
 
@@ -116,7 +153,7 @@ export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseS
 
         // Notify if message is from other party
         if (newMsg.sender_type !== userType) {
-          onNewMessage?.(newMsg);
+          onNewMessageRef.current?.(newMsg);
           
           // Show browser notification if window not focused
           if (document.hidden) {
@@ -157,17 +194,27 @@ export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseS
       .on('broadcast', { event: 'stop_typing' }, ({ payload }) => {
         setTypingUsers(prev => prev.filter(u => u.id !== payload.userId));
       })
-      .subscribe();
+      .subscribe((status, err) => {
+        realtimeStatusRef.current = status;
+        if (status !== 'SUBSCRIBED') {
+          // Helpful for debugging in preview; safe in production
+          console.log('[support-chat] realtime status:', status, err);
+        }
+      });
 
     channelRef.current = channel;
 
     return () => {
-      if (channelRef.current) {
-        supabase.removeChannel(channelRef.current);
-        channelRef.current = null;
+      // Clean up the specific channel created by this effect
+      try {
+        supabase.removeChannel(channel);
+      } finally {
+        if (channelRef.current === channel) {
+          channelRef.current = null;
+        }
       }
     };
-  }, [storeId, userId, userType, fetchMessages, onNewMessage, showNotification]);
+  }, [storeId, userId, userType, fetchMessages, showNotification]);
 
   // Broadcast typing status (throttled)
   const broadcastTyping = useCallback(() => {
@@ -249,13 +296,18 @@ export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseS
         // Remove optimistic message on error
         setMessages(prev => prev.filter(m => m.id !== tempId));
         console.error('Failed to send message:', error);
+        return;
       }
-      // Real message will arrive via realtime subscription, remove temp
-      // The realtime listener will add the real message
+
+      // If Realtime is disabled/misconfigured, the INSERT event won't arrive.
+      // Refetch as a fallback to ensure the UI updates.
+      if (realtimeStatusRef.current !== 'SUBSCRIBED') {
+        fetchMessages();
+      }
     });
 
     return true;
-  }, [storeId, userId, userType, sending, stopTyping]);
+  }, [storeId, userId, userType, sending, stopTyping, fetchMessages]);
 
   // Mark messages as read
   const markAsRead = useCallback(async () => {
@@ -290,6 +342,7 @@ export function useSupportChat({ storeId, userId, userType, onNewMessage }: UseS
     unreadCount,
     isOtherTyping,
     typingUsers,
+    realtimeStatus: realtimeStatusRef.current,
     sendMessage,
     markAsRead,
     broadcastTyping,

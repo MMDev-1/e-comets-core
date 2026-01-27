@@ -35,6 +35,7 @@ import { DomainConnect } from '@/components/dashboard/DomainConnect';
 import { ActivityLog } from '@/components/dashboard/ActivityLog';
 import { WebhookIntegrations } from '@/components/dashboard/WebhookIntegrations';
 import { SupportChat } from '@/components/dashboard/SupportChat';
+import { AbandonedCartSettings } from '@/components/dashboard/AbandonedCartSettings';
 import { useWebhookDispatcher } from '@/hooks/useWebhookDispatcher';
 import { Loader2 } from 'lucide-react';
 
@@ -134,6 +135,7 @@ export default function Dashboard() {
     if (path === '/dashboard/domain') return <DomainConnect />;
     if (path === '/dashboard/activity') return <ActivityLog />;
     if (path === '/dashboard/webhooks') return <WebhookIntegrations />;
+    if (path === '/dashboard/abandoned-carts') return <AbandonedCartSettings />;
     
     return <DashboardOverview />;
   };
@@ -159,6 +161,7 @@ export default function Dashboard() {
     if (path.includes('/domain')) return 'Custom Domain';
     if (path.includes('/activity')) return 'Activity Log';
     if (path.includes('/webhooks')) return 'Webhook Integrations';
+    if (path.includes('/abandoned-carts')) return 'Abandoned Cart Recovery';
     return 'Dashboard';
   };
 

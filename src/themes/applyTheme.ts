@@ -47,6 +47,33 @@ function loadFonts(theme: ThemeConfig): void {
 
 function generateThemeCSS(theme: ThemeConfig): string {
   return `
+    :root {
+      --primary: ${theme.colors.primary};
+      --primary-foreground: ${theme.colors.primaryForeground};
+      --secondary: ${theme.colors.secondary};
+      --secondary-foreground: ${theme.colors.secondaryForeground};
+      --accent: ${theme.colors.accent};
+      --accent-foreground: ${theme.colors.accentForeground};
+      --background: ${theme.colors.background};
+      --foreground: ${theme.colors.foreground};
+      --card: ${theme.colors.card};
+      --card-foreground: ${theme.colors.cardForeground};
+      --muted: ${theme.colors.muted};
+      --muted-foreground: ${theme.colors.mutedForeground};
+      --border: ${theme.colors.border};
+      --success: ${theme.colors.success};
+      --warning: ${theme.colors.warning};
+      --destructive: ${theme.colors.error};
+
+      --radius: ${theme.layout.borderRadius};
+      --container-max-width: ${theme.layout.containerMaxWidth};
+
+      --font-display: ${theme.typography.displayFont};
+      --font-heading: ${theme.typography.headingFont};
+      --font-body: ${theme.typography.bodyFont};
+    }
+
+    /* Keep explicit scoping for typography, but ensure portals inherit theme colors via :root vars */
     #storefront-root {
       --primary: ${theme.colors.primary};
       --primary-foreground: ${theme.colors.primaryForeground};

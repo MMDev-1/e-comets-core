@@ -1,5 +1,6 @@
-// AI Reply Suggestions for Admin Support Chat
+// AI Reply Suggestions for Admin Support Chat - Uses centralized logging
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -10,6 +11,7 @@ interface SuggestRequest {
   lastMessage: string;
   conversationHistory?: { role: string; content: string }[];
   isLateReply?: boolean;
+  storeId?: string;
 }
 
 serve(async (req) => {
@@ -17,12 +19,17 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const startTime = Date.now();
+
   try {
-    const { lastMessage, conversationHistory = [], isLateReply = false } = await req.json() as SuggestRequest;
+    const { lastMessage, conversationHistory = [], isLateReply = false, storeId } = await req.json() as SuggestRequest;
     
-    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
-    if (!OPENAI_API_KEY) {
-      throw new Error('OPENAI_API_KEY is not configured');
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+    if (!LOVABLE_API_KEY) {
+      throw new Error('LOVABLE_API_KEY is not configured');
     }
 
     const systemPrompt = `You are a support agent assistant. Generate 3 concise, helpful reply suggestions.
@@ -36,14 +43,14 @@ Rules:
 
 Example output: ["Thanks for reaching out! Let me help you with that.", "I can guide you through that process step by step.", "That's a great question - here's what you need to do..."]`;
 
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'system', content: systemPrompt },
           ...conversationHistory.slice(-5),
@@ -53,12 +60,29 @@ Example output: ["Thanks for reaching out! Let me help you with that.", "I can g
       }),
     });
 
+    const executionTime = Date.now() - startTime;
+
     if (!response.ok) {
+      // Log failed execution
+      if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+        const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+        await supabase.from('ai_execution_log').insert({
+          store_id: storeId || null,
+          function_name: 'ai-suggest-reply',
+          model: 'google/gemini-2.5-flash',
+          execution_time_ms: executionTime,
+          response_valid: false,
+          validation_errors: [`API Error: ${response.status}`],
+        });
+      }
       throw new Error(`AI gateway error: ${response.status}`);
     }
 
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content || '[]';
+    const inputTokens = data.usage?.prompt_tokens || 0;
+    const outputTokens = data.usage?.completion_tokens || 0;
+    const totalTokens = inputTokens + outputTokens;
     
     // Parse suggestions
     let suggestions: string[] = [];
@@ -84,6 +108,23 @@ Example output: ["Thanks for reaching out! Let me help you with that.", "I can g
             "I'd be happy to assist you with that.",
             "Let me look into that for you."
           ];
+    }
+
+    // Log successful execution
+    if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      await supabase.from('ai_execution_log').insert({
+        store_id: storeId || null,
+        function_name: 'ai-suggest-reply',
+        model: 'google/gemini-2.5-flash',
+        input_tokens: inputTokens,
+        output_tokens: outputTokens,
+        total_tokens: totalTokens,
+        execution_time_ms: executionTime,
+        response_valid: true,
+        response_content: JSON.stringify(suggestions.slice(0, 3)),
+        cost_estimate: totalTokens * 0.00001,
+      });
     }
 
     return new Response(JSON.stringify({ suggestions: suggestions.slice(0, 3) }), {

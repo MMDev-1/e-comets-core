@@ -22,7 +22,7 @@ import {
   LayoutDashboard, Package, ShoppingCart, Users, Tag, Palette, LogOut, Store,
   BarChart3, FolderTree, Percent, BadgeCheck, Boxes, FileText, Mail, Image,
   CreditCard, Truck, Bell, Crown, Clock, Globe, Activity, Webhook, Blocks, Lock,
-  LucideIcon, Sparkles
+  LucideIcon, Sparkles, ShoppingBasket
 } from 'lucide-react';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 import { AIUsageIndicator } from './AIUsageIndicator';
@@ -49,6 +49,7 @@ const marketingMenuItems: MenuItem[] = [
   { title: 'Price Rules', url: '/dashboard/price-rules', icon: Percent, requiredFeature: 'catalogPriceRules' },
   { title: 'Labels', url: '/dashboard/labels', icon: BadgeCheck },
   { title: 'Newsletter', url: '/dashboard/newsletter', icon: Mail },
+  { title: 'Abandoned Carts', url: '/dashboard/abandoned-carts', icon: ShoppingBasket },
 ];
 
 const settingsMenuItems: MenuItem[] = [

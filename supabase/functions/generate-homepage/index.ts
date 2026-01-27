@@ -1,4 +1,6 @@
+// Generate Homepage - Uses centralized logging and AI governance
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -9,6 +11,7 @@ interface HomepageRequest {
   businessType: string;
   brandTone: string;
   storeName: string;
+  storeId?: string;
   storeDescription?: string;
 }
 
@@ -70,22 +73,52 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const startTime = Date.now();
+
   try {
-    const { businessType, brandTone, storeName, storeDescription } = await req.json() as HomepageRequest;
+    const { businessType, brandTone, storeName, storeId, storeDescription } = await req.json() as HomepageRequest;
     
-    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
-    if (!OPENAI_API_KEY) {
-      throw new Error('OPENAI_API_KEY is not configured');
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+    if (!LOVABLE_API_KEY) {
+      throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    const context = businessTypeContexts[businessType] || businessTypeContexts.fashion;
+    const typeContext = businessTypeContexts[businessType] || businessTypeContexts.fashion;
     const toneDescription = brandTones[brandTone] || brandTones.minimal;
 
-    const systemPrompt = `You are an expert e-commerce copywriter and UX designer specializing in ${context.industry}.
+    // Try to get store-specific AI context if storeId provided
+    let storeContext: { brand_name?: string; custom_instructions?: string; keywords?: string[]; forbidden_words?: string[] } | null = null;
+    if (storeId && SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      const { data } = await supabase
+        .from('ai_contexts')
+        .select('*')
+        .eq('store_id', storeId)
+        .maybeSingle();
+      storeContext = data;
+    }
+
+    let systemPrompt = `You are an expert e-commerce copywriter and UX designer specializing in ${typeContext.industry}.
 Your task is to generate compelling homepage content that converts visitors into customers.
 Always write in a ${toneDescription} tone.
-Use these keywords naturally: ${context.keywords.join(', ')}.
-Avoid these words: ${context.avoidWords.join(', ')}.`;
+Use these keywords naturally: ${typeContext.keywords.join(', ')}.
+Avoid these words: ${typeContext.avoidWords.join(', ')}.`;
+
+    // Add store-specific instructions if available
+    if (storeContext) {
+      if (storeContext.custom_instructions) {
+        systemPrompt += `\n\nAdditional brand instructions: ${storeContext.custom_instructions}`;
+      }
+      if (storeContext.keywords && storeContext.keywords.length > 0) {
+        systemPrompt += `\nBrand keywords to include: ${storeContext.keywords.join(', ')}`;
+      }
+      if (storeContext.forbidden_words && storeContext.forbidden_words.length > 0) {
+        systemPrompt += `\nWords to absolutely avoid: ${storeContext.forbidden_words.join(', ')}`;
+      }
+    }
 
     const userPrompt = `Generate homepage content for an online store called "${storeName}".
 ${storeDescription ? `Store description: ${storeDescription}` : ''}
@@ -133,14 +166,14 @@ Return ONLY valid JSON with this exact structure:
 
     console.log('Generating homepage content for:', { businessType, brandTone, storeName });
 
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
@@ -150,7 +183,22 @@ Return ONLY valid JSON with this exact structure:
       }),
     });
 
+    const executionTime = Date.now() - startTime;
+
     if (!response.ok) {
+      // Log failed execution
+      if (storeId && SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+        const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+        await supabase.from('ai_execution_log').insert({
+          store_id: storeId,
+          function_name: 'generate-homepage',
+          model: 'google/gemini-2.5-flash',
+          execution_time_ms: executionTime,
+          response_valid: false,
+          validation_errors: [`API Error: ${response.status}`],
+        });
+      }
+
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
           status: 429,
@@ -170,6 +218,9 @@ Return ONLY valid JSON with this exact structure:
 
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content;
+    const inputTokens = data.usage?.prompt_tokens || 0;
+    const outputTokens = data.usage?.completion_tokens || 0;
+    const totalTokens = inputTokens + outputTokens;
     
     if (!content) {
       throw new Error('No content in AI response');
@@ -184,6 +235,30 @@ Return ONLY valid JSON with this exact structure:
 
     const homepageContent = JSON.parse(jsonContent);
     console.log('Generated homepage content successfully');
+
+    // Log successful execution
+    if (storeId && SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      await supabase.from('ai_execution_log').insert({
+        store_id: storeId,
+        function_name: 'generate-homepage',
+        model: 'google/gemini-2.5-flash',
+        input_tokens: inputTokens,
+        output_tokens: outputTokens,
+        total_tokens: totalTokens,
+        execution_time_ms: executionTime,
+        response_valid: true,
+        response_content: JSON.stringify(homepageContent).slice(0, 5000),
+        cost_estimate: totalTokens * 0.00001,
+      });
+
+      // Increment usage counter
+      const monthYear = new Date().toISOString().slice(0, 7);
+      await supabase.rpc('increment_ai_usage', { 
+        p_store_id: storeId, 
+        p_month_year: monthYear 
+      });
+    }
 
     return new Response(JSON.stringify(homepageContent), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

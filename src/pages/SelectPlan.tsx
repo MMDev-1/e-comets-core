@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { PLANS, PlanId } from '@/lib/planConfig';
 import { 
   Check, ArrowRight, Crown, Sparkles, 
-  Building2, Zap, ChevronLeft
+  Building2, Zap, ChevronLeft, Gift
 } from 'lucide-react';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 import { cn } from '@/lib/utils';
@@ -63,7 +63,7 @@ export default function SelectPlan() {
         <div className="max-w-5xl mx-auto">
           {/* Header */}
           <motion.div 
-            className="text-center mb-10"
+            className="text-center mb-8"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
@@ -76,8 +76,23 @@ export default function SelectPlan() {
               Choose Your Plan
             </h1>
             <p className="text-base text-white/50 max-w-md mx-auto">
-              Start with 14 days free. No credit card required.
+              All plans include a 7-day free trial. No credit card required.
             </p>
+          </motion.div>
+
+          {/* Free Trial Highlight */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.05 }}
+            className="max-w-2xl mx-auto mb-8"
+          >
+            <div className="flex items-center justify-center gap-3 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+              <Gift className="h-5 w-5 text-emerald-400" />
+              <p className="text-sm text-emerald-300">
+                <span className="font-semibold">7-Day Free Trial</span> — Try any plan free, cancel anytime. You won't be charged until the trial ends.
+              </p>
+            </div>
           </motion.div>
 
           {/* Billing Toggle */}
@@ -174,8 +189,11 @@ export default function SelectPlan() {
                   <div className="mb-5">
                     <div className="flex items-baseline gap-1">
                       <span className="text-3xl font-bold text-white">${price}</span>
-                      <span className="text-white/50 text-sm">USD/month</span>
+                      <span className="text-white/50 text-sm">/month</span>
                     </div>
+                    <p className="text-xs text-emerald-400 mt-1 font-medium">
+                      First 7 days free
+                    </p>
                     {billingPeriod === 'yearly' && (
                       <p className="text-xs text-white/40 mt-1">
                         <span className="line-through">${plan.price}</span> billed annually
@@ -186,7 +204,7 @@ export default function SelectPlan() {
                   {/* Standout Features */}
                   <div className="space-y-2.5">
                     <p className="text-xs font-medium text-white/40 uppercase tracking-wide">
-                      Standout features
+                      What's included
                     </p>
                     <ul className="space-y-2">
                       {plan.standoutFeatures?.map((feature) => (
@@ -219,16 +237,19 @@ export default function SelectPlan() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.6 }}
-            className="flex justify-center"
+            className="flex flex-col items-center gap-4"
           >
             <Button 
               size="lg" 
               onClick={handleContinue}
               className="bg-[hsl(199,100%,50%)] hover:bg-[hsl(199,100%,45%)] text-[hsl(215,50%,6%)] font-semibold h-12 px-10 rounded-xl text-sm shadow-lg shadow-[hsl(199,100%,50%)]/20"
             >
-              Try {PLANS[selectedPlan].name} for free
+              Start 7-Day Free Trial
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
+            <p className="text-white/40 text-xs">
+              Selected: <span className="text-white font-medium">{PLANS[selectedPlan].name}</span> — ${billingPeriod === 'yearly' ? getYearlyPrice(PLANS[selectedPlan].price) : PLANS[selectedPlan].price}/month after trial
+            </p>
           </motion.div>
 
           {/* Trust Badges */}
@@ -238,7 +259,7 @@ export default function SelectPlan() {
             transition={{ duration: 0.5, delay: 0.7 }}
             className="flex flex-wrap justify-center gap-5 mt-8 text-white/40 text-xs"
           >
-            {['14-day free trial', 'No credit card', 'Cancel anytime'].map((text) => (
+            {['No credit card required', 'Cancel anytime', 'Instant setup'].map((text) => (
               <div key={text} className="flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5 text-[hsl(199,100%,50%)]" />
                 <span>{text}</span>

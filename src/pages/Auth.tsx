@@ -187,7 +187,7 @@ export default function Auth() {
             </h1>
             <p className="text-white/50">
               {mode === 'signup' 
-                ? 'Start your 14-day free trial today' 
+                ? 'Start your 7-day free trial today' 
                 : 'Sign in to access your dashboard'}
             </p>
           </div>
@@ -381,21 +381,14 @@ export default function Auth() {
             </div>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-sm">
               <Check className="h-4 w-4" />
-              14-day free trial included
+              7-day free trial included
             </div>
           </div>
 
           <div className="space-y-4">
             <h3 className="text-sm font-medium text-white/70 uppercase tracking-wider">What's included</h3>
             <ul className="space-y-3">
-              {[
-                plan.limits.stores === -1 ? 'Unlimited Stores' : `${plan.limits.stores} Store${plan.limits.stores > 1 ? 's' : ''}`,
-                plan.limits.products === -1 ? 'Unlimited Products' : `Up to ${plan.limits.products} Products`,
-                'All 7 Industry Themes',
-                plan.features.aiFeatures ? 'AI Content Generation' : 'Basic Analytics',
-                plan.features.customDomain ? 'Custom Domain' : 'E-COMETS Subdomain',
-                plan.features.staffAccess ? `${plan.limits.staff} Staff Members` : 'Solo Account',
-              ].map((feature) => (
+              {plan.standoutFeatures?.slice(0, 6).map((feature) => (
                 <li key={feature} className="flex items-start gap-3">
                   <Check className="h-5 w-5 text-[hsl(199,100%,50%)] flex-shrink-0" />
                   <span className="text-white/70">{feature}</span>

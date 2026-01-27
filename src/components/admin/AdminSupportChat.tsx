@@ -1,4 +1,4 @@
-// Admin Support Chat - Pure Real-time Live Chat Management
+// Admin Support Chat - Modern Real-time Live Chat Management
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,8 +10,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useSupportChat } from '@/hooks/useSupportChat';
 import { 
-  MessageCircle, Send, Loader2, Search, CheckCheck, Clock,
-  Inbox, Users, MessageSquare, Bell, Sparkles, Store
+  MessageCircle, Send, Loader2, Search, Check, CheckCheck, Clock,
+  Inbox, Users, MessageSquare, Bell, Sparkles, Store, ArrowLeft
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, isToday, isYesterday, formatDistanceToNow } from 'date-fns';
@@ -32,38 +32,11 @@ export default function AdminSupportChat() {
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [showMobileChat, setShowMobileChat] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // Use the shared hook for the selected conversation
-  const {
-    messages,
-    loading: messagesLoading,
-    sending,
-    isOtherTyping,
-    sendMessage,
-    markAsRead,
-    broadcastTyping,
-    stopTyping,
-  } = useSupportChat({
-    storeId: selectedStore || undefined,
-    userId: user?.id,
-    userType: 'admin',
-    onNewMessage: (msg) => {
-      // Refresh conversations when new message arrives
-      fetchConversations();
-      
-      // Show notification
-      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-        const conv = conversations.find(c => c.store_id === msg.store_id);
-        new Notification(`Message from ${conv?.store_name || 'Store'}`, {
-          body: msg.message.slice(0, 100),
-          icon: '/favicon-192x192.png',
-          tag: 'admin-support',
-        });
-      }
-    },
-  });
+  const conversationsRef = useRef<StoreConversation[]>([]);
+  const fetchConversationsRef = useRef<() => Promise<void>>();
 
   // Fetch all conversations
   const fetchConversations = useCallback(async () => {
@@ -107,6 +80,46 @@ export default function AdminSupportChat() {
     setLoading(false);
   }, []);
 
+  // Keep refs in sync
+  useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
+
+  useEffect(() => {
+    fetchConversationsRef.current = fetchConversations;
+  }, [fetchConversations]);
+
+  // Stable callback for new message handler
+  const handleNewMessage = useCallback((msg: { store_id: string; message: string }) => {
+    fetchConversationsRef.current?.();
+    
+    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+      const conv = conversationsRef.current.find(c => c.store_id === msg.store_id);
+      new Notification(`Message from ${conv?.store_name || 'Store'}`, {
+        body: msg.message.slice(0, 100),
+        icon: '/favicon.ico',
+        tag: 'admin-support',
+      });
+    }
+  }, []);
+
+  // Use the shared hook for the selected conversation
+  const {
+    messages,
+    loading: messagesLoading,
+    sending,
+    isOtherTyping,
+    sendMessage,
+    markAsRead,
+    broadcastTyping,
+    stopTyping,
+  } = useSupportChat({
+    storeId: selectedStore || undefined,
+    userId: user?.id,
+    userType: 'admin',
+    onNewMessage: handleNewMessage,
+  });
+
   // Request notification permission
   useEffect(() => {
     if ('Notification' in window && Notification.permission === 'default') {
@@ -114,7 +127,7 @@ export default function AdminSupportChat() {
     }
   }, []);
 
-  // Initial fetch + realtime subscription for all conversations
+  // Initial fetch + realtime subscription
   useEffect(() => {
     fetchConversations();
 
@@ -134,13 +147,22 @@ export default function AdminSupportChat() {
     };
   }, [fetchConversations]);
 
-  // Mark as read when selecting a store
+  // Mark as read when selecting a store - use ref to avoid dependency issues
+  const markAsReadRef = useRef(markAsRead);
+  useEffect(() => {
+    markAsReadRef.current = markAsRead;
+  }, [markAsRead]);
+
   useEffect(() => {
     if (selectedStore) {
-      markAsRead();
-      setTimeout(() => inputRef.current?.focus(), 100);
+      markAsReadRef.current();
+      // Use a longer timeout and only focus if input exists
+      const timer = setTimeout(() => {
+        inputRef.current?.focus();
+      }, 150);
+      return () => clearTimeout(timer);
     }
-  }, [selectedStore, markAsRead]);
+  }, [selectedStore]);
 
   // Scroll to bottom
   useEffect(() => {
@@ -148,6 +170,16 @@ export default function AdminSupportChat() {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isOtherTyping]);
+
+  const handleSelectStore = (storeId: string) => {
+    setSelectedStore(storeId);
+    setShowMobileChat(true);
+  };
+
+  const handleBackToList = () => {
+    setShowMobileChat(false);
+    setSelectedStore(null);
+  };
 
   const handleSend = async () => {
     if (!newMessage.trim()) return;
@@ -167,19 +199,30 @@ export default function AdminSupportChat() {
     broadcastTyping();
   };
 
+  // Safe date parser helper (regular function, not a hook)
+  const safeParseDate = (dateStr?: string) => {
+    if (!dateStr) return null;
+    const d = new Date(dateStr);
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+
   const formatMessageTime = useCallback((dateStr: string) => {
-    const date = new Date(dateStr);
+    const date = safeParseDate(dateStr);
+    if (!date) return '';
     if (isToday(date)) return format(date, 'HH:mm');
     if (isYesterday(date)) return 'Yesterday ' + format(date, 'HH:mm');
     return format(date, 'MMM d, HH:mm');
   }, []);
 
   const formatLastActive = (dateStr: string) => {
-    return formatDistanceToNow(new Date(dateStr), { addSuffix: true });
+    const date = safeParseDate(dateStr);
+    if (!date) return '—';
+    return formatDistanceToNow(date, { addSuffix: true });
   };
 
   const formatDateSeparator = (dateStr: string) => {
-    const date = new Date(dateStr);
+    const date = safeParseDate(dateStr);
+    if (!date) return '';
     if (isToday(date)) return 'Today';
     if (isYesterday(date)) return 'Yesterday';
     return format(date, 'MMMM d, yyyy');
@@ -200,18 +243,305 @@ export default function AdminSupportChat() {
   const selectedConversation = conversations.find(c => c.store_id === selectedStore);
   const totalUnread = conversations.reduce((sum, c) => sum + c.unread_count, 0);
 
+  // Conversation list (JSX) - keep stable DOM so the input doesn't lose focus
+  const conversationsList = (
+    <div className="flex flex-col h-full">
+      <div className="p-4 border-b space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold text-lg">Conversations</h2>
+          <Badge variant="secondary">{filteredConversations.length}</Badge>
+        </div>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search stores..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+      </div>
+      
+      <ScrollArea className="flex-1">
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : filteredConversations.length === 0 ? (
+          <div className="text-center py-12 px-4">
+            <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
+              <Inbox className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <p className="font-medium">No conversations</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Merchant messages will appear here
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y">
+            {filteredConversations.map((conv) => (
+              <button
+                key={conv.store_id}
+                onClick={() => handleSelectStore(conv.store_id)}
+                className={cn(
+                  "w-full p-4 text-left transition-all hover:bg-muted/50",
+                  selectedStore === conv.store_id && "bg-primary/5 border-l-4 border-l-primary",
+                  conv.unread_count > 0 && "bg-amber-50/50 dark:bg-amber-950/10"
+                )}
+              >
+                <div className="flex items-start gap-3">
+                  <Avatar className="h-10 w-10 shrink-0">
+                    <AvatarFallback className={cn(
+                      "text-sm font-semibold",
+                      conv.unread_count > 0 
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted"
+                    )}>
+                      {conv.store_name.slice(0, 2).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={cn(
+                        "font-medium text-sm truncate",
+                        conv.unread_count > 0 && "font-semibold"
+                      )}>
+                        {conv.store_name}
+                      </span>
+                      {conv.unread_count > 0 && (
+                        <Badge variant="destructive" className="h-5 min-w-5 px-1.5 text-xs shrink-0">
+                          {conv.unread_count}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className={cn(
+                      "text-xs truncate mt-0.5",
+                      conv.unread_count > 0 ? "text-foreground font-medium" : "text-muted-foreground"
+                    )}>
+                      {conv.last_message}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      {formatLastActive(conv.last_message_at)}
+                    </p>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </ScrollArea>
+    </div>
+  );
+
+  // Chat area (JSX) - keep stable DOM so the input doesn't lose focus
+  const chatArea = (
+    <div className="flex flex-col h-full">
+      {selectedStore ? (
+        <>
+          {/* Chat Header */}
+          <div className="p-4 border-b bg-muted/30 flex items-center gap-3">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="md:hidden shrink-0"
+              onClick={handleBackToList}
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <Avatar className="h-10 w-10 shrink-0">
+              <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
+                {selectedConversation?.store_name.slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold truncate">{selectedConversation?.store_name}</h3>
+                <Store className="h-4 w-4 text-muted-foreground shrink-0" />
+              </div>
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                {isOtherTyping ? (
+                  <>
+                    <span className="flex gap-0.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </span>
+                    Typing...
+                  </>
+                ) : (
+                  <>
+                    <span className="h-2 w-2 rounded-full bg-muted-foreground/50" />
+                    {formatLastActive(selectedConversation?.last_message_at || '')}
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+
+          {/* Messages */}
+          <ScrollArea className="flex-1 p-4">
+            {messagesLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : messages.length === 0 ? (
+              <div className="text-center py-12 px-4">
+                <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                  <Sparkles className="h-8 w-8 text-muted-foreground/50" />
+                </div>
+                <p className="font-medium">Start the conversation</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Send a message to begin helping this merchant
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {Object.entries(groupedMessages).map(([dateKey, dayMessages]) => (
+                  <div key={dateKey}>
+                    {/* Date separator */}
+                    <div className="flex items-center gap-3 my-4">
+                      <div className="flex-1 h-px bg-border" />
+                      <span className="text-xs text-muted-foreground font-medium px-2">
+                        {formatDateSeparator(dayMessages[0].created_at)}
+                      </span>
+                      <div className="flex-1 h-px bg-border" />
+                    </div>
+                    
+                    {/* Messages */}
+                    <div className="space-y-3">
+                      {dayMessages.map((msg, idx) => {
+                        const isAdmin = msg.sender_type === 'admin';
+                        const showAvatar = idx === 0 || dayMessages[idx - 1].sender_type !== msg.sender_type;
+                        const isTemp = msg.id.startsWith('temp-');
+                        
+                        return (
+                          <div
+                            key={msg.id}
+                            className={cn(
+                              "flex gap-2",
+                              isAdmin ? "flex-row-reverse" : "flex-row",
+                              isTemp && "opacity-70"
+                            )}
+                          >
+                            {showAvatar ? (
+                              <Avatar className="h-8 w-8 shrink-0">
+                                <AvatarFallback className={cn(
+                                  "text-xs font-semibold",
+                                  isAdmin 
+                                    ? "bg-primary text-primary-foreground" 
+                                    : "bg-muted"
+                                )}>
+                                  {isAdmin ? 'You' : selectedConversation?.store_name.slice(0, 2).toUpperCase()}
+                                </AvatarFallback>
+                              </Avatar>
+                            ) : (
+                              <div className="w-8 shrink-0" />
+                            )}
+                            <div
+                              className={cn(
+                                "max-w-[75%] rounded-2xl px-4 py-2.5",
+                                isAdmin
+                                  ? "bg-primary text-primary-foreground rounded-tr-sm"
+                                  : "bg-muted rounded-tl-sm"
+                              )}
+                            >
+                              <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{msg.message}</p>
+                              <div className={cn(
+                                "flex items-center gap-1 mt-1",
+                                isAdmin ? "justify-end" : "justify-start"
+                              )}>
+                                <span className={cn(
+                                  "text-[10px]",
+                                  isAdmin ? "text-primary-foreground/70" : "text-muted-foreground"
+                                )}>
+                                  {isTemp ? 'Sending...' : formatMessageTime(msg.created_at)}
+                                </span>
+                                {isAdmin && !isTemp && (
+                                  msg.is_read ? (
+                                    <CheckCheck className="h-3 w-3 text-primary-foreground/70" />
+                                  ) : (
+                                    <Check className="h-3 w-3 text-primary-foreground/50" />
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+                
+                {/* Typing indicator */}
+                {isOtherTyping && (
+                  <div className="flex gap-2">
+                    <Avatar className="h-8 w-8 shrink-0">
+                      <AvatarFallback className="bg-muted text-xs font-semibold">
+                        {selectedConversation?.store_name.slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="bg-muted rounded-2xl rounded-tl-sm px-4 py-3">
+                      <div className="flex gap-1">
+                        <span className="w-2 h-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                        <span className="w-2 h-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                        <span className="w-2 h-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                <div ref={messagesEndRef} />
+              </div>
+            )}
+          </ScrollArea>
+
+          {/* Input */}
+          <div className="p-4 border-t bg-background">
+            <div className="flex gap-2">
+              <Input
+                ref={inputRef}
+                placeholder="Type your reply..."
+                value={newMessage}
+                onChange={handleInputChange}
+                onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
+                onBlur={stopTyping}
+                disabled={sending}
+                className="flex-1"
+              />
+              <Button onClick={handleSend} disabled={!newMessage.trim() || sending} size="icon">
+                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </Button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center px-4">
+            <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+              <MessageCircle className="h-10 w-10 text-muted-foreground/40" />
+            </div>
+            <h3 className="font-semibold text-lg">Select a conversation</h3>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Choose a merchant from the list to view and respond to their messages
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <MessageSquare className="h-6 w-6 text-primary" />
             Live Chat
           </h1>
-          <p className="text-muted-foreground">Real-time support conversations with merchants</p>
+          <p className="text-muted-foreground text-sm">Real-time support conversations with merchants</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted">
             <Users className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm font-medium">{conversations.length} Chats</span>
@@ -225,286 +555,25 @@ export default function AdminSupportChat() {
         </div>
       </div>
 
-      <div className="grid grid-cols-12 gap-6 h-[calc(100vh-220px)] min-h-[500px]">
-        {/* Conversations List */}
-        <Card className="col-span-4 flex flex-col overflow-hidden">
-          <CardHeader className="pb-3 border-b shrink-0">
-            <div className="flex items-center justify-between mb-3">
-              <CardTitle className="text-base">Conversations</CardTitle>
-              <Badge variant="secondary">{filteredConversations.length}</Badge>
-            </div>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search stores..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-          </CardHeader>
-          <ScrollArea className="flex-1">
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : filteredConversations.length === 0 ? (
-              <div className="text-center py-12 px-4">
-                <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
-                  <Inbox className="h-8 w-8 text-muted-foreground" />
-                </div>
-                <p className="font-medium">No conversations</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Merchant messages will appear here
-                </p>
-              </div>
+      {/* Main Chat Interface */}
+      <Card className="overflow-hidden">
+        <div className="h-[calc(100vh-200px)] min-h-[500px] flex">
+          {/* Desktop: Side by side */}
+          <div className="hidden md:flex w-full">
+            <div className="w-80 border-r flex-shrink-0">{conversationsList}</div>
+            <div className="flex-1">{chatArea}</div>
+          </div>
+
+          {/* Mobile: Toggle between list and chat */}
+          <div className="md:hidden w-full">
+            {showMobileChat && selectedStore ? (
+                chatArea
             ) : (
-              <div className="divide-y">
-                {filteredConversations.map((conv) => (
-                  <button
-                    key={conv.store_id}
-                    onClick={() => setSelectedStore(conv.store_id)}
-                    className={cn(
-                      "w-full p-4 text-left transition-all",
-                      selectedStore === conv.store_id 
-                        ? "bg-primary/5 border-l-4 border-l-primary" 
-                        : "hover:bg-muted/50 border-l-4 border-l-transparent",
-                      conv.unread_count > 0 && "bg-amber-50/50 dark:bg-amber-950/10"
-                    )}
-                  >
-                    <div className="flex items-start gap-3">
-                      <Avatar className="h-11 w-11 shrink-0 shadow-sm">
-                        <AvatarFallback className={cn(
-                          "text-sm font-semibold",
-                          conv.unread_count > 0 
-                            ? "bg-gradient-to-br from-primary to-primary/70 text-primary-foreground"
-                            : "bg-gradient-to-br from-muted to-muted/70"
-                        )}>
-                          {conv.store_name.slice(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className={cn(
-                            "font-medium text-sm truncate",
-                            conv.unread_count > 0 && "font-semibold"
-                          )}>
-                            {conv.store_name}
-                          </span>
-                          {conv.unread_count > 0 && (
-                            <Badge variant="destructive" className="h-5 min-w-5 px-1.5 text-[10px] shrink-0">
-                              {conv.unread_count}
-                            </Badge>
-                          )}
-                        </div>
-                        <p className={cn(
-                          "text-xs truncate mt-0.5",
-                          conv.unread_count > 0 ? "text-foreground font-medium" : "text-muted-foreground"
-                        )}>
-                          {conv.last_message}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground mt-1">
-                          {formatLastActive(conv.last_message_at)}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
+                conversationsList
             )}
-          </ScrollArea>
-        </Card>
-
-        {/* Chat Area */}
-        <Card className="col-span-8 flex flex-col overflow-hidden">
-          {selectedStore ? (
-            <>
-              {/* Chat Header */}
-              <CardHeader className="pb-3 border-b shrink-0 bg-gradient-to-r from-muted/30 to-transparent">
-                <div className="flex items-center gap-3">
-                  <Avatar className="h-12 w-12 shadow-sm">
-                    <AvatarFallback className="bg-gradient-to-br from-primary/10 to-primary/5 text-primary text-sm font-semibold">
-                      {selectedConversation?.store_name.slice(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <CardTitle className="text-base">{selectedConversation?.store_name}</CardTitle>
-                      <Store className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                      {isOtherTyping ? (
-                        <>
-                          <span className="flex gap-0.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: '0ms' }} />
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: '150ms' }} />
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: '300ms' }} />
-                          </span>
-                          Merchant is typing...
-                        </>
-                      ) : (
-                        <>
-                          <span className="h-2 w-2 rounded-full bg-muted-foreground/50" />
-                          Last active {formatLastActive(selectedConversation?.last_message_at || '')}
-                        </>
-                      )}
-                    </p>
-                  </div>
-                </div>
-              </CardHeader>
-
-              {/* Messages */}
-              <ScrollArea className="flex-1 p-4">
-                {messagesLoading ? (
-                  <div className="flex items-center justify-center py-12">
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                  </div>
-                ) : messages.length === 0 ? (
-                  <div className="text-center py-12 px-4">
-                    <div className="h-20 w-20 rounded-full bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center mx-auto mb-4">
-                      <Sparkles className="h-10 w-10 text-muted-foreground/50" />
-                    </div>
-                    <p className="font-medium">Start the conversation</p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Send a message to begin helping this merchant
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {Object.entries(groupedMessages).map(([dateKey, dayMessages]) => (
-                      <div key={dateKey}>
-                        {/* Date separator */}
-                        <div className="flex items-center gap-3 my-4">
-                          <div className="flex-1 h-px bg-border" />
-                          <span className="text-xs text-muted-foreground font-medium px-2">
-                            {formatDateSeparator(dayMessages[0].created_at)}
-                          </span>
-                          <div className="flex-1 h-px bg-border" />
-                        </div>
-                        
-                        {/* Messages */}
-                        <div className="space-y-2">
-                          {dayMessages.map((msg, idx) => {
-                            const isAdmin = msg.sender_type === 'admin';
-                            const showAvatar = idx === 0 || dayMessages[idx - 1].sender_type !== msg.sender_type;
-                            const isTemp = msg.id.startsWith('temp-');
-                            
-                            return (
-                              <div
-                                key={msg.id}
-                                className={cn(
-                                  "flex gap-2",
-                                  isAdmin ? "flex-row-reverse" : "flex-row",
-                                  isTemp && "opacity-70"
-                                )}
-                              >
-                                {showAvatar ? (
-                                  <Avatar className="h-8 w-8 shrink-0 shadow-sm">
-                                    <AvatarFallback className={cn(
-                                      "text-xs font-semibold",
-                                      isAdmin 
-                                        ? "bg-gradient-to-br from-primary to-primary/70 text-primary-foreground" 
-                                        : "bg-gradient-to-br from-muted to-muted/70"
-                                    )}>
-                                      {isAdmin ? 'You' : selectedConversation?.store_name.slice(0, 2).toUpperCase()}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                ) : (
-                                  <div className="w-8 shrink-0" />
-                                )}
-                                <div
-                                  className={cn(
-                                    "max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm",
-                                    isAdmin
-                                      ? "bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-tr-md"
-                                      : "bg-muted rounded-tl-md"
-                                  )}
-                                >
-                                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.message}</p>
-                                  <div className={cn(
-                                    "flex items-center gap-1 mt-1",
-                                    isAdmin ? "justify-end" : "justify-start"
-                                  )}>
-                                    <span className={cn(
-                                      "text-[10px]",
-                                      isAdmin ? "text-primary-foreground/60" : "text-muted-foreground"
-                                    )}>
-                                      {isTemp ? 'Sending...' : formatMessageTime(msg.created_at)}
-                                    </span>
-                                    {isAdmin && !isTemp && (
-                                      msg.is_read ? (
-                                        <CheckCheck className="h-3 w-3 text-primary-foreground/60" />
-                                      ) : (
-                                        <Clock className="h-3 w-3 text-primary-foreground/40" />
-                                      )
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                    
-                    {/* Typing indicator */}
-                    {isOtherTyping && (
-                      <div className="flex gap-2">
-                        <Avatar className="h-8 w-8 shrink-0 shadow-sm">
-                          <AvatarFallback className="bg-gradient-to-br from-muted to-muted/70 text-xs font-semibold">
-                            {selectedConversation?.store_name.slice(0, 2).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="bg-muted rounded-2xl rounded-tl-md px-4 py-3 shadow-sm">
-                          <div className="flex gap-1">
-                            <span className="w-2 h-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                            <span className="w-2 h-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                            <span className="w-2 h-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    
-                    <div ref={messagesEndRef} />
-                  </div>
-                )}
-              </ScrollArea>
-
-              {/* Input */}
-              <div className="p-4 border-t bg-muted/30 shrink-0">
-                <div className="flex gap-3">
-                  <Input
-                    ref={inputRef}
-                    placeholder="Type your reply..."
-                    value={newMessage}
-                    onChange={handleInputChange}
-                    onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
-                    onBlur={stopTyping}
-                    disabled={sending}
-                    className="flex-1 bg-background"
-                  />
-                  <Button onClick={handleSend} disabled={!newMessage.trim()} className="px-6 shadow-md">
-                    <Send className="h-4 w-4 mr-2" />
-                    Send
-                  </Button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="text-center px-4">
-                <div className="h-24 w-24 rounded-full bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center mx-auto mb-4">
-                  <MessageCircle className="h-12 w-12 text-muted-foreground/30" />
-                </div>
-                <h3 className="font-semibold text-lg">Select a conversation</h3>
-                <p className="text-muted-foreground mt-1">
-                  Choose a merchant from the list to view and respond to their messages
-                </p>
-              </div>
-            </div>
-          )}
-        </Card>
-      </div>
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }

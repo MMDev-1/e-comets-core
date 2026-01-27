@@ -1,4 +1,4 @@
-// Enhanced Cart Page with Promo Codes, Shipping Estimates, Improved UX
+// Premium Cart Page - Clean, Modern Design
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -10,29 +10,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
 import { CartProvider, useCart } from '@/hooks/useCart';
 import { useToast } from '@/hooks/use-toast';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Loader2, Minus, Plus, ShoppingBag, Tag, Truck, 
-  Gift, ShieldCheck, ChevronRight, Clock, Package, X
+  ShieldCheck, ArrowRight, Trash2, Heart, ArrowLeft,
+  Package, Sparkles, Check
 } from 'lucide-react';
-
-interface ShippingOption {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  estimatedDays: string;
-}
-
-const SHIPPING_OPTIONS: ShippingOption[] = [
-  { id: 'standard', name: 'Standard Shipping', description: 'Delivered in 5-7 business days', price: 0, estimatedDays: '5-7 days' },
-  { id: 'express', name: 'Express Shipping', description: 'Delivered in 2-3 business days', price: 9.99, estimatedDays: '2-3 days' },
-  { id: 'overnight', name: 'Overnight Shipping', description: 'Next business day delivery', price: 24.99, estimatedDays: '1 day' },
-];
 
 function CartContent() {
   const { storeSlug } = useParams();
@@ -47,9 +32,7 @@ function CartContent() {
   const [promoCode, setPromoCode] = useState('');
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; discount: number; type: 'percentage' | 'fixed' } | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
-
-  // Shipping state
-  const [selectedShipping, setSelectedShipping] = useState<string>('standard');
+  const [promoError, setPromoError] = useState('');
 
   const themeId = ((store?.settings as any)?.themeId as ThemeId) || 'fashion';
 
@@ -80,6 +63,7 @@ function CartContent() {
     if (!promoCode.trim() || !store) return;
     
     setPromoLoading(true);
+    setPromoError('');
     
     const { data: discount } = await supabase
       .from('discount_codes')
@@ -95,23 +79,23 @@ function CartContent() {
       const endsAt = discount.ends_at ? new Date(discount.ends_at) : null;
       
       if (startsAt && now < startsAt) {
-        toast({ title: 'Promo code not yet active', variant: 'destructive' });
+        setPromoError('This code is not yet active');
       } else if (endsAt && now > endsAt) {
-        toast({ title: 'Promo code has expired', variant: 'destructive' });
+        setPromoError('This code has expired');
       } else if (discount.max_uses && discount.used_count >= discount.max_uses) {
-        toast({ title: 'Promo code has reached maximum uses', variant: 'destructive' });
+        setPromoError('This code has reached its usage limit');
       } else if (discount.minimum_order && cartTotal < discount.minimum_order) {
-        toast({ title: `Minimum order of $${discount.minimum_order} required`, variant: 'destructive' });
+        setPromoError(`Minimum order of $${discount.minimum_order} required`);
       } else {
         setAppliedPromo({
           code: discount.code,
           discount: discount.discount_value,
           type: discount.discount_type as 'percentage' | 'fixed',
         });
-        toast({ title: 'Promo code applied!', description: `${discount.discount_value}${discount.discount_type === 'percentage' ? '%' : '$'} off` });
+        toast({ title: 'Promo applied!', description: `You saved ${discount.discount_value}${discount.discount_type === 'percentage' ? '%' : '$'}` });
       }
     } else {
-      toast({ title: 'Invalid promo code', variant: 'destructive' });
+      setPromoError('Invalid promo code');
     }
     
     setPromoLoading(false);
@@ -120,22 +104,30 @@ function CartContent() {
   const removePromo = () => {
     setAppliedPromo(null);
     setPromoCode('');
+    setPromoError('');
   };
 
   // Calculate totals
-  const shippingCost = SHIPPING_OPTIONS.find(s => s.id === selectedShipping)?.price || 0;
   const discountAmount = appliedPromo 
     ? appliedPromo.type === 'percentage' 
       ? cartTotal * (appliedPromo.discount / 100)
       : appliedPromo.discount
     : 0;
   const subtotal = cartTotal;
-  const total = subtotal - discountAmount + shippingCost;
+  
+  // Get free shipping settings from store
+  const storeSettings = store?.settings as any;
+  const freeShippingEnabled = storeSettings?.freeShippingEnabled ?? false;
+  const freeShippingThreshold = storeSettings?.freeShippingThreshold ?? 100;
+  
+  const shipping = freeShippingEnabled && subtotal >= freeShippingThreshold ? 0 : (storeSettings?.defaultShippingCost ?? 9.99);
+  const total = subtotal - discountAmount + shipping;
+  const freeShippingProgress = freeShippingThreshold > 0 ? Math.min((subtotal / freeShippingThreshold) * 100, 100) : 0;
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin" />
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -158,277 +150,302 @@ function CartContent() {
           onWishlistClick={() => {}}
         />
 
-        <main className="container mx-auto px-4 py-8">
-          {/* Breadcrumb */}
-          <nav className="text-sm text-muted-foreground mb-6">
-            <Link to={`/store/${storeSlug}`} className="hover:text-foreground">Home</Link>
-            <span className="mx-2">/</span>
-            <span className="text-foreground">Shopping Bag</span>
-          </nav>
-
-          <h1 className="text-3xl font-bold mb-8" style={{ fontFamily: 'var(--font-display)' }}>
-            Shopping Bag
-          </h1>
-
-          {cartItems.length === 0 ? (
-            <div className="text-center py-16">
-              <ShoppingBag className="h-20 w-20 text-muted-foreground mx-auto mb-6" />
-              <h2 className="text-2xl font-semibold mb-2">Your bag is empty</h2>
-              <p className="text-muted-foreground mb-8 max-w-md mx-auto">
-                Looks like you haven't added anything to your bag yet. Start shopping to discover amazing products!
-              </p>
-              <Button size="lg" asChild>
-                <Link to={`/store/${storeSlug}/products`}>
-                  Start Shopping
-                  <ChevronRight className="ml-2 h-4 w-4" />
+        <main className="py-8 md:py-12">
+          <div className="container mx-auto px-4 max-w-6xl">
+            {/* Header */}
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <Link 
+                  to={`/store/${storeSlug}/products`}
+                  className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Continue Shopping
                 </Link>
-              </Button>
+                <h1 className="text-2xl md:text-3xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
+                  Your Bag ({cartItems.length})
+                </h1>
+              </div>
             </div>
-          ) : (
-            <div className="grid lg:grid-cols-3 gap-8">
-              {/* Cart Items */}
-              <div className="lg:col-span-2 space-y-4">
-                {/* Free Shipping Banner */}
-                {cartTotal < 100 && (
-                  <Card className="bg-accent/50 border-accent">
-                    <CardContent className="py-3 px-4 flex items-center gap-3">
-                      <Truck className="h-5 w-5 text-primary" />
-                      <p className="text-sm">
-                        Add <span className="font-semibold">${(100 - cartTotal).toFixed(2)}</span> more to get <span className="font-semibold">FREE shipping!</span>
-                      </p>
-                    </CardContent>
-                  </Card>
-                )}
 
-                {/* Items List */}
-                <div className="space-y-4">
-                  {cartItems.map((item) => (
-                    <Card key={item.id} className="overflow-hidden">
-                      <CardContent className="p-4">
-                        <div className="flex gap-4">
-                          <div className="w-24 h-32 bg-muted overflow-hidden flex-shrink-0 rounded">
-                            <img
-                              src={item.image || '/placeholder.svg'}
-                              alt={item.name}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex justify-between items-start gap-2">
-                              <div>
-                                <h3 className="font-medium line-clamp-2">{item.name}</h3>
-                                <p className="text-sm text-muted-foreground mt-1">Item #{item.id.slice(-6)}</p>
-                              </div>
-                              <button
-                                onClick={() => removeFromCart(item.id)}
-                                className="p-2 hover:bg-muted rounded-full transition-colors"
-                                aria-label="Remove item"
-                              >
-                                <X className="h-4 w-4 text-muted-foreground" />
-                              </button>
-                            </div>
-                            
-                            <div className="flex items-center justify-between mt-4">
-                              <div className="flex items-center border rounded-lg">
-                                <button
-                                  onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                                  className="p-2 hover:bg-muted transition-colors"
-                                  disabled={item.quantity <= 1}
-                                >
-                                  <Minus className="h-4 w-4" />
-                                </button>
-                                <span className="w-12 text-center font-medium">{item.quantity}</span>
-                                <button
-                                  onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                                  className="p-2 hover:bg-muted transition-colors"
-                                >
-                                  <Plus className="h-4 w-4" />
-                                </button>
-                              </div>
-                              <div className="text-right">
-                                <p className="text-lg font-semibold">${(item.price * item.quantity).toFixed(2)}</p>
-                                {item.quantity > 1 && (
-                                  <p className="text-sm text-muted-foreground">${item.price.toFixed(2)} each</p>
-                                )}
-                              </div>
-                            </div>
-                          </div>
+            {cartItems.length === 0 ? (
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-center py-20"
+              >
+                <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-muted/50 flex items-center justify-center">
+                  <ShoppingBag className="h-12 w-12 text-muted-foreground/50" />
+                </div>
+                <h2 className="text-2xl font-semibold mb-3">Your bag is empty</h2>
+                <p className="text-muted-foreground mb-8 max-w-sm mx-auto">
+                  Looks like you haven't added anything yet. Discover our collection and find something you love.
+                </p>
+                <Button size="lg" asChild className="gap-2">
+                  <Link to={`/store/${storeSlug}/products`}>
+                    <Sparkles className="h-4 w-4" />
+                    Explore Products
+                  </Link>
+                </Button>
+              </motion.div>
+            ) : (
+              <div className="grid lg:grid-cols-5 gap-8 lg:gap-12">
+                {/* Cart Items - Takes 3 columns */}
+                <div className="lg:col-span-3 space-y-6">
+                  {/* Free Shipping Progress - Only show if enabled by merchant */}
+                  {freeShippingEnabled && subtotal < freeShippingThreshold && (
+                    <motion.div 
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="bg-primary/5 border border-primary/20 rounded-xl p-4"
+                    >
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Truck className="h-5 w-5 text-primary" />
                         </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">
+                            Add <span className="text-primary font-semibold">${(freeShippingThreshold - subtotal).toFixed(2)}</span> more for FREE shipping
+                          </p>
+                        </div>
+                      </div>
+                      <div className="h-2 bg-muted rounded-full overflow-hidden">
+                        <motion.div 
+                          className="h-full bg-primary rounded-full"
+                          initial={{ width: 0 }}
+                          animate={{ width: `${freeShippingProgress}%` }}
+                          transition={{ duration: 0.5, ease: "easeOut" }}
+                        />
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {freeShippingEnabled && subtotal >= freeShippingThreshold && (
+                    <motion.div 
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      className="bg-primary/5 border border-primary/30 rounded-xl p-4 flex items-center gap-3"
+                    >
+                      <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                        <Check className="h-5 w-5 text-primary" />
+                      </div>
+                      <p className="text-sm font-medium text-primary">
+                        You've unlocked FREE shipping! 🎉
+                      </p>
+                    </motion.div>
+                  )}
+
+                  {/* Items */}
+                  <div className="space-y-4">
+                    <AnimatePresence mode="popLayout">
+                      {cartItems.map((item, index) => (
+                        <motion.div
+                          key={item.id}
+                          layout
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: -100 }}
+                          transition={{ delay: index * 0.05 }}
+                          className="bg-card border rounded-xl p-4 md:p-5"
+                        >
+                          <div className="flex gap-4">
+                            {/* Product Image */}
+                            <Link 
+                              to={`/store/${storeSlug}/product/${item.id}`}
+                              className="w-24 h-28 md:w-28 md:h-32 bg-muted rounded-lg overflow-hidden flex-shrink-0 group"
+                            >
+                              <img
+                                src={item.image || '/placeholder.svg'}
+                                alt={item.name}
+                                className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                              />
+                            </Link>
+
+                            {/* Product Details */}
+                            <div className="flex-1 min-w-0 flex flex-col">
+                              <div className="flex justify-between items-start gap-2">
+                                <div className="flex-1 min-w-0">
+                                  <Link 
+                                    to={`/store/${storeSlug}/product/${item.id}`}
+                                    className="font-medium hover:text-primary transition-colors line-clamp-2"
+                                  >
+                                    {item.name}
+                                  </Link>
+                                </div>
+                                <p className="text-lg font-semibold whitespace-nowrap">
+                                  ${(item.price * item.quantity).toFixed(2)}
+                                </p>
+                              </div>
+
+                              {item.quantity > 1 && (
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  ${item.price.toFixed(2)} each
+                                </p>
+                              )}
+
+                              <div className="flex items-center justify-between mt-auto pt-4">
+                                {/* Quantity Control */}
+                                <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
+                                  <button
+                                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                    className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-background transition-colors disabled:opacity-50"
+                                    disabled={item.quantity <= 1}
+                                  >
+                                    <Minus className="h-4 w-4" />
+                                  </button>
+                                  <span className="w-10 text-center font-medium text-sm">{item.quantity}</span>
+                                  <button
+                                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                    className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-background transition-colors"
+                                  >
+                                    <Plus className="h-4 w-4" />
+                                  </button>
+                                </div>
+
+                                {/* Actions */}
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    className="p-2 text-muted-foreground hover:text-foreground transition-colors"
+                                    aria-label="Save for later"
+                                  >
+                                    <Heart className="h-5 w-5" />
+                                  </button>
+                                  <button
+                                    onClick={() => removeFromCart(item.id)}
+                                    className="p-2 text-muted-foreground hover:text-destructive transition-colors"
+                                    aria-label="Remove item"
+                                  >
+                                    <Trash2 className="h-5 w-5" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
+                  </div>
                 </div>
 
-                {/* Promo Code Section */}
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Tag className="h-5 w-5 text-primary" />
-                      <span className="font-medium">Promo Code</span>
-                    </div>
+                {/* Order Summary - Takes 2 columns */}
+                <div className="lg:col-span-2">
+                  <div className="bg-card border rounded-xl p-6 sticky top-24">
+                    <h2 className="font-semibold text-lg mb-6">Order Summary</h2>
                     
-                    {appliedPromo ? (
-                      <div className="flex items-center justify-between bg-accent/50 p-3 rounded-lg">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="text-sm">
-                            {appliedPromo.code}
-                          </Badge>
-                          <span className="text-sm text-muted-foreground">
-                            -{appliedPromo.type === 'percentage' ? `${appliedPromo.discount}%` : `$${appliedPromo.discount}`}
-                          </span>
-                        </div>
-                        <button onClick={removePromo} className="text-sm text-destructive hover:underline">
-                          Remove
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex gap-2">
-                        <Input
-                          placeholder="Enter promo code"
-                          value={promoCode}
-                          onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                          className="uppercase"
-                        />
-                        <Button 
-                          variant="outline" 
-                          onClick={handleApplyPromo}
-                          disabled={promoLoading || !promoCode.trim()}
-                        >
-                          {promoLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
-                        </Button>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Shipping Options */}
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-2 mb-4">
-                      <Package className="h-5 w-5 text-primary" />
-                      <span className="font-medium">Shipping Method</span>
-                    </div>
-                    
-                    <RadioGroup value={selectedShipping} onValueChange={setSelectedShipping}>
-                      {SHIPPING_OPTIONS.map((option) => (
-                        <div 
-                          key={option.id}
-                          className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-colors ${
-                            selectedShipping === option.id ? 'border-primary bg-accent/30' : 'hover:bg-muted/50'
-                          }`}
-                          onClick={() => setSelectedShipping(option.id)}
-                        >
-                          <div className="flex items-center gap-3">
-                            <RadioGroupItem value={option.id} id={option.id} />
-                            <div>
-                              <Label htmlFor={option.id} className="font-medium cursor-pointer">
-                                {option.name}
-                              </Label>
-                              <p className="text-sm text-muted-foreground">{option.description}</p>
-                            </div>
+                    {/* Promo Code */}
+                    <div className="mb-6">
+                      {appliedPromo ? (
+                        <div className="flex items-center justify-between bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg p-3">
+                          <div className="flex items-center gap-2">
+                            <Tag className="h-4 w-4 text-green-600" />
+                            <span className="font-medium text-sm text-green-700 dark:text-green-300">{appliedPromo.code}</span>
+                            <Badge variant="secondary" className="text-xs bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300">
+                              -{appliedPromo.type === 'percentage' ? `${appliedPromo.discount}%` : `$${appliedPromo.discount}`}
+                            </Badge>
                           </div>
-                          <div className="text-right">
-                            <span className="font-medium">
-                              {option.price === 0 ? 'FREE' : `$${option.price.toFixed(2)}`}
-                            </span>
-                            <p className="text-xs text-muted-foreground flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {option.estimatedDays}
-                            </p>
-                          </div>
+                          <button 
+                            onClick={removePromo}
+                            className="text-sm text-muted-foreground hover:text-foreground"
+                          >
+                            Remove
+                          </button>
                         </div>
-                      ))}
-                    </RadioGroup>
-                  </CardContent>
-                </Card>
-              </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="flex gap-2">
+                            <Input
+                              placeholder="Promo code"
+                              value={promoCode}
+                              onChange={(e) => {
+                                setPromoCode(e.target.value.toUpperCase());
+                                setPromoError('');
+                              }}
+                              className="uppercase text-sm"
+                            />
+                            <Button 
+                              variant="outline" 
+                              onClick={handleApplyPromo}
+                              disabled={promoLoading || !promoCode.trim()}
+                              className="shrink-0"
+                            >
+                              {promoLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
+                            </Button>
+                          </div>
+                          {promoError && (
+                            <p className="text-sm text-destructive">{promoError}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
-              {/* Order Summary */}
-              <div className="lg:col-span-1">
-                <Card className="sticky top-24">
-                  <CardContent className="p-6">
-                    <h2 className="font-semibold text-lg mb-4">Order Summary</h2>
+                    <Separator className="mb-6" />
                     
+                    {/* Totals */}
                     <div className="space-y-3 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Subtotal ({cartItems.length} items)</span>
+                        <span className="text-muted-foreground">Subtotal</span>
                         <span>${subtotal.toFixed(2)}</span>
                       </div>
                       
                       {appliedPromo && (
                         <div className="flex justify-between text-green-600">
-                          <span>Discount ({appliedPromo.code})</span>
+                          <span>Discount</span>
                           <span>-${discountAmount.toFixed(2)}</span>
                         </div>
                       )}
                       
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Shipping</span>
-                        <span>{shippingCost === 0 ? 'FREE' : `$${shippingCost.toFixed(2)}`}</span>
-                      </div>
-                      
-                      <div className="flex justify-between text-muted-foreground">
-                        <span>Tax</span>
-                        <span>Calculated at checkout</span>
+                        <span className={shipping === 0 ? 'text-green-600 font-medium' : ''}>
+                          {shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}
+                        </span>
                       </div>
                     </div>
                     
-                    <Separator className="my-4" />
+                    <Separator className="my-6" />
                     
-                    <div className="flex justify-between font-semibold text-lg mb-6">
-                      <span>Estimated Total</span>
-                      <span>${total.toFixed(2)}</span>
+                    <div className="flex justify-between items-baseline mb-6">
+                      <span className="font-semibold">Total</span>
+                      <div className="text-right">
+                        <span className="text-2xl font-bold">${total.toFixed(2)}</span>
+                        <p className="text-xs text-muted-foreground">Tax calculated at checkout</p>
+                      </div>
                     </div>
 
                     <Button
-                      className="w-full"
+                      className="w-full h-12 text-base gap-2"
                       size="lg"
                       onClick={() => navigate(`/store/${storeSlug}/checkout`, {
                         state: { 
-                          shippingMethod: selectedShipping,
                           promoCode: appliedPromo?.code,
                           discountAmount,
-                          shippingCost,
                         }
                       })}
                     >
-                      Proceed to Checkout
+                      Checkout
+                      <ArrowRight className="h-5 w-5" />
                     </Button>
                     
-                    <Button
-                      variant="link"
-                      className="w-full mt-2"
-                      asChild
-                    >
-                      <Link to={`/store/${storeSlug}/products`}>Continue Shopping</Link>
-                    </Button>
-
-                    {/* Trust Badges */}
-                    <div className="mt-6 pt-6 border-t">
-                      <div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground">
-                        <div className="flex items-center gap-2">
-                          <ShieldCheck className="h-4 w-4" />
-                          <span>Secure Checkout</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Truck className="h-4 w-4" />
-                          <span>Free Returns</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Gift className="h-4 w-4" />
-                          <span>Gift Wrapping</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Clock className="h-4 w-4" />
-                          <span>24/7 Support</span>
-                        </div>
+                    {/* Trust Indicators */}
+                    <div className="mt-6 pt-6 border-t space-y-3">
+                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                        <ShieldCheck className="h-5 w-5 text-primary shrink-0" />
+                        <span>Secure checkout with SSL encryption</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                        <Package className="h-5 w-5 text-primary shrink-0" />
+                        <span>Free returns within 30 days</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                        <Truck className="h-5 w-5 text-primary shrink-0" />
+                        <span>Free shipping on orders over $100</span>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </main>
 
         <ThemedFooter storeName={store.name} storeSlug={store.slug} themeId={themeId} />

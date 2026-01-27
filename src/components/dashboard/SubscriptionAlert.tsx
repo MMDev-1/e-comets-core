@@ -26,7 +26,7 @@ export function SubscriptionAlert() {
 
   if (subscriptionStatus === 'trial' && trialEnds) {
     const daysLeft = differenceInDays(trialEnds, new Date());
-    if (daysLeft <= 7 && daysLeft > 0) {
+    if (daysLeft <= 3 && daysLeft > 0) {
       showAlert = true;
       alertType = 'warning';
       title = `Trial ending in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`;

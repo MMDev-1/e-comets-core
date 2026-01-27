@@ -1,3 +1,4 @@
+// Generate Product Content - Uses centralized logging and AI governance
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -33,12 +34,14 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const startTime = Date.now();
+
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
-    if (!OPENAI_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    if (!LOVABLE_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
       throw new Error("Missing required environment variables");
     }
 
@@ -52,25 +55,34 @@ serve(async (req) => {
       );
     }
 
-    // Get store subscription plan
-    const { data: store, error: storeError } = await supabase
-      .from('stores')
-      .select('subscription_plan, name')
-      .eq('id', storeId)
-      .single();
+    // Get store subscription plan and AI context
+    const [storeResult, contextResult] = await Promise.all([
+      supabase
+        .from('stores')
+        .select('subscription_plan, name')
+        .eq('id', storeId)
+        .single(),
+      supabase
+        .from('ai_contexts')
+        .select('*')
+        .eq('store_id', storeId)
+        .maybeSingle(),
+    ]);
 
-    if (storeError || !store) {
+    if (storeResult.error || !storeResult.data) {
       return new Response(
         JSON.stringify({ error: "Store not found" }),
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
+    const store = storeResult.data;
+    const context = contextResult.data;
     const plan = store.subscription_plan as keyof AILimits;
     const limit = AI_LIMITS[plan] ?? 0;
 
     // Check AI usage
-    const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+    const currentMonth = new Date().toISOString().slice(0, 7);
     
     const { data: usage } = await supabase
       .from('ai_usage')
@@ -102,8 +114,22 @@ serve(async (req) => {
       );
     }
 
-    // Build prompt based on type
-    let systemPrompt = `You are an expert e-commerce SEO and product content specialist. Generate compelling, SEO-optimized content for products. Always respond in valid JSON format.`;
+    // Build context-aware prompt
+    let systemPrompt = `You are an expert e-commerce SEO and product content specialist.`;
+    
+    // Inject store-specific AI context if available
+    if (context) {
+      systemPrompt += `\n\nBrand Context:
+- Brand Name: ${context.brand_name || store.name}
+- Brand Tone: ${context.brand_tone || 'professional'}
+- Industry: ${context.industry || 'General'}
+- Target Audience: ${context.target_audience || 'General consumers'}
+- Keywords to use: ${(context.keywords || []).join(', ') || 'none specified'}
+- Words to avoid: ${(context.forbidden_words || []).join(', ') || 'none'}
+${context.custom_instructions ? `- Special Instructions: ${context.custom_instructions}` : ''}`;
+    }
+    
+    systemPrompt += `\n\nGenerate compelling, SEO-optimized content for products. Always respond in valid JSON format.`;
     
     let userPrompt = '';
     
@@ -137,14 +163,15 @@ Return a JSON object with:
 }`;
     }
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    // Call AI
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: "google/gemini-2.5-flash",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
@@ -152,7 +179,19 @@ Return a JSON object with:
       }),
     });
 
+    const executionTime = Date.now() - startTime;
+
     if (!response.ok) {
+      // Log failed execution
+      await supabase.from('ai_execution_log').insert({
+        store_id: storeId,
+        function_name: 'generate-product-content',
+        model: 'google/gemini-2.5-flash',
+        execution_time_ms: executionTime,
+        response_valid: false,
+        validation_errors: [`API Error: ${response.status}`],
+      });
+
       if (response.status === 429) {
         return new Response(
           JSON.stringify({ error: "AI rate limit exceeded. Please try again later." }),
@@ -172,6 +211,9 @@ Return a JSON object with:
 
     const aiResponse = await response.json();
     const content = aiResponse.choices?.[0]?.message?.content;
+    const inputTokens = aiResponse.usage?.prompt_tokens || 0;
+    const outputTokens = aiResponse.usage?.completion_tokens || 0;
+    const totalTokens = inputTokens + outputTokens;
 
     if (!content) {
       throw new Error("No content generated");
@@ -179,32 +221,48 @@ Return a JSON object with:
 
     // Parse the JSON response
     let generatedContent;
+    let validationErrors: string[] = [];
     try {
-      // Extract JSON from markdown code blocks if present
       const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
       const jsonStr = jsonMatch ? jsonMatch[1] : content;
       generatedContent = JSON.parse(jsonStr.trim());
+      
+      // Validate forbidden words if context exists
+      if (context?.forbidden_words && context.forbidden_words.length > 0) {
+        const allText = JSON.stringify(generatedContent).toLowerCase();
+        const foundForbidden = context.forbidden_words.filter((word: string) => 
+          allText.includes(word.toLowerCase())
+        );
+        if (foundForbidden.length > 0) {
+          validationErrors.push(`Contains forbidden words: ${foundForbidden.join(', ')}`);
+        }
+      }
     } catch (parseError) {
       console.error("Failed to parse AI response:", content);
+      validationErrors.push("Failed to parse AI response as JSON");
       throw new Error("Failed to parse AI response");
     }
 
+    // Log successful execution
+    await supabase.from('ai_execution_log').insert({
+      store_id: storeId,
+      function_name: 'generate-product-content',
+      model: 'google/gemini-2.5-flash',
+      input_tokens: inputTokens,
+      output_tokens: outputTokens,
+      total_tokens: totalTokens,
+      execution_time_ms: executionTime,
+      response_valid: validationErrors.length === 0,
+      validation_errors: validationErrors.length > 0 ? validationErrors : null,
+      response_content: content.slice(0, 5000),
+      cost_estimate: totalTokens * 0.00001,
+    });
+
     // Update AI usage
-    if (usage) {
-      await supabase
-        .from('ai_usage')
-        .update({ requests_used: currentUsage + 1 })
-        .eq('id', usage.id);
-    } else {
-      await supabase
-        .from('ai_usage')
-        .insert({
-          store_id: storeId,
-          month_year: currentMonth,
-          requests_used: 1,
-          requests_limit: limit,
-        });
-    }
+    await supabase.rpc('increment_ai_usage', { 
+      p_store_id: storeId, 
+      p_month_year: currentMonth 
+    });
 
     return new Response(
       JSON.stringify({

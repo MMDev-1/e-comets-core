@@ -14,6 +14,75 @@ export type Database = {
   }
   public: {
     Tables: {
+      abandoned_carts: {
+        Row: {
+          cart_items: Json
+          cart_total: number
+          created_at: string
+          currency: string | null
+          customer_email: string
+          customer_name: string | null
+          id: string
+          is_active: boolean | null
+          order_id: string | null
+          recovered_at: string | null
+          reminder_count: number | null
+          reminder_sent_at: string | null
+          session_id: string | null
+          store_id: string
+          updated_at: string
+        }
+        Insert: {
+          cart_items?: Json
+          cart_total?: number
+          created_at?: string
+          currency?: string | null
+          customer_email: string
+          customer_name?: string | null
+          id?: string
+          is_active?: boolean | null
+          order_id?: string | null
+          recovered_at?: string | null
+          reminder_count?: number | null
+          reminder_sent_at?: string | null
+          session_id?: string | null
+          store_id: string
+          updated_at?: string
+        }
+        Update: {
+          cart_items?: Json
+          cart_total?: number
+          created_at?: string
+          currency?: string | null
+          customer_email?: string
+          customer_name?: string | null
+          id?: string
+          is_active?: boolean | null
+          order_id?: string | null
+          recovered_at?: string | null
+          reminder_count?: number | null
+          reminder_sent_at?: string | null
+          session_id?: string | null
+          store_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "abandoned_carts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "abandoned_carts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       activity_log: {
         Row: {
           action: string
@@ -493,6 +562,54 @@ export type Database = {
           },
           {
             foreignKeyName: "categories_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checkout_sessions: {
+        Row: {
+          cart_hash: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          order_id: string | null
+          session_key: string
+          status: string
+          store_id: string
+        }
+        Insert: {
+          cart_hash?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          order_id?: string | null
+          session_key: string
+          status?: string
+          store_id: string
+        }
+        Update: {
+          cart_hash?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          order_id?: string | null
+          session_key?: string
+          status?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_sessions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_sessions_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
@@ -1903,6 +2020,11 @@ export type Database = {
       }
       stores: {
         Row: {
+          abandoned_cart_delay_hours: number | null
+          abandoned_cart_email_content: string | null
+          abandoned_cart_email_subject: string | null
+          abandoned_cart_enabled: boolean | null
+          abandoned_cart_max_reminders: number | null
           banner_url: string | null
           created_at: string | null
           custom_domain: string | null
@@ -1931,6 +2053,11 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          abandoned_cart_delay_hours?: number | null
+          abandoned_cart_email_content?: string | null
+          abandoned_cart_email_subject?: string | null
+          abandoned_cart_enabled?: boolean | null
+          abandoned_cart_max_reminders?: number | null
           banner_url?: string | null
           created_at?: string | null
           custom_domain?: string | null
@@ -1959,6 +2086,11 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          abandoned_cart_delay_hours?: number | null
+          abandoned_cart_email_content?: string | null
+          abandoned_cart_email_subject?: string | null
+          abandoned_cart_enabled?: boolean | null
+          abandoned_cart_max_reminders?: number | null
           banner_url?: string | null
           created_at?: string | null
           custom_domain?: string | null
@@ -2453,6 +2585,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_order_atomic: {
+        Args: {
+          p_discount_amount: number
+          p_discount_code: string
+          p_items: Json
+          p_notes: string
+          p_order_number: string
+          p_payment_method: string
+          p_session_key: string
+          p_shipping_address: Json
+          p_shipping_amount: number
+          p_shipping_method_id: string
+          p_store_id: string
+          p_subtotal: number
+          p_tax_amount: number
+          p_total: number
+        }
+        Returns: Json
+      }
       get_plan_limits: {
         Args: { plan_name: Database["public"]["Enums"]["subscription_plan"] }
         Returns: Json

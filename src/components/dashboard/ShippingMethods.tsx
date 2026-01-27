@@ -72,7 +72,7 @@ const SHIPPING_PRESETS = [
 ];
 
 export function ShippingMethods() {
-  const { store } = useStore();
+  const { store, refetchStore } = useStore();
   const { toast } = useToast();
   const [methods, setMethods] = useState<ShippingMethod[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,6 +81,19 @@ export function ShippingMethods() {
   const [editingMethod, setEditingMethod] = useState<ShippingMethod | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Free shipping threshold settings
+  const storeSettings = (store?.settings || {}) as Record<string, unknown>;
+  const [freeShippingEnabled, setFreeShippingEnabled] = useState(
+    (storeSettings.freeShippingEnabled as boolean) ?? false
+  );
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState(
+    (storeSettings.freeShippingThreshold as number)?.toString() || '100'
+  );
+  const [defaultShippingCost, setDefaultShippingCost] = useState(
+    (storeSettings.defaultShippingCost as number)?.toString() || '9.99'
+  );
+  const [savingSettings, setSavingSettings] = useState(false);
 
   const [form, setForm] = useState({
     name: '',
@@ -93,6 +106,15 @@ export function ShippingMethods() {
 
   useEffect(() => {
     if (store) fetchMethods();
+  }, [store]);
+
+  useEffect(() => {
+    if (store) {
+      const settings = (store.settings || {}) as Record<string, unknown>;
+      setFreeShippingEnabled((settings.freeShippingEnabled as boolean) ?? false);
+      setFreeShippingThreshold((settings.freeShippingThreshold as number)?.toString() || '100');
+      setDefaultShippingCost((settings.defaultShippingCost as number)?.toString() || '9.99');
+    }
   }, [store]);
 
   async function fetchMethods() {
@@ -194,6 +216,31 @@ export function ShippingMethods() {
     else fetchMethods();
   }
 
+  async function saveFreeShippingSettings() {
+    if (!store) return;
+    setSavingSettings(true);
+    
+    const updatedSettings = {
+      ...storeSettings,
+      freeShippingEnabled,
+      freeShippingThreshold: parseFloat(freeShippingThreshold) || 100,
+      defaultShippingCost: parseFloat(defaultShippingCost) || 9.99,
+    };
+
+    const { error } = await supabase
+      .from('stores')
+      .update({ settings: updatedSettings })
+      .eq('id', store.id);
+
+    if (error) {
+      toast({ variant: 'destructive', title: 'Error saving settings' });
+    } else {
+      toast({ title: 'Free shipping settings saved!' });
+      refetchStore();
+    }
+    setSavingSettings(false);
+  }
+
   const filteredMethods = methods.filter(m => 
     m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     m.description?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -215,6 +262,59 @@ export function ShippingMethods() {
 
   return (
     <div className="space-y-6">
+      {/* Free Shipping Threshold Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Truck className="h-5 w-5 text-primary" />
+            Free Shipping Promotion
+          </CardTitle>
+          <CardDescription>
+            Encourage larger orders by offering free shipping above a threshold
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="text-base">Enable Free Shipping</Label>
+              <p className="text-sm text-muted-foreground">Show progress bar in cart when enabled</p>
+            </div>
+            <Switch checked={freeShippingEnabled} onCheckedChange={setFreeShippingEnabled} />
+          </div>
+          {freeShippingEnabled && (
+            <div className="grid grid-cols-2 gap-4 pt-2">
+              <div className="space-y-2">
+                <Label>Free Shipping Threshold ($)</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={freeShippingThreshold}
+                  onChange={(e) => setFreeShippingThreshold(e.target.value)}
+                  placeholder="100"
+                />
+                <p className="text-xs text-muted-foreground">Orders above this get free shipping</p>
+              </div>
+              <div className="space-y-2">
+                <Label>Default Shipping Cost ($)</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={defaultShippingCost}
+                  onChange={(e) => setDefaultShippingCost(e.target.value)}
+                  placeholder="9.99"
+                />
+                <p className="text-xs text-muted-foreground">Cost when below threshold</p>
+              </div>
+            </div>
+          )}
+          <Button onClick={saveFreeShippingSettings} disabled={savingSettings} className="mt-2">
+            {savingSettings ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            Save Settings
+          </Button>
+        </CardContent>
+      </Card>
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

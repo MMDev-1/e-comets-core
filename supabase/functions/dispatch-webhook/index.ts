@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { checkIdempotency, markProcessed, hashPayload } from "../_shared/idempotency.ts";
+import { logActivity, Actions, EntityTypes, extractClientInfo } from "../_shared/activity-log.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -37,7 +39,7 @@ serve(async (req) => {
   }
 
   try {
-    const { event, storeId, data } = await req.json();
+    const { event, storeId, data, idempotencyKey: providedKey } = await req.json();
 
     console.log(`Dispatching webhook for event: ${event}, store: ${storeId}`);
 
@@ -52,6 +54,30 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Generate or use provided idempotency key
+    const payloadHash = await hashPayload({ event, storeId, data });
+    const idempotencyKey = providedKey || `webhook_${storeId}_${event}_${payloadHash}`;
+
+    // Check idempotency
+    const { isDuplicate, previousResult } = await checkIdempotency(
+      supabase,
+      idempotencyKey,
+      'webhook_dispatch',
+      storeId
+    );
+
+    if (isDuplicate) {
+      console.log(`Duplicate webhook detected, returning cached result: ${idempotencyKey}`);
+      return new Response(
+        JSON.stringify({ 
+          message: 'Duplicate webhook - already processed',
+          cached: true,
+          result: previousResult 
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     // Get store settings with webhooks
     const { data: store, error: storeError } = await supabase
