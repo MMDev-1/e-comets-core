@@ -462,7 +462,7 @@ function ProductDetailContent() {
               </div>
 
               {/* Theme-Specific Content */}
-              {themeId === 'beauty' && (
+              {themeId === 'cosmetics' && (
                 <div className="space-y-6 mt-6">
                   <BeautyCleanBadges badges={['cruelty-free', 'vegan', 'paraben-free']} />
                   <BeautyIngredientHighlights 
@@ -517,7 +517,7 @@ function ProductDetailContent() {
                 </div>
               )}
 
-              {themeId === 'kids' && (
+              {themeId === 'toys' && (
                 <div className="space-y-6 mt-6">
                   <KidsProductWarning
                     chokeHazard={true}
@@ -559,7 +559,7 @@ function ProductDetailContent() {
                 </div>
               )}
 
-              {themeId === 'jewelry' && (
+              {themeId === 'health' && (
                 <div className="space-y-6 mt-6">
                   <JewelryTrustBadges />
                   <JewelryMaterialCare

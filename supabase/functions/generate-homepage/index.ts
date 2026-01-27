@@ -30,7 +30,7 @@ const businessTypeContexts: Record<string, { industry: string; keywords: string[
     avoidWords: ['cheap', 'discount', 'basic'],
     contentStyle: 'Fashion-forward, trend-aware, style-conscious',
   },
-  beauty: {
+  cosmetics: {
     industry: 'Beauty & Cosmetics',
     keywords: ['glow', 'radiant', 'natural', 'beauty', 'skincare', 'self-care'],
     avoidWords: ['chemicals', 'artificial', 'harsh'],
@@ -48,11 +48,11 @@ const businessTypeContexts: Record<string, { industry: string; keywords: string[
     avoidWords: ['processed', 'artificial', 'bland'],
     contentStyle: 'Appetizing, sensory, warm and inviting',
   },
-  jewelry: {
-    industry: 'Jewelry & Luxury',
-    keywords: ['exquisite', 'timeless', 'handcrafted', 'precious', 'elegant'],
+  health: {
+    industry: 'Health & Wellness',
+    keywords: ['exquisite', 'timeless', 'handcrafted', 'precious', 'elegant', 'wellness'],
     avoidWords: ['fake', 'cheap', 'mass-produced'],
-    contentStyle: 'Luxurious, romantic, heritage-focused',
+    contentStyle: 'Luxurious, wellness-focused, refined',
   },
   home: {
     industry: 'Home & Garden',
@@ -60,7 +60,7 @@ const businessTypeContexts: Record<string, { industry: string; keywords: string[
     avoidWords: ['cluttered', 'cheap', 'uncomfortable'],
     contentStyle: 'Lifestyle-oriented, aspirational living',
   },
-  kids: {
+  toys: {
     industry: 'Kids & Toys',
     keywords: ['fun', 'safe', 'educational', 'playful', 'imaginative', 'joy'],
     avoidWords: ['boring', 'unsafe', 'complicated'],

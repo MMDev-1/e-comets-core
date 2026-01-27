@@ -45,7 +45,7 @@ const themeConfigs: Record<ThemeId, ThemeLayoutConfig> = {
     greeting: 'Order Confirmed!',
     tagline: 'Your tech is on its way',
   },
-  beauty: {
+  cosmetics: {
     containerClass: 'bg-gradient-to-b from-pink-50/50 to-background',
     cardClass: 'border rounded-2xl shadow-sm',
     headerClass: 'font-serif italic',
@@ -69,7 +69,7 @@ const themeConfigs: Record<ThemeId, ThemeLayoutConfig> = {
     greeting: 'Fresh Order Placed!',
     tagline: 'Your wholesome goods are being freshly packed',
   },
-  jewelry: {
+  health: {
     containerClass: 'bg-gradient-to-b from-amber-50/30 to-background',
     cardClass: 'border border-amber-200/50 rounded-sm shadow-lg',
     headerClass: 'font-serif tracking-wide',
@@ -93,7 +93,7 @@ const themeConfigs: Record<ThemeId, ThemeLayoutConfig> = {
     greeting: 'Order Received!',
     tagline: 'Your home essentials are on their way',
   },
-  kids: {
+  toys: {
     containerClass: 'bg-gradient-to-b from-purple-50/50 via-pink-50/30 to-background',
     cardClass: 'border-2 border-dashed border-primary/30 rounded-3xl shadow-lg',
     headerClass: 'font-bold',

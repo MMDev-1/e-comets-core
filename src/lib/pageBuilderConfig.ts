@@ -138,7 +138,7 @@ export function getDefaultSections(themeId: ThemeId): SectionConfig[] {
           settings: {},
         },
       ];
-    case 'beauty':
+    case 'cosmetics':
       return [
         ...baseSections.slice(0, 2),
         {
@@ -193,7 +193,7 @@ export function getDefaultSections(themeId: ThemeId): SectionConfig[] {
           settings: {},
         },
       ];
-    case 'jewelry':
+    case 'health':
       return [
         {
           id: 'hero-video-1',
@@ -222,7 +222,7 @@ export function getDefaultSections(themeId: ThemeId): SectionConfig[] {
           settings: {},
         },
       ];
-    case 'kids':
+    case 'toys':
       return [
         {
           id: 'marquee-1',

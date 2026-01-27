@@ -51,11 +51,11 @@ export function ThemedHeader({
   // Get theme-specific header styles
   const getHeaderStyle = () => {
     switch (themeId) {
-      case 'jewelry':
+      case 'health':
         return 'bg-background border-b-0';
       case 'electronics':
         return 'bg-primary text-primary-foreground';
-      case 'kids':
+      case 'toys':
         return 'bg-background border-b-2 border-primary';
       default:
         return 'bg-background border-b border-border';

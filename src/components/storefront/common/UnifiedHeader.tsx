@@ -49,7 +49,7 @@ const headerConfigs: Record<ThemeId, {
     showTopBar: true,
     topBarStyle: 'bg-muted text-muted-foreground',
   },
-  beauty: {
+  cosmetics: {
     layout: 'centered',
     style: 'bg-background border-b border-border',
     navStyle: 'text-sm font-medium tracking-wide',
@@ -70,14 +70,14 @@ const headerConfigs: Record<ThemeId, {
     showTopBar: false,
     topBarStyle: '',
   },
-  jewelry: {
+  health: {
     layout: 'centered',
     style: 'bg-background border-b border-border',
     navStyle: 'text-sm font-medium tracking-widest uppercase',
     showTopBar: true,
     topBarStyle: 'bg-amber-900 text-amber-100',
   },
-  kids: {
+  toys: {
     layout: 'split',
     style: 'bg-background border-b-4 border-primary',
     navStyle: 'font-bold text-sm uppercase',
