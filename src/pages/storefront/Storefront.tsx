@@ -1,4 +1,5 @@
 // Unified Storefront - Renders Any Theme with Live Preview Support
+// Renovated architecture with unified theme components
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -6,12 +7,11 @@ import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes'
 import { Category, Product } from '@/themes/types';
 import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
 import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
-import { StorefrontSection } from '@/components/storefront/common/StorefrontSection';
+import { UnifiedSectionRenderer } from '@/components/storefront/sections';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
 import { WishlistDrawer } from '@/components/storefront/common/WishlistDrawer';
 import { CartProvider, useCart } from '@/hooks/useCart';
 import { SectionConfig, getDefaultSections } from '@/lib/pageBuilderConfig';
-import { getDemoContent } from '@/lib/demoContent';
 import { Loader2 } from 'lucide-react';
 
 interface StoreData {
@@ -232,7 +232,7 @@ function StorefrontContent() {
 
         <main>
           {sections.filter(s => s.enabled).map((section) => (
-            <StorefrontSection
+            <UnifiedSectionRenderer
               key={section.id}
               section={section}
               themeId={themeId}
