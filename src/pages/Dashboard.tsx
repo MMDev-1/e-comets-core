@@ -6,7 +6,7 @@ import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { DashboardOverview } from '@/components/dashboard/DashboardOverview';
 import { OnboardingWizard } from '@/components/dashboard/OnboardingWizard';
-import { OnboardingChecklist } from '@/components/dashboard/OnboardingChecklist';
+
 import { ProductList } from '@/components/dashboard/ProductList';
 import { ProductForm } from '@/components/dashboard/ProductForm';
 import { OrderList } from '@/components/dashboard/OrderList';
@@ -181,8 +181,6 @@ export default function Dashboard() {
           </div>
           {/* Floating Support Chat */}
           <SupportChat />
-          {/* Onboarding Progress Checklist */}
-          <OnboardingChecklist />
         </main>
       </div>
     </SidebarProvider>
