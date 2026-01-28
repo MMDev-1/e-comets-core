@@ -65,7 +65,7 @@ import {
   ExternalLink, Pipette, Copy, BookMarked,
   MoreVertical, FolderOpen, Download, Globe, FileText, Eye, EyeOff,
   TrendingUp, Sparkles, HelpCircle, Clock, MousePointer, Users,
-  BarChart, Table, DollarSign, Send, MapPin, Newspaper, Box, Crown, Lock
+  BarChart, Table, DollarSign, Send, MapPin, Newspaper, Box, Crown, Lock, Loader2
 } from 'lucide-react';
 import { PageManager, CustomPage, defaultPages } from '@/components/dashboard/PageManager';
 import { MediaLibrary, MediaItem, MediaPicker } from '@/components/dashboard/MediaLibrary';
@@ -962,37 +962,37 @@ export default function PageBuilder() {
     setSelectedSection(newSection.id);
   };
 
-  // Populate all available sections for current plan
-  const handlePopulateAllSections = () => {
+  // Populate all available sections for current plan with AI-generated content
+  const [populatingProgress, setPopulatingProgress] = useState<{ current: number; total: number; currentSection: string } | null>(null);
+  
+  const handlePopulateAllSections = async () => {
     const planOrder = ['starter', 'grow', 'business', 'enterprise'];
     const currentPlanIndex = planOrder.indexOf(subscription.plan);
     
-    const allAvailableSections: SectionConfig[] = [];
+    // Gather all available sections for current plan
+    const availableSectionTypes: { type: SectionType; info: typeof sectionRegistry[SectionType] }[] = [];
+    (Object.entries(sectionRegistry) as [SectionType, typeof sectionRegistry[SectionType]][]).forEach(([type, info]) => {
+      if (!info) return;
+      const minPlanIndex = info.minPlan ? planOrder.indexOf(info.minPlan) : 0;
+      if (currentPlanIndex >= minPlanIndex) {
+        availableSectionTypes.push({ type, info });
+      }
+    });
+    
+    // Default settings for sections that don't support AI generation
     const sectionDefaults: Record<string, Record<string, unknown>> = {
       'marquee-banner': { text: 'FREE SHIPPING ON ORDERS $75+ ★ LUXURY FRAGRANCES ★ GIFT WRAPPING AVAILABLE' },
-      'hero': { title: 'Discover Your Signature Scent', subtitle: 'Artisan perfumes crafted with rare ingredients', buttonText: 'Shop Collection', buttonLink: '/products' },
-      'hero-split': { title: 'New Arrivals', subtitle: 'Spring 2026 Collection', imagePosition: 'right' },
-      'hero-video': { title: 'The Art of Perfumery' },
       'hero-slider': { autoPlay: true, interval: 5000 },
-      'category-grid': { columns: 4, title: 'Shop by Category' },
       'category-carousel': { title: 'Browse Categories' },
-      'product-grid': { limit: 8, columns: 4, title: 'Featured Products' },
       'product-carousel': { limit: 12, title: 'Trending Fragrances' },
-      'featured-products': { limit: 6, title: 'Bestsellers' },
       'trending-products': { limit: 6, title: 'Trending Now' },
       'new-arrivals': { limit: 6, title: 'New Arrivals' },
       'featured-collection': { title: 'Summer Essentials' },
       'collection-tabs': { title: 'Shop Collections' },
-      'banner-full': { title: 'Limited Edition', subtitle: 'Exclusive fragrances you won\'t find anywhere else' },
-      'banner-split': { title: 'Two Collections', leftTitle: 'For Him', rightTitle: 'For Her' },
       'promo-cards': { title: 'Special Offers' },
-      'countdown': { title: 'Flash Sale Ends In', endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() },
-      'testimonials': { title: 'What Our Customers Say' },
       'reviews-grid': { title: 'Customer Reviews' },
       'before-after': { title: 'The Transformation' },
-      'trust-badges': { title: 'Why Choose Us' },
       'brand-logos': { title: 'Featured Brands' },
-      'newsletter': { title: 'Join Our Exclusive List', subtitle: 'Get early access to new releases and special offers' },
       'instagram-feed': { title: 'Follow Us @OleumPerfumes' },
       'text-block': { content: 'Our fragrances are crafted with the finest natural ingredients from around the world.' },
       'rich-content': { title: 'Our Story' },
@@ -1000,7 +1000,6 @@ export default function PageBuilder() {
       'video-showcase': { title: 'Behind the Scenes' },
       'announcement-bar': { text: 'New customers get 15% off with code WELCOME15' },
       'faq-accordion': { title: 'Frequently Asked Questions' },
-      'cta-banner': { title: 'Find Your Perfect Scent', buttonText: 'Take the Quiz', buttonLink: '/quiz' },
       'team-members': { title: 'Our Master Perfumers' },
       'stats-counter': { title: 'Our Achievements' },
       'features-grid': { title: 'Why Oleum Perfumes' },
@@ -1009,30 +1008,186 @@ export default function PageBuilder() {
       'icon-boxes': { title: 'Our Promise' },
     };
     
-    (Object.entries(sectionRegistry) as [SectionType, typeof sectionRegistry[SectionType]][]).forEach(([type, info]) => {
-      if (!info) return;
-      
-      // Check if section is available for current plan
-      const minPlanIndex = info.minPlan ? planOrder.indexOf(info.minPlan) : 0;
-      if (currentPlanIndex >= minPlanIndex) {
-        allAvailableSections.push({
-          id: `${type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          type,
-          title: info.name,
-          enabled: true,
-          settings: sectionDefaults[type] || {},
-        });
+    // Section types that support AI content generation
+    const AI_SUPPORTED_SECTIONS: Record<string, string> = {
+      'hero': 'hero-banner',
+      'hero-split': 'hero-banner',
+      'hero-video': 'hero-banner',
+      'product-grid': 'featured-products',
+      'featured-products': 'featured-products',
+      'testimonials': 'testimonials',
+      'newsletter': 'newsletter',
+      'category-grid': 'category-grid',
+      'trust-badges': 'trust-badges',
+      'banner-full': 'promo-banner',
+      'banner-split': 'promo-banner',
+      'countdown': 'countdown-deal',
+      'cta-banner': 'promo-banner',
+    };
+    
+    // Map AI response to section settings format
+    const mapAIResponseToSettings = (type: string, response: Record<string, unknown>): Record<string, unknown> => {
+      switch (type) {
+        case 'hero':
+        case 'hero-split':
+          return {
+            headline: response.headline || '',
+            subheadline: response.subheadline || '',
+            buttonText: response.ctaText || response.buttonText || 'Shop Now',
+            buttonLink: '/products',
+          };
+        case 'hero-video':
+          return {
+            title: response.headline || response.title || '',
+            subtitle: response.subheadline || response.subtitle || '',
+            ctaText: response.ctaText || 'Explore Now',
+          };
+        case 'testimonials':
+          return {
+            sectionTitle: response.title || 'What Our Customers Say',
+            testimonials: response.items || response.testimonials || [],
+          };
+        case 'newsletter':
+          return {
+            headline: response.headline || '',
+            description: response.subtitle || '',
+            buttonText: response.buttonText || 'Subscribe',
+          };
+        case 'trust-badges':
+          return {
+            badges: response.badges || [],
+          };
+        case 'countdown':
+          return {
+            title: response.title || '',
+            subtitle: response.subtitle || '',
+            endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          };
+        case 'banner-full':
+        case 'banner-split':
+        case 'cta-banner':
+          return {
+            title: response.headline || '',
+            subtitle: response.subtext || response.subtitle || '',
+            buttonText: response.ctaText || 'Shop Now',
+            buttonLink: '/products',
+          };
+        case 'category-grid':
+          return {
+            title: response.title || 'Shop by Category',
+            subtitle: response.subtitle || '',
+            columns: 4,
+          };
+        case 'product-grid':
+        case 'featured-products':
+          return {
+            title: response.title || 'Featured Products',
+            subtitle: response.subtitle || '',
+            limit: 8,
+            columns: 4,
+          };
+        default:
+          return response;
       }
+    };
+    
+    const allAvailableSections: SectionConfig[] = [];
+    const businessType = store?.theme || 'fashion';
+    const storeId = store?.id;
+    
+    let aiCreditsUsed = 0;
+    let aiErrors: string[] = [];
+    
+    // Show initial progress
+    setPopulatingProgress({ current: 0, total: availableSectionTypes.length, currentSection: 'Starting...' });
+    
+    toast({
+      title: 'Populating Sections with AI',
+      description: `Generating content for ${availableSectionTypes.length} sections...`,
     });
+    
+    // Process sections sequentially to avoid rate limits
+    for (let i = 0; i < availableSectionTypes.length; i++) {
+      const { type, info } = availableSectionTypes[i];
+      
+      setPopulatingProgress({ 
+        current: i + 1, 
+        total: availableSectionTypes.length, 
+        currentSection: info.name 
+      });
+      
+      const sectionId = `${type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      let settings: Record<string, unknown> = sectionDefaults[type] || {};
+      
+      // Check if this section type supports AI generation
+      if (AI_SUPPORTED_SECTIONS[type] && storeId) {
+        try {
+          const { data, error } = await supabase.functions.invoke('generate-section-content', {
+            body: {
+              sectionType: AI_SUPPORTED_SECTIONS[type],
+              businessType,
+              brandTone: 'luxury',
+              storeId,
+            },
+          });
+          
+          if (error) {
+            console.error(`AI generation error for ${type}:`, error);
+            aiErrors.push(`${info.name}: ${error.message}`);
+          } else if (data && !data.error) {
+            settings = { ...settings, ...mapAIResponseToSettings(type, data) };
+            aiCreditsUsed++;
+          } else if (data?.error) {
+            // Handle rate limit or credit exhaustion
+            if (data.error.includes('Rate limit') || data.error.includes('credits exhausted')) {
+              console.warn(`AI rate limited at ${type}, using defaults for remaining sections`);
+              aiErrors.push(`Rate limited after ${aiCreditsUsed} AI generations`);
+              // Continue with defaults for this and remaining AI sections
+            } else {
+              aiErrors.push(`${info.name}: ${data.error}`);
+            }
+          }
+          
+          // Small delay between AI calls to avoid rate limiting
+          if (i < availableSectionTypes.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 300));
+          }
+        } catch (err) {
+          console.error(`AI generation failed for ${type}:`, err);
+          aiErrors.push(`${info.name}: Generation failed`);
+        }
+      }
+      
+      allAvailableSections.push({
+        id: sectionId,
+        type,
+        title: info.name,
+        enabled: true,
+        settings,
+      });
+    }
+    
+    // Clear progress
+    setPopulatingProgress(null);
     
     setSections(allAvailableSections);
     pushToHistory(allAvailableSections);
     sendToPreview(allAvailableSections);
     setActiveTab('sections');
-    toast({ 
-      title: 'All Sections Added', 
-      description: `Added ${allAvailableSections.length} sections available for ${subscription.plan} plan` 
-    });
+    
+    // Summary toast
+    if (aiErrors.length > 0) {
+      toast({ 
+        title: `Added ${allAvailableSections.length} Sections`,
+        description: `AI generated content for ${aiCreditsUsed} sections. ${aiErrors.length} used defaults.`,
+        variant: aiCreditsUsed === 0 ? 'destructive' : 'default',
+      });
+    } else {
+      toast({ 
+        title: 'All Sections Added with AI Content', 
+        description: `Added ${allAvailableSections.length} sections. Used ${aiCreditsUsed} AI credits.`
+      });
+    }
   };
 
   const handleAddFromTemplate = (template: SectionTemplate) => {
@@ -1375,22 +1530,42 @@ export default function PageBuilder() {
 
                   {/* Populate All Button */}
                   <div className="mt-4 pt-4 border-t">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="w-full"
-                      onClick={handlePopulateAllSections}
-                    >
-                      <Sparkles className="h-4 w-4 mr-2" />
-                      Populate All {subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)} Sections
-                    </Button>
-                    <p className="text-[10px] text-muted-foreground text-center mt-2">
-                      Add all {Object.entries(sectionRegistry).filter(([, info]) => {
-                        const planOrder = ['starter', 'grow', 'business', 'enterprise'];
-                        const minPlanIndex = info?.minPlan ? planOrder.indexOf(info.minPlan) : 0;
-                        return planOrder.indexOf(subscription.plan) >= minPlanIndex;
-                      }).length} sections available for your plan
-                    </p>
+                    {populatingProgress ? (
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-sm">
+                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                          <span className="font-medium">Generating with AI...</span>
+                        </div>
+                        <div className="w-full bg-muted rounded-full h-2">
+                          <div 
+                            className="bg-primary h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${(populatingProgress.current / populatingProgress.total) * 100}%` }}
+                          />
+                        </div>
+                        <p className="text-[10px] text-muted-foreground text-center">
+                          {populatingProgress.current}/{populatingProgress.total}: {populatingProgress.currentSection}
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full"
+                          onClick={handlePopulateAllSections}
+                        >
+                          <Sparkles className="h-4 w-4 mr-2" />
+                          Populate All {subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)} Sections
+                        </Button>
+                        <p className="text-[10px] text-muted-foreground text-center mt-2">
+                          Add all {Object.entries(sectionRegistry).filter(([, info]) => {
+                            const planOrder = ['starter', 'grow', 'business', 'enterprise'];
+                            const minPlanIndex = info?.minPlan ? planOrder.indexOf(info.minPlan) : 0;
+                            return planOrder.indexOf(subscription.plan) >= minPlanIndex;
+                          }).length} sections with AI-generated content
+                        </p>
+                      </>
+                    )}
                   </div>
                 </ScrollArea>
               </TabsContent>
