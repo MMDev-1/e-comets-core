@@ -269,15 +269,16 @@ function HeroSliderSection({
 }) {
   // Get slides from settings or fall back to demo content
   const slidesData = (settings.slides as Array<Record<string, unknown>>) || [];
+  const showOverlay = (settings.showOverlay as boolean) ?? true;
   
   const slides: HeroSlide[] = slidesData.length > 0 
     ? slidesData.map(s => ({
         title: (s.title as string) || '',
         subtitle: (s.subtitle as string) || '',
         image: (s.image as string) || '/placeholder.svg',
-        ctaText: (s.buttonText as string) || 'Shop Now',
+        ctaText: (s.buttonText as string) || '',
         ctaLink: (s.buttonLink as string) || '/products',
-        overlayOpacity: 25,
+        overlayOpacity: showOverlay ? 25 : 0,
         textAlign: 'center' as const,
       }))
     : [
@@ -572,10 +573,12 @@ function FullBannerSection({
   demoContent: any;
 }) {
   const imageUrl = (settings.imageUrl as string) || demoContent.banners?.[0]?.image || '/placeholder.svg';
-  const title = (settings.title as string) || 'Special Offer';
+  const title = (settings.title as string) || '';
   const subtitle = (settings.subtitle as string) || '';
-  const buttonText = (settings.buttonText as string) || 'Shop Now';
+  const buttonText = (settings.buttonText as string) || '';
   const buttonLink = (settings.buttonLink as string) || '/products';
+  const showOverlay = (settings.showOverlay as boolean) ?? true;
+  const hasContent = title || subtitle || buttonText;
   
   return (
     <section className="relative">
@@ -585,27 +588,35 @@ function FullBannerSection({
       >
         <img 
           src={imageUrl} 
-          alt={title}
+          alt={title || 'Promotional banner'}
           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
           onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }}
         />
-        <div className="absolute inset-0 bg-foreground/20 group-hover:bg-foreground/30 transition-colors" />
-        <div className="absolute inset-0 flex items-center justify-center text-center p-8">
-          <div>
-            {subtitle && (
-              <p className="text-background/80 text-sm mb-2 uppercase tracking-widest">{subtitle}</p>
-            )}
-            <h2 
-              className="text-background text-3xl md:text-5xl font-bold mb-4" 
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              {title}
-            </h2>
-            <span className="inline-block bg-background text-foreground px-8 py-3 text-sm font-medium uppercase tracking-wider group-hover:bg-background/90 transition-colors">
-              {buttonText}
-            </span>
-          </div>
-        </div>
+        {showOverlay && hasContent && (
+          <>
+            <div className="absolute inset-0 bg-foreground/20 group-hover:bg-foreground/30 transition-colors" />
+            <div className="absolute inset-0 flex items-center justify-center text-center p-8">
+              <div>
+                {subtitle && (
+                  <p className="text-background/80 text-sm mb-2 uppercase tracking-widest">{subtitle}</p>
+                )}
+                {title && (
+                  <h2 
+                    className="text-background text-3xl md:text-5xl font-bold mb-4" 
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    {title}
+                  </h2>
+                )}
+                {buttonText && (
+                  <span className="inline-block bg-background text-foreground px-8 py-3 text-sm font-medium uppercase tracking-wider group-hover:bg-background/90 transition-colors">
+                    {buttonText}
+                  </span>
+                )}
+              </div>
+            </div>
+          </>
+        )}
       </Link>
     </section>
   );

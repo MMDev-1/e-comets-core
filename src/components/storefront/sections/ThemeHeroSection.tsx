@@ -161,46 +161,48 @@ export const ThemeHeroSection = memo(function ThemeHeroSection({
         style={{ backgroundColor: `hsl(var(--foreground) / ${overlayOpacity / 100})` }}
       />
       
-      {/* Content */}
-      <div className={cn(
-        'relative h-full flex flex-col justify-center px-4 container mx-auto',
-        styles.minHeight,
-        alignClasses[textAlign]
-      )}>
-        <div className={styles.contentMaxWidth}>
-          {/* Title */}
-          <h1 
-            className={cn(styles.titleClass, 'text-background mb-4')}
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            {slide.title}
-          </h1>
-          
-          {/* Subtitle */}
-          {slide.subtitle && (
-            <p className={cn(styles.subtitleClass, 'text-background/85 mb-8')}>
-              {slide.subtitle}
-            </p>
-          )}
-          
-          {/* CTA Button */}
-          {slide.ctaText && (
-            <Button 
-              asChild 
-              size="lg" 
-              className={cn(
-                styles.buttonClass,
-                'bg-background text-foreground hover:bg-background/90'
-              )}
+      {/* Content - Only show if there's a title */}
+      {slide.title && (
+        <div className={cn(
+          'relative h-full flex flex-col justify-center px-4 container mx-auto',
+          styles.minHeight,
+          alignClasses[textAlign]
+        )}>
+          <div className={styles.contentMaxWidth}>
+            {/* Title */}
+            <h1 
+              className={cn(styles.titleClass, 'text-background mb-4')}
+              style={{ fontFamily: 'var(--font-display)' }}
             >
-              <Link to={ctaLink}>
-                {slide.ctaText}
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
-          )}
+              {slide.title}
+            </h1>
+            
+            {/* Subtitle */}
+            {slide.subtitle && (
+              <p className={cn(styles.subtitleClass, 'text-background/85 mb-8')}>
+                {slide.subtitle}
+              </p>
+            )}
+            
+            {/* CTA Button */}
+            {slide.ctaText && (
+              <Button 
+                asChild 
+                size="lg" 
+                className={cn(
+                  styles.buttonClass,
+                  'bg-background text-foreground hover:bg-background/90'
+                )}
+              >
+                <Link to={ctaLink}>
+                  {slide.ctaText}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Navigation Arrows */}
       {isMultiSlide && showArrows && (
