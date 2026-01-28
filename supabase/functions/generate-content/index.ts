@@ -99,7 +99,7 @@ serve(async (req) => {
         throw new Error("No image URL in response");
       }
 
-      // Log execution if storeId provided
+      // Log execution and increment usage if storeId provided
       if (storeId && SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
         const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
         await supabase.from('ai_execution_log').insert({
@@ -108,6 +108,14 @@ serve(async (req) => {
           model: 'google/gemini-2.5-flash-image-preview',
           execution_time_ms: Date.now() - startTime,
           response_valid: true,
+          cost_estimate: 0.01,
+        });
+
+        // Increment usage counter
+        const monthYear = new Date().toISOString().slice(0, 7);
+        await supabase.rpc('increment_ai_usage', { 
+          p_store_id: storeId, 
+          p_month_year: monthYear 
         });
       }
 

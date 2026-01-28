@@ -110,7 +110,7 @@ Example output: ["Thanks for reaching out! Let me help you with that.", "I can g
           ];
     }
 
-    // Log successful execution
+    // Log successful execution and increment usage
     if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
       const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
       await supabase.from('ai_execution_log').insert({
@@ -125,6 +125,15 @@ Example output: ["Thanks for reaching out! Let me help you with that.", "I can g
         response_content: JSON.stringify(suggestions.slice(0, 3)),
         cost_estimate: totalTokens * 0.00001,
       });
+
+      // Increment usage counter if storeId provided
+      if (storeId) {
+        const monthYear = new Date().toISOString().slice(0, 7);
+        await supabase.rpc('increment_ai_usage', { 
+          p_store_id: storeId, 
+          p_month_year: monthYear 
+        });
+      }
     }
 
     return new Response(JSON.stringify({ suggestions: suggestions.slice(0, 3) }), {
