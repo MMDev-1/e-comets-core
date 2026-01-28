@@ -7,7 +7,6 @@ export interface OnboardingStep {
   description: string;
   icon: string;
   required: boolean;
-  estimatedMinutes: number;
 }
 
 export const ONBOARDING_STEPS: OnboardingStep[] = [
@@ -17,7 +16,6 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     description: 'Name your store and upload a logo',
     icon: 'Store',
     required: true,
-    estimatedMinutes: 2,
   },
   {
     id: 'theme-branding',
@@ -25,7 +23,6 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     description: 'Choose your look and colors',
     icon: 'Palette',
     required: true,
-    estimatedMinutes: 2,
   },
   {
     id: 'first-product',
@@ -33,7 +30,6 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     description: 'Add your first product to sell',
     icon: 'Package',
     required: false,
-    estimatedMinutes: 5,
   },
   {
     id: 'payments',
@@ -41,7 +37,6 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     description: 'Set up how you get paid',
     icon: 'CreditCard',
     required: false,
-    estimatedMinutes: 2,
   },
   {
     id: 'shipping',
@@ -49,7 +44,6 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     description: 'Configure delivery options',
     icon: 'Truck',
     required: false,
-    estimatedMinutes: 2,
   },
 ];
 
@@ -111,6 +105,45 @@ export const LEBANESE_DELIVERY_PARTNERS = [
   { id: 'wakilni', name: 'Wakilni', logo: '🚚', popular: true },
   { id: 'libanpost', name: 'LibanPost', logo: '📮', popular: false },
   { id: 'self', name: 'Self Delivery', logo: '🛵', popular: true },
+];
+
+// Shipping Rules Configuration
+export interface ShippingRule {
+  id: string;
+  type: 'free_shipping' | 'flat_rate' | 'weight_based' | 'order_amount';
+  name: string;
+  description: string;
+  condition?: {
+    minOrderAmount?: number;
+    minWeight?: number;
+    maxWeight?: number;
+  };
+  rate: number;
+}
+
+export const DEFAULT_SHIPPING_RULES: ShippingRule[] = [
+  {
+    id: 'free-over-50',
+    type: 'free_shipping',
+    name: 'Free Shipping',
+    description: 'Free delivery on orders over $50',
+    condition: { minOrderAmount: 50 },
+    rate: 0,
+  },
+  {
+    id: 'flat-rate',
+    type: 'flat_rate',
+    name: 'Standard Delivery',
+    description: 'Flat rate for all orders',
+    rate: 5,
+  },
+  {
+    id: 'express',
+    type: 'flat_rate',
+    name: 'Express Delivery',
+    description: 'Next-day delivery (Beirut only)',
+    rate: 10,
+  },
 ];
 
 // Product Templates by Category

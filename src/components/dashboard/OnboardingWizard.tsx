@@ -23,6 +23,7 @@ import {
   LEBANESE_PAYMENT_METHODS,
   LEBANESE_SHIPPING_ZONES,
   PRODUCT_TEMPLATES,
+  DEFAULT_SHIPPING_RULES,
 } from '@/lib/onboardingConfig';
 import { THEME_DISPLAY_CONFIG } from '@/themes/themeMapping';
 import { ThemeId } from '@/themes/types';
@@ -101,6 +102,8 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   // Step 5: Shipping
   const [enabledZones, setEnabledZones] = useState<string[]>(['beirut', 'mount-lebanon']);
   const [flatShippingRate, setFlatShippingRate] = useState('5');
+  const [freeShippingEnabled, setFreeShippingEnabled] = useState(true);
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState('50');
 
   // Created store ID
   const [createdStoreId, setCreatedStoreId] = useState<string | null>(null);
@@ -350,16 +353,33 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
     setIsSubmitting(true);
     
     try {
-      // Create a flat rate shipping method
-      await supabase
-        .from('shipping_methods')
-        .insert({
+      const shippingMethods = [];
+
+      // Add free shipping method if enabled
+      if (freeShippingEnabled && freeShippingThreshold) {
+        shippingMethods.push({
           store_id: createdStoreId,
-          name: 'Standard Delivery',
-          description: `Delivery to ${enabledZones.length} regions in Lebanon`,
-          price: parseFloat(flatShippingRate) || 5,
+          name: 'Free Shipping',
+          description: `Free delivery on orders over $${freeShippingThreshold}`,
+          price: 0,
+          min_order_amount: parseFloat(freeShippingThreshold),
           is_active: true,
         });
+      }
+
+      // Add standard shipping method
+      shippingMethods.push({
+        store_id: createdStoreId,
+        name: 'Standard Delivery',
+        description: `Delivery to ${enabledZones.length} regions in Lebanon`,
+        price: parseFloat(flatShippingRate) || 5,
+        is_active: true,
+      });
+
+      // Insert shipping methods
+      await supabase
+        .from('shipping_methods')
+        .insert(shippingMethods);
 
       const badge = completeStep('shipping');
       if (badge) {
@@ -491,9 +511,6 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                     )}>
                       {step.title}
                     </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      ~{step.estimatedMinutes} min
-                    </p>
                   </div>
                   {!step.required && (
                     <Badge variant="outline" className="text-xs">
@@ -593,7 +610,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         />
                         {storeName && (
                           <p className="text-sm text-muted-foreground">
-                            Your store URL: <span className="text-primary">{window.location.origin}/store/{generateSlug(storeName)}</span>
+                            Your store URL: <span className="text-primary">{generateSlug(storeName)}.e-comets.com</span>
                           </p>
                         )}
                       </div>
@@ -976,24 +993,63 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         Set up delivery
                       </h1>
                       <p className="text-muted-foreground">
-                        Choose delivery areas and set a shipping rate.
+                        Configure shipping rates and free delivery options.
                       </p>
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="space-y-6">
+                      {/* Free Shipping Rule */}
+                      <Card className="p-4">
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                              <Truck className="h-5 w-5 text-emerald-500" />
+                            </div>
+                            <div>
+                              <p className="font-medium">Free Shipping</p>
+                              <p className="text-sm text-muted-foreground">
+                                Encourage larger orders with free delivery
+                              </p>
+                            </div>
+                          </div>
+                          <Switch
+                            checked={freeShippingEnabled}
+                            onCheckedChange={setFreeShippingEnabled}
+                          />
+                        </div>
+                        {freeShippingEnabled && (
+                          <div className="pl-13 space-y-2">
+                            <Label>Free shipping on orders over (USD)</Label>
+                            <Input
+                              type="number"
+                              placeholder="50"
+                              value={freeShippingThreshold}
+                              onChange={(e) => setFreeShippingThreshold(e.target.value)}
+                              className="max-w-[150px]"
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              Orders above ${freeShippingThreshold || '50'} get free delivery
+                            </p>
+                          </div>
+                        )}
+                      </Card>
+
+                      {/* Standard Rate */}
                       <div className="space-y-2">
-                        <Label>Flat Shipping Rate (USD)</Label>
+                        <Label>Standard Shipping Rate (USD)</Label>
                         <Input
                           type="number"
                           placeholder="5"
                           value={flatShippingRate}
                           onChange={(e) => setFlatShippingRate(e.target.value)}
+                          className="max-w-[150px]"
                         />
                         <p className="text-sm text-muted-foreground">
-                          This rate applies to all orders. You can set zone-specific rates later.
+                          Applied to orders below your free shipping threshold
                         </p>
                       </div>
 
+                      {/* Delivery Regions */}
                       <div className="space-y-2">
                         <Label>Delivery Regions</Label>
                         <div className="grid grid-cols-2 gap-2">
