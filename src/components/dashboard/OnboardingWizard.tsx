@@ -1,20 +1,18 @@
-// Onboarding Wizard - 7-Step Guided Setup for Lebanese Merchants
-// Includes progress tracker, Lebanese presets, and product templates
+// Onboarding Wizard - Streamlined Setup for Lebanese Merchants
+// Fast, focused flow without badge interruptions
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
-import { useOnboarding } from '@/hooks/useOnboarding';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -23,29 +21,17 @@ import {
   LEBANESE_PAYMENT_METHODS,
   LEBANESE_SHIPPING_ZONES,
   PRODUCT_TEMPLATES,
-  DEFAULT_SHIPPING_RULES,
 } from '@/lib/onboardingConfig';
 import { THEME_DISPLAY_CONFIG } from '@/themes/themeMapping';
-import { ThemeId } from '@/themes/types';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 import {
-  Store, Palette, Package, CreditCard, Truck, Sparkles,
   Check, ChevronRight, ChevronLeft, Loader2, Upload, 
-  Building2, Smartphone, Banknote, Landmark, MessageCircle,
-  Play, HelpCircle, Trophy, X, Eye
+  Building2, Smartphone, Banknote, Landmark, MessageCircle, X, Truck
 } from 'lucide-react';
 
 interface OnboardingWizardProps {
   onComplete: () => void;
 }
-
-const stepIcons: Record<string, React.ReactNode> = {
-  'store-basics': <Store className="h-5 w-5" />,
-  'theme-branding': <Palette className="h-5 w-5" />,
-  'first-product': <Package className="h-5 w-5" />,
-  'payments': <CreditCard className="h-5 w-5" />,
-  'shipping': <Truck className="h-5 w-5" />,
-};
 
 const paymentIcons: Record<string, React.ReactNode> = {
   'Banknote': <Banknote className="h-5 w-5" />,
@@ -54,31 +40,24 @@ const paymentIcons: Record<string, React.ReactNode> = {
   'Landmark': <Landmark className="h-5 w-5" />,
 };
 
-// Theme options from config
+// Theme options with preview info
 const themes = Object.values(THEME_DISPLAY_CONFIG).map(config => ({
   id: config.id,
   name: config.name,
+  description: config.description,
   emoji: config.emoji,
   color: config.color,
+  inspiration: config.inspiration[0],
 }));
 
 export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { 
-    progress, 
-    completionPercentage, 
-    completeStep, 
-    skipStep, 
-    goToStep,
-    setStoreId,
-    earnedBadges,
-  } = useOnboarding();
 
   const [currentStep, setCurrentStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showBadgeAnimation, setShowBadgeAnimation] = useState<string | null>(null);
+  const [completedSteps, setCompletedSteps] = useState<string[]>([]);
 
   // Step 1: Store Basics
   const [storeName, setStoreName] = useState('');
@@ -107,6 +86,9 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
   // Created store ID
   const [createdStoreId, setCreatedStoreId] = useState<string | null>(null);
+
+  // Calculate progress
+  const completionPercentage = Math.round((completedSteps.length / ONBOARDING_STEPS.length) * 100);
 
   // Generate slug from store name
   const generateSlug = (name: string) => {
@@ -140,6 +122,16 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
       setProductDescription(template.description);
       setProductPrice(template.price.toString());
       setProductImages(template.images);
+    }
+  };
+
+  // Mark step complete and advance
+  const completeAndAdvance = (stepId: string) => {
+    if (!completedSteps.includes(stepId)) {
+      setCompletedSteps([...completedSteps, stepId]);
+    }
+    if (currentStep < ONBOARDING_STEPS.length - 1) {
+      setCurrentStep(currentStep + 1);
     }
   };
 
@@ -192,20 +184,12 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
       if (storeError) throw storeError;
 
       setCreatedStoreId(store.id);
-      setStoreId(store.id);
-      
-      const badge = completeStep('store-basics');
-      if (badge) {
-        setShowBadgeAnimation(badge.id);
-        setTimeout(() => setShowBadgeAnimation(null), 3000);
-      }
+      completeAndAdvance('store-basics');
 
       toast({
-        title: '🎉 Store created!',
-        description: 'Great start! Now let\'s customize your theme.',
+        title: 'Store created!',
+        description: 'Now choose your theme.',
       });
-
-      setCurrentStep(1);
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -233,18 +217,12 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
         })
         .eq('id', createdStoreId);
 
-      const badge = completeStep('theme-branding');
-      if (badge) {
-        setShowBadgeAnimation(badge.id);
-        setTimeout(() => setShowBadgeAnimation(null), 3000);
-      }
+      completeAndAdvance('theme-branding');
 
       toast({
-        title: '🎨 Theme saved!',
-        description: 'Looking good! Ready to add your first product?',
+        title: 'Theme saved!',
+        description: 'Add your first product or skip to continue.',
       });
-
-      setCurrentStep(2);
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -275,18 +253,12 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
           is_active: true,
         });
 
-      const badge = completeStep('first-product');
-      if (badge) {
-        setShowBadgeAnimation(badge.id);
-        setTimeout(() => setShowBadgeAnimation(null), 3000);
-      }
+      completeAndAdvance('first-product');
 
       toast({
-        title: '📦 Product added!',
-        description: 'Your first product is live! Let\'s set up payments.',
+        title: 'Product added!',
+        description: 'Now set up payments.',
       });
-
-      setCurrentStep(3);
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -305,7 +277,6 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
     setIsSubmitting(true);
     
     try {
-      // Create payment methods
       const paymentMethods = LEBANESE_PAYMENT_METHODS
         .filter(pm => enabledPayments.includes(pm.id))
         .map((pm, index) => ({
@@ -323,18 +294,12 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
           .insert(paymentMethods);
       }
 
-      const badge = completeStep('payments');
-      if (badge) {
-        setShowBadgeAnimation(badge.id);
-        setTimeout(() => setShowBadgeAnimation(null), 3000);
-      }
+      completeAndAdvance('payments');
 
       toast({
-        title: '💳 Payments configured!',
-        description: 'You can now accept orders! One more step...',
+        title: 'Payments configured!',
+        description: 'One more step - set up shipping.',
       });
-
-      setCurrentStep(4);
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -355,7 +320,6 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
     try {
       const shippingMethods = [];
 
-      // Add free shipping method if enabled
       if (freeShippingEnabled && freeShippingThreshold) {
         shippingMethods.push({
           store_id: createdStoreId,
@@ -367,7 +331,6 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
         });
       }
 
-      // Add standard shipping method
       shippingMethods.push({
         store_id: createdStoreId,
         name: 'Standard Delivery',
@@ -376,27 +339,16 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
         is_active: true,
       });
 
-      // Insert shipping methods
       await supabase
         .from('shipping_methods')
         .insert(shippingMethods);
 
-      const badge = completeStep('shipping');
-      if (badge) {
-        setShowBadgeAnimation(badge.id);
-        setTimeout(() => setShowBadgeAnimation(null), 3000);
-      }
-
       toast({
-        title: '🚀 You\'re all set!',
-        description: 'Your store is ready to accept orders!',
+        title: '🚀 Store ready!',
+        description: 'Your store is live and ready for orders.',
       });
 
-      // Complete onboarding
-      setTimeout(() => {
-        onComplete();
-      }, 2000);
-      
+      onComplete();
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -410,14 +362,10 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
   // Skip current step
   const handleSkipStep = () => {
-    const stepId = ONBOARDING_STEPS[currentStep]?.id;
-    if (stepId) {
-      skipStep(stepId);
-      if (currentStep < ONBOARDING_STEPS.length - 1) {
-        setCurrentStep(currentStep + 1);
-      } else {
-        onComplete();
-      }
+    if (currentStep < ONBOARDING_STEPS.length - 1) {
+      setCurrentStep(currentStep + 1);
+    } else {
+      onComplete();
     }
   };
 
@@ -427,39 +375,9 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Badge Animation Overlay */}
-      <AnimatePresence>
-        {showBadgeAnimation && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              exit={{ scale: 0, opacity: 0 }}
-              transition={{ type: 'spring', duration: 0.6 }}
-              className="text-center"
-            >
-              <div className="text-8xl mb-4">
-                {earnedBadges.find(b => b.id === showBadgeAnimation)?.icon || '🏆'}
-              </div>
-              <h3 className="text-2xl font-bold text-foreground mb-2">
-                Badge Earned!
-              </h3>
-              <p className="text-muted-foreground">
-                {earnedBadges.find(b => b.id === showBadgeAnimation)?.name}
-              </p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <div className="flex min-h-screen">
         {/* Left Sidebar - Progress Tracker */}
-        <div className="hidden lg:flex w-80 bg-muted/30 border-r flex-col p-6">
+        <div className="hidden lg:flex w-72 bg-muted/30 border-r flex-col p-6">
           <div className="flex items-center gap-3 mb-8">
             <img src={ecometsLogo} alt="E-COMETS" className="h-10 w-10 rounded-lg" />
             <span className="font-semibold text-lg">E-COMETS</span>
@@ -477,10 +395,9 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
           {/* Steps */}
           <div className="flex-1 space-y-2">
             {ONBOARDING_STEPS.map((step, index) => {
-              const isCompleted = progress.completedSteps.includes(step.id);
-              const isSkipped = progress.skippedSteps.includes(step.id);
+              const isCompleted = completedSteps.includes(step.id);
               const isCurrent = currentStep === index;
-              const isLocked = index > currentStep && !isCompleted && !isSkipped;
+              const isLocked = index > currentStep && !isCompleted;
 
               return (
                 <button
@@ -491,13 +408,12 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                     'w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all',
                     isCurrent && 'bg-primary/10 border border-primary/20',
                     isCompleted && 'bg-emerald-500/10',
-                    isSkipped && 'opacity-50',
                     isLocked && 'opacity-40 cursor-not-allowed',
                     !isCurrent && !isCompleted && !isLocked && 'hover:bg-muted'
                   )}
                 >
                   <div className={cn(
-                    'h-8 w-8 rounded-full flex items-center justify-center text-sm',
+                    'h-8 w-8 rounded-full flex items-center justify-center text-sm font-medium',
                     isCompleted ? 'bg-emerald-500 text-white' : 
                     isCurrent ? 'bg-primary text-primary-foreground' : 
                     'bg-muted text-muted-foreground'
@@ -522,27 +438,6 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
             })}
           </div>
 
-          {/* Earned Badges */}
-          {earnedBadges.length > 0 && (
-            <div className="mt-6 pt-6 border-t">
-              <p className="text-sm font-medium mb-3 flex items-center gap-2">
-                <Trophy className="h-4 w-4 text-amber-500" />
-                Badges Earned
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {earnedBadges.map(badge => (
-                  <div
-                    key={badge.id}
-                    className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center text-xl"
-                    title={badge.name}
-                  >
-                    {badge.icon}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* Help */}
           <div className="mt-6 p-4 bg-muted rounded-lg">
             <div className="flex items-center gap-2 mb-2">
@@ -550,7 +445,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
               <span className="text-sm font-medium">Need help?</span>
             </div>
             <p className="text-xs text-muted-foreground mb-3">
-              Our team is here to assist you via WhatsApp
+              Chat with us on WhatsApp
             </p>
             <Button variant="outline" size="sm" className="w-full" asChild>
               <a href="https://wa.me/96170000000" target="_blank" rel="noopener noreferrer">
@@ -594,7 +489,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         Let's name your store
                       </h1>
                       <p className="text-muted-foreground">
-                        Choose a name that represents your brand. You can change this later.
+                        Choose a name that represents your brand.
                       </p>
                     </div>
 
@@ -603,25 +498,23 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         <Label htmlFor="store-name">Store Name *</Label>
                         <Input
                           id="store-name"
-                          placeholder="e.g., Beirut Boutique, Cedar Electronics"
+                          placeholder="e.g., Beirut Boutique"
                           value={storeName}
                           onChange={(e) => setStoreName(e.target.value)}
                           className="h-12 text-lg"
                         />
                         {storeName && (
                           <p className="text-sm text-muted-foreground">
-                            Your store URL: <span className="text-primary">{generateSlug(storeName)}.e-comets.com</span>
+                            URL: <span className="text-primary font-medium">{generateSlug(storeName)}.e-comets.com</span>
                           </p>
                         )}
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="store-desc">
-                          Tagline <span className="text-muted-foreground">(optional)</span>
-                        </Label>
+                        <Label htmlFor="description">Description (optional)</Label>
                         <Textarea
-                          id="store-desc"
-                          placeholder="e.g., Premium Lebanese fashion for modern women"
+                          id="description"
+                          placeholder="What do you sell?"
                           value={storeDescription}
                           onChange={(e) => setStoreDescription(e.target.value)}
                           rows={2}
@@ -629,29 +522,28 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                       </div>
 
                       <div className="space-y-2">
-                        <Label>Store Logo <span className="text-muted-foreground">(optional)</span></Label>
+                        <Label>Logo (optional)</Label>
                         <div className="flex items-center gap-4">
                           {logoPreview ? (
                             <div className="relative">
                               <img
                                 src={logoPreview}
                                 alt="Logo preview"
-                                className="h-20 w-20 rounded-lg object-cover border"
+                                className="h-16 w-16 rounded-lg object-cover"
                               />
                               <button
                                 onClick={() => {
                                   setLogoFile(null);
                                   setLogoPreview(null);
                                 }}
-                                className="absolute -top-2 -right-2 h-6 w-6 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center"
+                                className="absolute -top-2 -right-2 h-5 w-5 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center"
                               >
                                 <X className="h-3 w-3" />
                               </button>
                             </div>
                           ) : (
-                            <label className="h-20 w-20 border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-colors">
-                              <Upload className="h-6 w-6 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground mt-1">Upload</span>
+                            <label className="h-16 w-16 border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-colors">
+                              <Upload className="h-5 w-5 text-muted-foreground" />
                               <input
                                 type="file"
                                 accept="image/*"
@@ -660,10 +552,6 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                               />
                             </label>
                           )}
-                          <div className="text-sm text-muted-foreground">
-                            <p>Square image recommended</p>
-                            <p>PNG, JPG up to 2MB</p>
-                          </div>
                         </div>
                       </div>
                     </div>
@@ -676,10 +564,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         disabled={!storeName.trim() || isSubmitting}
                       >
                         {isSubmitting ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Creating...
-                          </>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (
                           <>
                             Continue
@@ -702,36 +587,39 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                   >
                     <div>
                       <h1 className="text-2xl lg:text-3xl font-bold mb-2">
-                        Choose your store theme
+                        Choose your theme
                       </h1>
                       <p className="text-muted-foreground">
-                        Select a theme that matches your products. Each theme is optimized for its category.
+                        Each theme is designed for specific product types.
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                    <div className="grid gap-3">
                       {themes.map((theme) => (
                         <button
                           key={theme.id}
                           onClick={() => setSelectedTheme(theme.id)}
                           className={cn(
-                            'p-4 rounded-xl border-2 text-left transition-all',
+                            'flex items-center gap-4 p-4 rounded-xl border-2 text-left transition-all',
                             selectedTheme === theme.id
                               ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
                               : 'border-border hover:border-primary/50'
                           )}
                         >
                           <div className={cn(
-                            'h-12 w-12 rounded-lg flex items-center justify-center text-2xl mb-3',
+                            'h-14 w-14 rounded-lg flex items-center justify-center text-2xl shrink-0',
                             theme.color
                           )}>
                             {theme.emoji}
                           </div>
-                          <p className="font-medium">{theme.name}</p>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold">{theme.name}</p>
+                            <p className="text-sm text-muted-foreground truncate">
+                              {theme.description}
+                            </p>
+                          </div>
                           {selectedTheme === theme.id && (
-                            <Badge className="mt-2" variant="default">
-                              Selected
-                            </Badge>
+                            <Check className="h-5 w-5 text-primary shrink-0" />
                           )}
                         </button>
                       ))}
@@ -779,17 +667,14 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         Add your first product
                       </h1>
                       <p className="text-muted-foreground">
-                        Start with a template or create your own. You can add more products later.
+                        Use a template or enter your own product details.
                       </p>
                     </div>
 
-                    {/* Product Templates */}
+                    {/* Templates */}
                     <div className="space-y-3">
-                      <Label className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-primary" />
-                        Quick Start Templates
-                      </Label>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <Label>Quick Start Templates</Label>
+                      <div className="grid grid-cols-3 gap-2">
                         {currentTemplates.slice(0, 3).map((template) => (
                           <button
                             key={template.id}
@@ -801,29 +686,40 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                                 : 'border-border hover:border-primary/50'
                             )}
                           >
-                            <img
-                              src={template.images[0]}
-                              alt={template.name}
-                              className="w-full h-24 object-cover rounded mb-2"
-                            />
-                            <p className="font-medium text-sm truncate">{template.name}</p>
-                            <p className="text-primary font-semibold">${template.price}</p>
+                            <div className="aspect-square rounded bg-muted mb-2 overflow-hidden">
+                              <img
+                                src={template.images[0]}
+                                alt={template.name}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <p className="text-xs font-medium truncate">{template.name}</p>
+                            <p className="text-xs text-muted-foreground">${template.price}</p>
                           </button>
                         ))}
                       </div>
                     </div>
 
-                    <Separator />
-
                     {/* Product Form */}
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label htmlFor="product-name">Product Name *</Label>
+                        <Label htmlFor="product-name">Product Name</Label>
                         <Input
                           id="product-name"
-                          placeholder="e.g., Summer Floral Dress"
+                          placeholder="e.g., Classic T-Shirt"
                           value={productName}
                           onChange={(e) => setProductName(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="product-price">Price (USD)</Label>
+                        <Input
+                          id="product-price"
+                          type="number"
+                          placeholder="29.99"
+                          value={productPrice}
+                          onChange={(e) => setProductPrice(e.target.value)}
                         />
                       </div>
 
@@ -835,17 +731,6 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                           value={productDescription}
                           onChange={(e) => setProductDescription(e.target.value)}
                           rows={3}
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="product-price">Price (USD) *</Label>
-                        <Input
-                          id="product-price"
-                          type="number"
-                          placeholder="29.99"
-                          value={productPrice}
-                          onChange={(e) => setProductPrice(e.target.value)}
                         />
                       </div>
                     </div>
@@ -864,7 +749,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         size="lg"
                         onClick={handleSkipStep}
                       >
-                        Skip for now
+                        Skip
                       </Button>
                       <Button
                         size="lg"
@@ -896,10 +781,10 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                   >
                     <div>
                       <h1 className="text-2xl lg:text-3xl font-bold mb-2">
-                        How will customers pay?
+                        Payment methods
                       </h1>
                       <p className="text-muted-foreground">
-                        Enable payment methods popular in Lebanon. You can add more later.
+                        Enable payment options for your customers.
                       </p>
                     </div>
 
@@ -914,7 +799,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                               : 'border-border'
                           )}
                         >
-                          <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center">
+                          <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
                             {paymentIcons[method.icon]}
                           </div>
                           <div className="flex-1">
@@ -958,7 +843,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         size="lg"
                         onClick={handleSkipStep}
                       >
-                        Skip for now
+                        Skip
                       </Button>
                       <Button
                         size="lg"
@@ -990,15 +875,15 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                   >
                     <div>
                       <h1 className="text-2xl lg:text-3xl font-bold mb-2">
-                        Set up delivery
+                        Shipping setup
                       </h1>
                       <p className="text-muted-foreground">
-                        Configure shipping rates and free delivery options.
+                        Configure delivery rates and free shipping.
                       </p>
                     </div>
 
                     <div className="space-y-6">
-                      {/* Free Shipping Rule */}
+                      {/* Free Shipping */}
                       <Card className="p-4">
                         <div className="flex items-center justify-between mb-4">
                           <div className="flex items-center gap-3">
@@ -1008,7 +893,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                             <div>
                               <p className="font-medium">Free Shipping</p>
                               <p className="text-sm text-muted-foreground">
-                                Encourage larger orders with free delivery
+                                On orders over a minimum amount
                               </p>
                             </div>
                           </div>
@@ -1018,8 +903,8 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                           />
                         </div>
                         {freeShippingEnabled && (
-                          <div className="pl-13 space-y-2">
-                            <Label>Free shipping on orders over (USD)</Label>
+                          <div className="space-y-2">
+                            <Label>Minimum order (USD)</Label>
                             <Input
                               type="number"
                               placeholder="50"
@@ -1027,16 +912,13 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                               onChange={(e) => setFreeShippingThreshold(e.target.value)}
                               className="max-w-[150px]"
                             />
-                            <p className="text-xs text-muted-foreground">
-                              Orders above ${freeShippingThreshold || '50'} get free delivery
-                            </p>
                           </div>
                         )}
                       </Card>
 
                       {/* Standard Rate */}
                       <div className="space-y-2">
-                        <Label>Standard Shipping Rate (USD)</Label>
+                        <Label>Standard Rate (USD)</Label>
                         <Input
                           type="number"
                           placeholder="5"
@@ -1044,12 +926,9 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                           onChange={(e) => setFlatShippingRate(e.target.value)}
                           className="max-w-[150px]"
                         />
-                        <p className="text-sm text-muted-foreground">
-                          Applied to orders below your free shipping threshold
-                        </p>
                       </div>
 
-                      {/* Delivery Regions */}
+                      {/* Regions */}
                       <div className="space-y-2">
                         <Label>Delivery Regions</Label>
                         <div className="grid grid-cols-2 gap-2">
@@ -1071,14 +950,11 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                               )}
                             >
                               <div className="flex items-center justify-between">
-                                <span className="font-medium">{zone.name}</span>
+                                <span className="font-medium text-sm">{zone.name}</span>
                                 {enabledZones.includes(zone.id) && (
                                   <Check className="h-4 w-4 text-primary" />
                                 )}
                               </div>
-                              <p className="text-xs text-muted-foreground">
-                                {zone.estimatedDays} days
-                              </p>
                             </button>
                           ))}
                         </div>
@@ -1099,7 +975,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         size="lg"
                         onClick={handleSkipStep}
                       >
-                        Skip for now
+                        Skip
                       </Button>
                       <Button
                         size="lg"
@@ -1110,9 +986,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                         {isSubmitting ? (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (
-                          <>
-                            🚀 Launch My Store
-                          </>
+                          '🚀 Launch Store'
                         )}
                       </Button>
                     </div>
