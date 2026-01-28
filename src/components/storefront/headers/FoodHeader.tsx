@@ -80,6 +80,7 @@ export function FoodHeader({
                 isOpen={true}
                 onClose={() => {}}
                 className="w-full"
+                embedded
               />
             </div>
 

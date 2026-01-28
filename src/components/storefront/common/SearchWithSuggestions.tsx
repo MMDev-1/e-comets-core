@@ -20,12 +20,14 @@ interface SearchSuggestion {
 }
 
 interface SearchWithSuggestionsProps {
-  storeId: string;
+  storeId?: string;
   storeSlug: string;
   themeId?: ThemeId;
   isOpen: boolean;
   onClose: () => void;
   className?: string;
+  /** When true, search bar is always visible without close button (embedded mode) */
+  embedded?: boolean;
 }
 
 const RECENT_SEARCHES_KEY = 'recent_searches';
@@ -38,6 +40,7 @@ export const SearchWithSuggestions = memo(function SearchWithSuggestions({
   isOpen,
   onClose,
   className,
+  embedded = false,
 }: SearchWithSuggestionsProps) {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -264,7 +267,8 @@ export const SearchWithSuggestions = memo(function SearchWithSuggestions({
   const showRecent = !query && recentSearches.length > 0;
   const showTrending = !query && !showRecent && trendingSearches.length > 0;
 
-  if (!isOpen) return null;
+  // For embedded mode, always show. For toggleable mode, respect isOpen
+  if (!embedded && !isOpen) return null;
 
   return (
     <div className={cn("w-full", className)}>
@@ -281,14 +285,17 @@ export const SearchWithSuggestions = memo(function SearchWithSuggestions({
               setShowDropdown(true);
             }}
             onFocus={() => setShowDropdown(true)}
-            className="pl-12 pr-20 h-12 text-base border-0 bg-muted/50 focus-visible:ring-1 focus-visible:ring-primary/30 rounded-lg"
+            className={cn(
+              "pl-12 h-12 text-base border-0 bg-muted/50 focus-visible:ring-1 focus-visible:ring-primary/30 rounded-lg",
+              embedded ? "pr-12" : "pr-20"
+            )}
           />
           {query && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="absolute right-12 h-8"
+              className={cn("absolute h-8", embedded ? "right-2" : "right-12")}
               onClick={() => {
                 setQuery('');
                 inputRef.current?.focus();
@@ -297,15 +304,17 @@ export const SearchWithSuggestions = memo(function SearchWithSuggestions({
               Clear
             </Button>
           )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="absolute right-2"
-            onClick={onClose}
-          >
-            <X className="h-5 w-5" />
-          </Button>
+          {!embedded && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute right-2"
+              onClick={onClose}
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          )}
         </div>
 
         {/* Dropdown */}

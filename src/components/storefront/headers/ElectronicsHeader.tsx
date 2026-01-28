@@ -109,6 +109,7 @@ export function ElectronicsHeader({
                 isOpen={true}
                 onClose={() => {}}
                 className="w-full"
+                embedded
               />
             </div>
 
@@ -166,6 +167,7 @@ export function ElectronicsHeader({
               themeId={themeId}
               isOpen={true}
               onClose={() => {}}
+              embedded
             />
           </div>
         </div>

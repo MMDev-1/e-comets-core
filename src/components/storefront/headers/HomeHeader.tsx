@@ -73,6 +73,7 @@ export function HomeHeader({
                 isOpen={true}
                 onClose={() => {}}
                 className="w-full"
+                embedded
               />
             </div>
 
