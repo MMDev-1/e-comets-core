@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,6 +12,7 @@ interface SectionContentRequest {
   brandTone: string;
   context?: Record<string, unknown>;
   fieldKey?: string;
+  storeId?: string;
 }
 
 const brandTones: Record<string, string> = {
@@ -81,10 +83,14 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const startTime = Date.now();
+
   try {
-    const { businessType, sectionType, brandTone, context, fieldKey } = await req.json() as SectionContentRequest;
+    const { businessType, sectionType, brandTone, context, fieldKey, storeId } = await req.json() as SectionContentRequest;
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
@@ -159,7 +165,30 @@ Business type: ${businessType}`;
     }
 
     const sectionContent = JSON.parse(jsonContent);
+    const executionTime = Date.now() - startTime;
     console.log('Generated section content successfully');
+
+    // Log successful execution and increment usage counter
+    if (storeId && SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      
+      await supabase.from('ai_execution_log').insert({
+        store_id: storeId,
+        function_name: 'generate-section-content',
+        model: 'google/gemini-3-flash-preview',
+        execution_time_ms: executionTime,
+        response_valid: true,
+        response_content: JSON.stringify(sectionContent).slice(0, 500),
+        cost_estimate: 0.005,
+      });
+
+      // Increment usage counter
+      const monthYear = new Date().toISOString().slice(0, 7);
+      await supabase.rpc('increment_ai_usage', { 
+        p_store_id: storeId, 
+        p_month_year: monthYear 
+      });
+    }
 
     return new Response(JSON.stringify(sectionContent), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
