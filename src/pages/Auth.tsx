@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 import { cn } from '@/lib/utils';
+import { SEOHead, MARKETING_CANONICALS } from '@/components/seo/SEOHead';
 
 export default function Auth() {
   const [searchParams] = useSearchParams();
@@ -153,6 +154,13 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen bg-[hsl(215,50%,6%)] flex">
+      <SEOHead
+        title={mode === 'signin' ? 'Sign In | E-COMETS' : 'Create Account | E-COMETS'}
+        description="Sign in or create your E-COMETS account. Start building your AI-powered online store today."
+        keywords={['e-comets login', 'create store account', 'ecommerce signup']}
+        canonicalUrl={MARKETING_CANONICALS.auth}
+        noIndex={true}
+      />
       {/* Left Side - Form */}
       <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
         <motion.div 

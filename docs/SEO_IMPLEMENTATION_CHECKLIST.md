@@ -111,6 +111,36 @@
 
 ---
 
+## Canonical URL Rules
+
+### Marketing Pages (Main SaaS)
+Marketing pages use canonical URLs pointing to the main domain:
+- Homepage: `https://www.e-comets.com/`
+- Features: `https://www.e-comets.com/features`
+- Pricing: `https://www.e-comets.com/pricing`
+- Contact: `https://www.e-comets.com/contact`
+- Auth: `https://www.e-comets.com/auth` (noindex)
+
+### Tenant Stores (Multi-tenant)
+Each tenant store is unique content - canonical points to itself:
+- Store home: `https://www.e-comets.com/store/{storeSlug}`
+- Product: `https://www.e-comets.com/store/{storeSlug}/product/{productSlug}`
+- Category: `https://www.e-comets.com/store/{storeSlug}/category/{categorySlug}`
+
+If custom domain is configured:
+- Store home: `https://{customDomain}/`
+- Product: `https://{customDomain}/product/{productSlug}`
+
+**Important:** Do NOT point tenant pages to the main domain. Each store is separate content.
+
+### Implementation
+- `SEOHead` component handles canonical generation via `generateCanonicalUrl()`
+- Pass `storeSlug` for tenant pages (auto-generates self-referential canonical)
+- Pass `canonicalUrl` explicitly for marketing pages
+- Use `MARKETING_CANONICALS` constant for main domain pages
+
+---
+
 ## Quick Reference
 
 ### Key Files Modified
@@ -119,6 +149,7 @@
 - `public/robots.txt` - Crawler directives
 - `public/llms.txt` - AI discovery file
 - `src/pages/Index.tsx` - Semantic HTML, FAQ, comparison
+- `src/components/seo/SEOHead.tsx` - Canonical URL logic
 - `src/components/landing/ThemeShowcase.tsx` - Image alt text
 - `src/hooks/useGoogleAnalytics.ts` - Analytics tracking
 - `vercel.json` - Performance headers
