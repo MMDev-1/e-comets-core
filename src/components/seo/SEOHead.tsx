@@ -5,8 +5,8 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
-// Base domain for the main SaaS platform
-const MAIN_DOMAIN = 'https://www.e-comets.com';
+// Base domain for the main SaaS platform (without www - canonical)
+const MAIN_DOMAIN = 'https://e-comets.com';
 
 export interface SEOHeadProps {
   title: string;
@@ -55,9 +55,8 @@ export function generateCanonicalUrl(options: {
       // Custom domain: https://mystore.com/path
       return `https://${customDomain}${path}`;
     }
-    // Subdomain pattern: https://storeslug.e-comets.com/path
-    // Or path-based: https://www.e-comets.com/store/storeslug/path
-    return `${MAIN_DOMAIN}/store/${storeSlug}${path === '/' ? '' : path}`;
+    // Subdomain pattern: https://store-slug.e-comets.com/path
+    return `https://${storeSlug}.e-comets.com${path === '/' ? '' : path}`;
   }
   
   // Marketing page: canonical to main domain

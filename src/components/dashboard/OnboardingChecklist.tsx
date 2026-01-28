@@ -58,11 +58,6 @@ export function OnboardingChecklist({ onNavigateToStep }: OnboardingChecklistPro
     step => !isStepCompleted(step.id) && !isStepSkipped(step.id)
   );
 
-  const estimatedTimeRemaining = remainingSteps.reduce(
-    (acc, step) => acc + step.estimatedMinutes,
-    0
-  );
-
   return (
     <>
       {/* Floating Trigger Button */}
@@ -101,7 +96,7 @@ export function OnboardingChecklist({ onNavigateToStep }: OnboardingChecklistPro
                 {completionPercentage}% Complete
               </span>
               <span className="text-xs text-muted-foreground">
-                ~{estimatedTimeRemaining} min remaining
+                {remainingSteps.length} steps left
               </span>
             </div>
             <Progress value={completionPercentage} className="h-3" />

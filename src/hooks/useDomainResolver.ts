@@ -3,10 +3,10 @@ import { supabase } from '@/integrations/supabase/client';
 
 const PLATFORM_DOMAIN = 'e-comets.com';
 // Main platform domains that should NOT resolve to any store
-// Only exact matches - subdomains like mystic-musk.e-comets.com should resolve
+// Only exact matches - subdomains like store-slug.e-comets.com should resolve
 const MAIN_PLATFORM_DOMAINS = [
   'e-comets.com',
-  'www.e-comets.com',
+  'www.e-comets.com', // Redirect www to non-www at DNS/server level
 ];
 
 interface ResolvedStore {
