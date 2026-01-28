@@ -13,6 +13,7 @@ import { WishlistDrawer } from '@/components/storefront/common/WishlistDrawer';
 import { CartProvider, useCart } from '@/hooks/useCart';
 import { SectionConfig, getDefaultSections } from '@/lib/pageBuilderConfig';
 import { Loader2 } from 'lucide-react';
+import { SEOHead, createHomepageSEO } from '@/components/seo/SEOHead';
 
 interface StoreData {
   id: string;
@@ -216,8 +217,19 @@ function StorefrontContent() {
     );
   }
 
+  // Get store description from settings if available
+  const storeDescription = (storeSettings?.description as string) || 
+    `Shop the latest products at ${store.name}. Browse our collection and find great deals.`;
+  
+  // Get custom domain from settings if available
+  const customDomain = storeSettings?.customDomain as string | undefined;
+  
+  // Generate SEO props with tenant-specific canonical URL
+  const seoProps = createHomepageSEO(store.name, storeDescription, store.slug, customDomain);
+
   return (
     <ThemeProvider initialThemeId={themeId}>
+      <SEOHead {...seoProps} />
       <div id="storefront-root" className="min-h-screen bg-background text-foreground">
         <ThemeAwareHeader
           storeName={store.name}

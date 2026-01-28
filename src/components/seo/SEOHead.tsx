@@ -1,8 +1,12 @@
 // SEO Head Component
 // Provides meta tags for all storefront pages
+// Includes canonical URL logic for marketing pages vs tenant stores
 
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
+
+// Base domain for the main SaaS platform
+const MAIN_DOMAIN = 'https://www.e-comets.com';
 
 export interface SEOHeadProps {
   title: string;
@@ -22,7 +26,54 @@ export interface SEOHeadProps {
   availability?: 'InStock' | 'OutOfStock' | 'PreOrder';
   rating?: number;
   reviewCount?: number;
+  // Tenant store context - if provided, canonical points to store's own URL
+  storeSlug?: string;
+  customDomain?: string; // e.g., "client1.e-comets.com" or "mystore.com"
 }
+
+/**
+ * Generate canonical URL based on page type:
+ * - Marketing pages: canonical to main domain (e-comets.com)
+ * - Tenant stores: canonical to store's own subdomain/custom domain
+ */
+export function generateCanonicalUrl(options: {
+  path?: string;
+  storeSlug?: string;
+  customDomain?: string;
+  explicitCanonical?: string;
+}): string {
+  const { path = '/', storeSlug, customDomain, explicitCanonical } = options;
+  
+  // If explicit canonical is provided, use it
+  if (explicitCanonical) {
+    return explicitCanonical;
+  }
+  
+  // Tenant store: use custom domain or subdomain
+  if (storeSlug) {
+    if (customDomain) {
+      // Custom domain: https://mystore.com/path
+      return `https://${customDomain}${path}`;
+    }
+    // Subdomain pattern: https://storeslug.e-comets.com/path
+    // Or path-based: https://www.e-comets.com/store/storeslug/path
+    return `${MAIN_DOMAIN}/store/${storeSlug}${path === '/' ? '' : path}`;
+  }
+  
+  // Marketing page: canonical to main domain
+  return `${MAIN_DOMAIN}${path}`;
+}
+
+/**
+ * Helper for common marketing page canonicals
+ */
+export const MARKETING_CANONICALS = {
+  home: `${MAIN_DOMAIN}/`,
+  features: `${MAIN_DOMAIN}/features`,
+  pricing: `${MAIN_DOMAIN}/pricing`,
+  contact: `${MAIN_DOMAIN}/contact`,
+  auth: `${MAIN_DOMAIN}/auth`,
+} as const;
 
 export function SEOHead({
   title,
@@ -42,9 +93,17 @@ export function SEOHead({
   availability,
   rating,
   reviewCount,
+  storeSlug,
+  customDomain,
 }: SEOHeadProps) {
   const fullTitle = storeName ? `${title} | ${storeName}` : title;
   const metaDescription = description?.slice(0, 160) || '';
+  
+  // Generate canonical URL using the helper
+  const resolvedCanonical = canonicalUrl || (storeSlug 
+    ? generateCanonicalUrl({ storeSlug, customDomain })
+    : undefined
+  );
   
   // Build robots meta
   const robotsContent = [
@@ -87,7 +146,7 @@ export function SEOHead({
       <meta name="robots" content={robotsContent} />
       
       {/* Canonical URL */}
-      {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+      {resolvedCanonical && <link rel="canonical" href={resolvedCanonical} />}
       
       {/* Open Graph / Facebook */}
       <meta property="og:type" content={ogType} />
@@ -95,7 +154,7 @@ export function SEOHead({
       {metaDescription && <meta property="og:description" content={metaDescription} />}
       {ogImage && <meta property="og:image" content={ogImage} />}
       {ogImageAlt && <meta property="og:image:alt" content={ogImageAlt} />}
-      {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+      {resolvedCanonical && <meta property="og:url" content={resolvedCanonical} />}
       {storeName && <meta property="og:site_name" content={storeName} />}
       
       {/* Twitter */}
@@ -124,28 +183,53 @@ export function SEOHead({
 }
 
 // Preset SEO configs for common pages
-export const createHomepageSEO = (storeName: string, description?: string): SEOHeadProps => ({
+// Note: For tenant stores, always pass storeSlug to ensure canonical points to store's own URL
+
+/**
+ * Homepage SEO for tenant stores
+ * Canonical will point to the store's own URL (not main domain)
+ */
+export const createHomepageSEO = (
+  storeName: string, 
+  description?: string,
+  storeSlug?: string,
+  customDomain?: string
+): SEOHeadProps => ({
   title: storeName,
   description: description || `Shop the latest products at ${storeName}`,
   ogType: 'website',
+  storeSlug,
+  customDomain,
   structuredData: {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: storeName,
     description: description,
+    url: storeSlug ? generateCanonicalUrl({ storeSlug, customDomain }) : undefined,
   },
 });
 
+/**
+ * Collection/Category page SEO for tenant stores
+ */
 export const createCollectionSEO = (
   collectionName: string,
   storeName: string,
   description?: string,
-  productCount?: number
+  productCount?: number,
+  storeSlug?: string,
+  categorySlug?: string,
+  customDomain?: string
 ): SEOHeadProps => ({
   title: collectionName,
   description: description || `Browse ${productCount || ''} products in ${collectionName} at ${storeName}`,
   storeName,
   ogType: 'website',
+  storeSlug,
+  customDomain,
+  canonicalUrl: storeSlug && categorySlug 
+    ? generateCanonicalUrl({ storeSlug, customDomain, path: `/category/${categorySlug}` })
+    : undefined,
   structuredData: {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -154,9 +238,14 @@ export const createCollectionSEO = (
   },
 });
 
+/**
+ * Product page SEO for tenant stores
+ * Each product's canonical points to its own store URL
+ */
 export const createProductSEO = (
   product: {
     name: string;
+    slug?: string;
     description?: string;
     price: number;
     compareAtPrice?: number;
@@ -167,68 +256,91 @@ export const createProductSEO = (
     inStock?: boolean;
   },
   storeName: string,
-  canonicalUrl?: string
-): SEOHeadProps => ({
-  title: product.name,
-  description: product.description?.slice(0, 160),
-  storeName,
-  ogType: 'product',
-  ogImage: product.images?.[0],
-  ogImageAlt: product.name,
-  canonicalUrl,
-  price: product.price,
-  availability: product.inStock === false ? 'OutOfStock' : 'InStock',
-  rating: product.rating,
-  reviewCount: product.reviewCount,
-  structuredData: {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    description: product.description,
-    image: product.images,
-    sku: product.sku,
-    offers: {
-      '@type': 'Offer',
-      price: product.price.toFixed(2),
-      priceCurrency: 'USD',
-      availability: product.inStock === false 
-        ? 'https://schema.org/OutOfStock' 
-        : 'https://schema.org/InStock',
-      ...(product.compareAtPrice && product.compareAtPrice > product.price ? {
-        priceValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+  storeSlug?: string,
+  customDomain?: string
+): SEOHeadProps => {
+  const canonicalUrl = storeSlug && product.slug
+    ? generateCanonicalUrl({ storeSlug, customDomain, path: `/product/${product.slug}` })
+    : undefined;
+
+  return {
+    title: product.name,
+    description: product.description?.slice(0, 160),
+    storeName,
+    ogType: 'product',
+    ogImage: product.images?.[0],
+    ogImageAlt: product.name,
+    canonicalUrl,
+    storeSlug,
+    customDomain,
+    price: product.price,
+    availability: product.inStock === false ? 'OutOfStock' : 'InStock',
+    rating: product.rating,
+    reviewCount: product.reviewCount,
+    structuredData: {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: product.description,
+      image: product.images,
+      sku: product.sku,
+      url: canonicalUrl,
+      offers: {
+        '@type': 'Offer',
+        price: product.price.toFixed(2),
+        priceCurrency: 'USD',
+        availability: product.inStock === false 
+          ? 'https://schema.org/OutOfStock' 
+          : 'https://schema.org/InStock',
+        url: canonicalUrl,
+        ...(product.compareAtPrice && product.compareAtPrice > product.price ? {
+          priceValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        } : {}),
+      },
+      ...(product.rating && product.reviewCount ? {
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: product.rating,
+          reviewCount: product.reviewCount,
+          bestRating: 5,
+          worstRating: 1,
+        },
       } : {}),
     },
-    ...(product.rating && product.reviewCount ? {
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: product.rating,
-        reviewCount: product.reviewCount,
-        bestRating: 5,
-        worstRating: 1,
-      },
-    } : {}),
-  },
-});
+  };
+};
 
-export const createCartSEO = (storeName: string): SEOHeadProps => ({
+/**
+ * Cart page SEO - noindex to prevent duplicate content
+ */
+export const createCartSEO = (storeName: string, storeSlug?: string): SEOHeadProps => ({
   title: 'Shopping Cart',
   description: `View your shopping cart at ${storeName}`,
   storeName,
+  storeSlug,
   noIndex: true,
 });
 
-export const createCheckoutSEO = (storeName: string): SEOHeadProps => ({
+/**
+ * Checkout page SEO - noindex, nofollow for privacy
+ */
+export const createCheckoutSEO = (storeName: string, storeSlug?: string): SEOHeadProps => ({
   title: 'Checkout',
   description: `Complete your purchase at ${storeName}`,
   storeName,
+  storeSlug,
   noIndex: true,
   noFollow: true,
 });
 
-export const createAccountSEO = (storeName: string): SEOHeadProps => ({
+/**
+ * Account page SEO - noindex for user privacy
+ */
+export const createAccountSEO = (storeName: string, storeSlug?: string): SEOHeadProps => ({
   title: 'My Account',
   description: `Manage your account at ${storeName}`,
   storeName,
+  storeSlug,
   noIndex: true,
 });
 

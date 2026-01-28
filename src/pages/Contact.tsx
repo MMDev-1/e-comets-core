@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Mail, MessageSquare, Building2, Send } from "lucide-react";
+import { SEOHead, MARKETING_CANONICALS } from "@/components/seo/SEOHead";
 
 export default function Contact() {
   const { toast } = useToast();
@@ -36,6 +37,13 @@ export default function Contact() {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title="Contact Sales | E-COMETS"
+        description="Contact E-COMETS sales team. Get help with enterprise plans, custom integrations, or schedule a demo of our AI-powered e-commerce platform."
+        keywords={['e-comets contact', 'e-commerce sales', 'enterprise ecommerce', 'schedule demo']}
+        canonicalUrl={MARKETING_CANONICALS.contact}
+        ogType="website"
+      />
       {/* Header */}
       <header className="border-b bg-background/95 backdrop-blur sticky top-0 z-50">
         <div className="container flex h-16 items-center justify-between">
