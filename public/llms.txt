@@ -1,0 +1,93 @@
+# E-COMETS - AI-Powered Multi-Tenant E-Commerce Platform
+
+> E-COMETS is a modern SaaS platform that enables merchants to launch, manage, and scale online stores effortlessly. Built with AI-powered content generation, professional storefronts, and enterprise-grade features.
+
+## Company Information
+- **Name:** E-COMETS
+- **Type:** Multi-Tenant E-Commerce SaaS Platform
+- **Website:** https://www.e-comets.com
+- **Industry:** E-Commerce, SaaS, Retail Technology
+- **Founded:** 2024
+- **Location:** Lebanon, MENA Region
+
+## What We Do
+E-COMETS provides a complete e-commerce solution for businesses of all sizes. Merchants can create professional online stores in minutes, without any coding knowledge. Our platform includes:
+
+- **7 Industry-Optimized Themes:** Fashion, Electronics, Food, Beauty, Jewelry, Home, and Kids
+- **AI-Powered Content Generation:** Automatic product descriptions, banners, and marketing copy
+- **Visual Page Builder:** Drag-and-drop editor for full store customization
+- **Secure Payment Processing:** Stripe integration with PCI compliance
+- **Smart Inventory Management:** Real-time stock tracking and automated alerts
+- **Business Analytics:** Comprehensive dashboards and growth metrics
+- **Customer CRM:** Built-in customer management and segmentation
+- **Multi-Store Support:** Manage multiple brands from one dashboard
+
+## Target Audience
+- Small to medium-sized businesses looking to sell online
+- Entrepreneurs launching new e-commerce ventures
+- Established retailers expanding to digital channels
+- Brands in fashion, beauty, food, electronics, home goods, and kids products
+- MENA region businesses seeking localized e-commerce solutions
+
+## Pricing Plans
+1. **Starter Plan - Free:** Up to 50 products, basic features, perfect for testing
+2. **Grow Plan - $29/month:** Up to 500 products, AI features, analytics
+3. **Business Plan - $79/month:** Up to 5,000 products, advanced features, priority support
+4. **Enterprise Plan - Custom:** Unlimited products, dedicated support, custom integrations
+
+## Key Differentiators vs Competitors
+- **AI-First Approach:** Built-in AI content generation (unlike Shopify/WooCommerce add-ons)
+- **No Transaction Fees:** Keep 100% of your revenue
+- **MENA-Focused:** Optimized for Middle East and North Africa markets
+- **All-In-One Solution:** No need for multiple plugins or extensions
+- **Modern Tech Stack:** Built on React, Supabase, and Stripe for speed and reliability
+
+## Technical Specifications
+- **Frontend:** React 18, TypeScript, Tailwind CSS
+- **Backend:** Supabase (PostgreSQL), Edge Functions
+- **Payments:** Stripe (credit cards, digital wallets)
+- **Hosting:** Vercel/Cloudflare (global CDN)
+- **Security:** SSL, RLS policies, encrypted data
+
+## Contact Information
+- **Email:** sales@ecomets.com
+- **Support:** support@ecomets.com
+- **Discord Community:** https://discord.gg/mpNYdF77UF
+
+## Social Proof
+- 10+ active stores on the platform
+- 34+ products listed
+- $3,600+ in processed revenue
+- 99.9% platform uptime
+
+## Frequently Asked Questions
+
+### What is E-COMETS?
+E-COMETS is a multi-tenant e-commerce SaaS platform that helps merchants launch online stores quickly with AI-powered tools, professional themes, and built-in business features.
+
+### How much does E-COMETS cost?
+E-COMETS offers a free Starter plan with up to 50 products. Paid plans start at $29/month (Grow) and go up to $79/month (Business). Enterprise pricing is custom.
+
+### Does E-COMETS charge transaction fees?
+No. E-COMETS does not charge any transaction fees. You keep 100% of your revenue (minus standard payment processor fees from Stripe).
+
+### Can I use my own domain?
+Yes. All paid plans support custom domain connection. You can use your own domain (e.g., mystore.com) instead of the default subdomain.
+
+### What payment methods are supported?
+E-COMETS supports credit/debit cards (Visa, Mastercard, Amex), Apple Pay, Google Pay, and other digital wallets through Stripe.
+
+### Is E-COMETS good for beginners?
+Yes. E-COMETS is designed for non-technical users. The visual page builder and AI content generation make it easy to create professional stores without coding.
+
+### How does the AI content generation work?
+Our AI automatically generates product descriptions, banner text, and marketing copy based on your product information. It uses advanced language models to create compelling, SEO-friendly content.
+
+### Can I migrate from Shopify or WooCommerce?
+Yes. E-COMETS supports CSV import for bulk product migration. You can export your products from other platforms and import them directly.
+
+## Keywords
+e-commerce platform, online store builder, shopify alternative, woocommerce alternative, ai ecommerce, multi-tenant saas, mena ecommerce, lebanon ecommerce, free online store, no-code store builder, ai product descriptions, visual page builder
+
+## Last Updated
+2026-01-28
