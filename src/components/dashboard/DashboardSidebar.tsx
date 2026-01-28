@@ -27,6 +27,7 @@ import {
 import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 import { AIUsageIndicator } from './AIUsageIndicator';
 import { DiscordButton } from './DiscordButton';
+import { OnboardingMiniProgress } from './OnboardingChecklist';
 
 interface MenuItem {
   title: string;
@@ -170,6 +171,9 @@ export function DashboardSidebar() {
         {renderGroup('Insights', insightsMenuItems)}
       </SidebarContent>
       <SidebarFooter className="p-4 space-y-3">
+        {/* Onboarding Progress (shows if not complete) */}
+        {!collapsed && <OnboardingMiniProgress />}
+        
         {/* AI Usage Indicator */}
         <AIUsageIndicator 
           storeId={store?.id} 

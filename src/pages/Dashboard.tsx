@@ -5,7 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { DashboardOverview } from '@/components/dashboard/DashboardOverview';
-import { StoreSetup } from '@/components/dashboard/StoreSetup';
+import { OnboardingWizard } from '@/components/dashboard/OnboardingWizard';
+import { OnboardingChecklist } from '@/components/dashboard/OnboardingChecklist';
 import { ProductList } from '@/components/dashboard/ProductList';
 import { ProductForm } from '@/components/dashboard/ProductForm';
 import { OrderList } from '@/components/dashboard/OrderList';
@@ -101,7 +102,7 @@ export default function Dashboard() {
   }
 
   if (hasStore === false) {
-    return <StoreSetup onComplete={() => setHasStore(true)} />;
+    return <OnboardingWizard onComplete={() => setHasStore(true)} />;
   }
 
   const getContent = () => {
@@ -180,6 +181,8 @@ export default function Dashboard() {
           </div>
           {/* Floating Support Chat */}
           <SupportChat />
+          {/* Onboarding Progress Checklist */}
+          <OnboardingChecklist />
         </main>
       </div>
     </SidebarProvider>
