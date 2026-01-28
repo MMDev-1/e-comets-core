@@ -107,6 +107,16 @@ export const SectionRenderer = memo(function SectionRenderer({
         />
       );
       
+    case 'hero-slider':
+      return (
+        <HeroSliderSection 
+          demoContent={demoContent}
+          storeSlug={storeSlug} 
+          themeId={themeId}
+          settings={section.settings}
+        />
+      );
+      
     case 'hero-split':
       return (
         <SplitHeroSection 
@@ -197,6 +207,16 @@ export const SectionRenderer = memo(function SectionRenderer({
     case 'brand-logos':
       return <BrandLogosSection themeId={themeId} settings={section.settings} />;
       
+    case 'banner-full':
+      return (
+        <FullBannerSection 
+          storeSlug={storeSlug} 
+          themeId={themeId}
+          settings={section.settings} 
+          demoContent={demoContent}
+        />
+      );
+      
     default:
       return null;
   }
@@ -236,7 +256,65 @@ function HeroSection({
   );
 }
 
-function CategoryGridSection({ 
+function HeroSliderSection({ 
+  demoContent, 
+  storeSlug, 
+  themeId,
+  settings = {}
+}: { 
+  demoContent: any; 
+  storeSlug: string; 
+  themeId: ThemeId;
+  settings?: Record<string, unknown>;
+}) {
+  // Get slides from settings or fall back to demo content
+  const slidesData = (settings.slides as Array<Record<string, unknown>>) || [];
+  
+  const slides: HeroSlide[] = slidesData.length > 0 
+    ? slidesData.map(s => ({
+        title: (s.title as string) || '',
+        subtitle: (s.subtitle as string) || '',
+        image: (s.image as string) || '/placeholder.svg',
+        ctaText: (s.buttonText as string) || 'Shop Now',
+        ctaLink: (s.buttonLink as string) || '/products',
+        overlayOpacity: 25,
+        textAlign: 'center' as const,
+      }))
+    : [
+        {
+          title: demoContent.hero.title,
+          subtitle: demoContent.hero.subtitle,
+          image: demoContent.hero.image,
+          ctaText: demoContent.hero.ctaText,
+          ctaLink: '/products',
+          overlayOpacity: 25,
+          textAlign: 'center' as const,
+        },
+        ...(demoContent.banners || []).slice(0, 2).map((b: any) => ({
+          title: b.title || 'Discover More',
+          subtitle: b.subtitle || '',
+          image: b.image || '/placeholder.svg',
+          ctaText: 'Shop Now',
+          ctaLink: b.link || '/products',
+          overlayOpacity: 25,
+          textAlign: 'center' as const,
+        })),
+      ];
+
+  return (
+    <ThemeHeroSection
+      slides={slides}
+      storeSlug={storeSlug}
+      themeId={themeId}
+      autoPlay={(settings.autoPlay as boolean) ?? true}
+      autoPlayInterval={(settings.interval as number) ?? 5000}
+      showArrows={true}
+      showDots={true}
+    />
+  );
+}
+
+function CategoryGridSection({
   categories, 
   storeSlug, 
   themeId,
@@ -477,6 +555,58 @@ function ProductCarouselSection({
           ))}
         </div>
       </div>
+    </section>
+  );
+}
+
+// Full Banner Section - Large promotional image with CTA
+function FullBannerSection({ 
+  storeSlug, 
+  themeId,
+  settings = {},
+  demoContent
+}: { 
+  storeSlug: string; 
+  themeId: ThemeId;
+  settings?: Record<string, unknown>;
+  demoContent: any;
+}) {
+  const imageUrl = (settings.imageUrl as string) || demoContent.banners?.[0]?.image || '/placeholder.svg';
+  const title = (settings.title as string) || 'Special Offer';
+  const subtitle = (settings.subtitle as string) || '';
+  const buttonText = (settings.buttonText as string) || 'Shop Now';
+  const buttonLink = (settings.buttonLink as string) || '/products';
+  
+  return (
+    <section className="relative">
+      <Link 
+        to={`/store/${storeSlug}${buttonLink.startsWith('/') ? buttonLink : `/${buttonLink}`}`}
+        className="block relative aspect-[16/5] md:aspect-[21/6] overflow-hidden group"
+      >
+        <img 
+          src={imageUrl} 
+          alt={title}
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }}
+        />
+        <div className="absolute inset-0 bg-foreground/20 group-hover:bg-foreground/30 transition-colors" />
+        <div className="absolute inset-0 flex items-center justify-center text-center p-8">
+          <div>
+            {subtitle && (
+              <p className="text-background/80 text-sm mb-2 uppercase tracking-widest">{subtitle}</p>
+            )}
+            <h2 
+              className="text-background text-3xl md:text-5xl font-bold mb-4" 
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              {title}
+            </h2>
+            <span className="inline-block bg-background text-foreground px-8 py-3 text-sm font-medium uppercase tracking-wider group-hover:bg-background/90 transition-colors">
+              {buttonText}
+            </span>
+          </div>
+        </div>
+      </Link>
     </section>
   );
 }
