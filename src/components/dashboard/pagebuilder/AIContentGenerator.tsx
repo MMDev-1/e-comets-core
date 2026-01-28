@@ -141,6 +141,7 @@ export function AIContentGenerator({
           businessType,
           brandTone: tone,
           context: context ? { additionalInfo: context } : undefined,
+          storeId, // Pass storeId for usage tracking
         },
       });
 
@@ -177,6 +178,7 @@ export function AIContentGenerator({
           imageType,
           aspectRatio,
           context: imagePrompt || undefined,
+          storeId, // Pass storeId for usage tracking
         },
       });
 
