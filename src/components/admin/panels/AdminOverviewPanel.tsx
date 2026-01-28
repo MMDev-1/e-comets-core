@@ -24,6 +24,7 @@ interface PlatformStats {
   trialSubscriptions: number;
   pendingPayments: number;
   newUsersToday: number;
+  newStoresToday: number;
   newOrdersToday: number;
 }
 
@@ -101,6 +102,16 @@ export function AdminOverviewPanel() {
       .from('profiles')
       .select('*', { count: 'exact', head: true });
 
+    const { count: newUsersToday } = await supabase
+      .from('profiles')
+      .select('*', { count: 'exact', head: true })
+      .gte('created_at', todayStart);
+
+    const { count: newStoresToday } = await supabase
+      .from('stores')
+      .select('*', { count: 'exact', head: true })
+      .gte('created_at', todayStart);
+
     // Recent activity from activity_log
     const { data: activityLogs } = await supabase
       .from('activity_log')
@@ -118,7 +129,8 @@ export function AdminOverviewPanel() {
       activeSubscriptions,
       trialSubscriptions,
       pendingPayments: pendingPayments || 0,
-      newUsersToday: 0,
+      newUsersToday: newUsersToday || 0,
+      newStoresToday: newStoresToday || 0,
       newOrdersToday: todayOrders || 0,
     });
 
@@ -180,6 +192,22 @@ export function AdminOverviewPanel() {
       icon: CreditCard,
       color: 'text-orange-600',
       bgColor: 'bg-orange-100 dark:bg-orange-900/20',
+    },
+    {
+      title: 'Total Users',
+      value: stats?.totalUsers || 0,
+      subtitle: `${stats?.newUsersToday || 0} new today`,
+      icon: Users,
+      color: 'text-indigo-600',
+      bgColor: 'bg-indigo-100 dark:bg-indigo-900/20',
+    },
+    {
+      title: 'New Stores Today',
+      value: stats?.newStoresToday || 0,
+      subtitle: `${stats?.totalStores || 0} total`,
+      icon: Store,
+      color: 'text-cyan-600',
+      bgColor: 'bg-cyan-100 dark:bg-cyan-900/20',
     },
   ];
 
@@ -245,7 +273,7 @@ export function AdminOverviewPanel() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {statCards.map((stat) => (
           <Card key={stat.title} className="hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between pb-2">

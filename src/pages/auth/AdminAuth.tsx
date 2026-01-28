@@ -68,7 +68,7 @@ export default function AdminAuth() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center p-6">
       <SEOHead
         title="Admin Sign In | E-COMETS"
         description="E-COMETS platform administration portal."
@@ -87,9 +87,9 @@ export default function AdminAuth() {
             <img src={ecometsLogo} alt="E-COMETS" className="h-12 w-12 rounded-lg" />
           </div>
           
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/10 border border-amber-500/20 mb-4">
-            <Shield className="h-4 w-4 text-amber-500" />
-            <span className="text-sm font-medium text-amber-400">Admin Portal</span>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 mb-4">
+            <Shield className="h-4 w-4 text-indigo-300" />
+            <span className="text-sm font-medium text-indigo-200">E-ComETS Admin</span>
           </div>
           
           <h1 className="text-2xl font-bold text-white mb-2">Platform Administration</h1>
@@ -112,7 +112,7 @@ export default function AdminAuth() {
         )}
 
         {/* Form Card */}
-        <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-6">
+        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 shadow-xl shadow-indigo-500/5">
           <form onSubmit={handleSignIn} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email" className="text-slate-300">Email</Label>
@@ -126,7 +126,7 @@ export default function AdminAuth() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   disabled={isLoading}
-                  className="h-12 pl-11 bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 rounded-xl focus:border-amber-500 focus:ring-amber-500/20"
+                  className="h-12 pl-11 bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 rounded-xl focus:border-indigo-400 focus:ring-indigo-500/20"
                 />
               </div>
             </div>
@@ -143,7 +143,7 @@ export default function AdminAuth() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   disabled={isLoading}
-                  className="h-12 pl-11 pr-11 bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 rounded-xl focus:border-amber-500 focus:ring-amber-500/20"
+                  className="h-12 pl-11 pr-11 bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 rounded-xl focus:border-indigo-400 focus:ring-indigo-500/20"
                 />
                 <button
                   type="button"
@@ -157,7 +157,7 @@ export default function AdminAuth() {
 
             <Button 
               type="submit" 
-              className="w-full h-12 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold rounded-xl"
+              className="w-full h-12 bg-indigo-500 hover:bg-indigo-600 text-white font-semibold rounded-xl"
               disabled={isLoading}
             >
               {isLoading ? (

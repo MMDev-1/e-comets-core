@@ -25,7 +25,9 @@ interface StoreData {
   subscription_plan: string;
   created_at: string;
   owner_id: string;
+  owner_name?: string;
   owner_email?: string;
+  owner_phone?: string;
   product_count?: number;
   order_count?: number;
   total_revenue?: number;
@@ -61,9 +63,18 @@ export function AdminStoresPanel() {
       return;
     }
 
+    const ownerIds = Array.from(new Set((storesData || []).map((store) => store.owner_id).filter(Boolean)));
+    const { data: ownerProfiles } = ownerIds.length
+      ? await supabase
+          .from('profiles')
+          .select('user_id, email, full_name, phone')
+          .in('user_id', ownerIds)
+      : { data: [] };
+
     // Enrich with counts
     const enrichedStores = await Promise.all(
       (storesData || []).map(async (store) => {
+        const ownerProfile = ownerProfiles?.find((profile) => profile.user_id === store.owner_id);
         const { count: productCount } = await supabase
           .from('products')
           .select('*', { count: 'exact', head: true })
@@ -79,6 +90,9 @@ export function AdminStoresPanel() {
 
         return {
           ...store,
+          owner_name: ownerProfile?.full_name || null,
+          owner_email: ownerProfile?.email || null,
+          owner_phone: ownerProfile?.phone || null,
           product_count: productCount || 0,
           order_count: orderCount,
           total_revenue: totalRevenue,
@@ -291,6 +305,7 @@ export function AdminStoresPanel() {
             <TableHeader>
               <TableRow>
                 <TableHead>Store</TableHead>
+                <TableHead>Store Owner</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Plan</TableHead>
                 <TableHead className="text-right">Products</TableHead>
@@ -312,6 +327,17 @@ export function AdminStoresPanel() {
                         <p className="font-medium">{store.name}</p>
                         <p className="text-xs text-muted-foreground">/{store.slug}</p>
                       </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div>
+                      <p className="font-medium">{store.owner_name || 'No owner'}</p>
+                      {store.owner_email && (
+                        <p className="text-xs text-muted-foreground">{store.owner_email}</p>
+                      )}
+                      {store.owner_phone && (
+                        <p className="text-xs text-muted-foreground">{store.owner_phone}</p>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell>
@@ -384,7 +410,7 @@ export function AdminStoresPanel() {
               ))}
               {filteredStores.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
                     No stores found
                   </TableCell>
                 </TableRow>

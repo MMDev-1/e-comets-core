@@ -1,11 +1,10 @@
 // Super Admin Dashboard - Complete Platform Control Center
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
   LayoutDashboard, Store, Users, CreditCard, Activity, Settings, 
-  BarChart3, Shield, Bell, MessageSquare, Database, Globe
+  BarChart3, Shield, Globe, Mail, FileText, Key, Brain
 } from 'lucide-react';
 import { AdminOverviewPanel } from './panels/AdminOverviewPanel';
 import { AdminStoresPanel } from './panels/AdminStoresPanel';
@@ -14,8 +13,13 @@ import { AdminBillingPanel } from './panels/AdminBillingPanel';
 import { AdminAnalyticsPanel } from './panels/AdminAnalyticsPanel';
 import { AdminActivityPanel } from './panels/AdminActivityPanel';
 import { AdminConfigPanel } from './panels/AdminConfigPanel';
+import { AdminCommunicationsPanel } from './panels/AdminCommunicationsPanel';
+import { AdminReports } from './AdminReports';
+import { AdminAccessControl } from './AdminAccessControl';
+import { AdminAIGovernance } from './AdminAIGovernance';
+import ecometsLogo from '@/assets/ecomets-logo.jpeg';
 
-type TabId = 'overview' | 'stores' | 'users' | 'billing' | 'analytics' | 'activity' | 'config';
+type TabId = 'overview' | 'stores' | 'users' | 'communications' | 'reports' | 'billing' | 'analytics' | 'activity' | 'access' | 'ai' | 'config';
 
 interface TabConfig {
   id: TabId;
@@ -29,10 +33,14 @@ const ADMIN_TABS: TabConfig[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Platform summary & alerts' },
   { id: 'stores', label: 'Stores', icon: Store, description: 'Manage tenant stores' },
   { id: 'users', label: 'Users', icon: Users, description: 'User & merchant management' },
+  { id: 'communications', label: 'Comms', icon: Mail, description: 'Bulk email & outreach' },
+  { id: 'reports', label: 'Reports', icon: FileText, description: 'Exports & reporting' },
   { id: 'billing', label: 'Billing', icon: CreditCard, description: 'Subscriptions & payments' },
   { id: 'analytics', label: 'Analytics', icon: BarChart3, description: 'Platform metrics & reports' },
   { id: 'activity', label: 'Activity', icon: Activity, description: 'Event logs & audit trail' },
-  { id: 'config', label: 'Settings', icon: Settings, description: 'Platform configuration' },
+  { id: 'access', label: 'Access', icon: Key, description: 'Staff access control' },
+  { id: 'ai', label: 'AI', icon: Brain, description: 'AI governance & flags' },
+  { id: 'config', label: 'System', icon: Settings, description: 'Platform configuration' },
 ];
 
 export function SuperAdminDashboard() {
@@ -44,10 +52,10 @@ export function SuperAdminDashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
-              <Shield className="h-5 w-5 text-primary-foreground" />
+            <div className="h-10 w-10 rounded-xl overflow-hidden border border-muted">
+              <img src={ecometsLogo} alt="E-ComETS" className="h-full w-full object-cover" />
             </div>
-            Platform Control Center
+            E-ComETS Control Center
           </h1>
           <p className="text-muted-foreground mt-1">
             Multi-tenant e-commerce SaaS administration
@@ -97,6 +105,14 @@ export function SuperAdminDashboard() {
         <TabsContent value="users" className="mt-0">
           <AdminUsersPanel />
         </TabsContent>
+
+        <TabsContent value="communications" className="mt-0">
+          <AdminCommunicationsPanel />
+        </TabsContent>
+
+        <TabsContent value="reports" className="mt-0">
+          <AdminReports />
+        </TabsContent>
         
         <TabsContent value="billing" className="mt-0">
           <AdminBillingPanel />
@@ -108,6 +124,14 @@ export function SuperAdminDashboard() {
         
         <TabsContent value="activity" className="mt-0">
           <AdminActivityPanel />
+        </TabsContent>
+
+        <TabsContent value="access" className="mt-0">
+          <AdminAccessControl />
+        </TabsContent>
+
+        <TabsContent value="ai" className="mt-0">
+          <AdminAIGovernance />
         </TabsContent>
         
         <TabsContent value="config" className="mt-0">

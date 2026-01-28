@@ -9,16 +9,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
-  Search, MoreHorizontal, Users, UserCheck, Shield, Mail, Phone,
+  Search, MoreHorizontal, Users, UserCheck, Shield, Mail, Phone, Trash2,
   Loader2, Store, CreditCard, ShoppingBag
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface UserData {
   id: string;
   email: string;
   full_name?: string;
+  phone?: string | null;
   avatar_url?: string;
   created_at: string;
   role?: string;
@@ -35,6 +37,9 @@ export function AdminUsersPanel() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('all');
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<UserData | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -45,7 +50,16 @@ export function AdminUsersPanel() {
 
     try {
       // Fetch all users via edge function
-      const { data, error } = await supabase.functions.invoke('get-all-users');
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        toast({ variant: 'destructive', title: 'Not authenticated' });
+        setLoading(false);
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke('get-all-users', {
+        headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+      });
 
       if (error) throw error;
 
@@ -68,6 +82,37 @@ export function AdminUsersPanel() {
       toast({ variant: 'destructive', title: 'Error loading users' });
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function confirmDeleteUser() {
+    if (!userToDelete) return;
+    setDeleting(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        toast({ variant: 'destructive', title: 'Not authenticated' });
+        setDeleting(false);
+        return;
+      }
+
+      const { error } = await supabase.functions.invoke('delete-user', {
+        headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+        body: { userId: userToDelete.id },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      toast({ title: 'User deleted', description: `${userToDelete.email} was removed` });
+      fetchUsers();
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Delete failed', description: error?.message || 'Unable to delete user' });
+    } finally {
+      setDeleting(false);
+      setDeleteConfirmOpen(false);
+      setUserToDelete(null);
     }
   }
 
@@ -205,6 +250,12 @@ export function AdminUsersPanel() {
                             <a href={`mailto:${user.email}`} className="text-xs text-muted-foreground hover:text-primary">
                               {user.email}
                             </a>
+                            {user.phone && (
+                              <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                                <Phone className="h-3 w-3" />
+                                <span>{user.phone}</span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </TableCell>
@@ -262,6 +313,17 @@ export function AdminUsersPanel() {
                                 Make Admin
                               </DropdownMenuItem>
                             )}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setUserToDelete(user);
+                                setDeleteConfirmOpen(true);
+                              }}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete User
+                            </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -280,6 +342,24 @@ export function AdminUsersPanel() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete User</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete <strong>{userToDelete?.email}</strong> and remove access.
+              Users with stores cannot be deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteUser} disabled={deleting} className="bg-destructive hover:bg-destructive/90">
+              {deleting ? 'Deleting...' : 'Delete User'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
