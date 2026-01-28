@@ -123,7 +123,7 @@ export default function InstagramLanding() {
           
           <div className="flex items-center gap-4">
             <Button variant="ghost" asChild className="text-[hsl(210,20%,70%)] hover:text-white hover:bg-white/5 hidden sm:flex h-10">
-              <Link to="/auth">Log in</Link>
+              <Link to="/merchant/auth?mode=signin">Log in</Link>
             </Button>
             <Button asChild className="bg-[hsl(199,100%,50%)] hover:bg-[hsl(199,100%,45%)] text-[hsl(215,50%,6%)] font-medium h-10 px-5 rounded-lg">
               <Link to="/select-plan?source=instagram">Get Started</Link>
@@ -410,7 +410,7 @@ export default function InstagramLanding() {
             </div>
             <div className="flex items-center gap-8 text-sm text-[hsl(210,20%,50%)]">
               <Link to="/" className="hover:text-white transition-colors">Home</Link>
-              <Link to="/auth" className="hover:text-white transition-colors">Sign In</Link>
+              <Link to="/merchant/auth?mode=signin" className="hover:text-white transition-colors">Sign In</Link>
             </div>
           </div>
           <div className="mt-8 pt-8 border-t border-[hsl(210,20%,12%)] text-center text-sm text-[hsl(210,20%,40%)]">

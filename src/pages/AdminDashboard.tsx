@@ -16,7 +16,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate('/auth');
+      navigate('/admin/auth');
     }
   }, [user, authLoading, navigate]);
 

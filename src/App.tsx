@@ -4,12 +4,14 @@ import { HelmetProvider } from 'react-helmet-async';
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { initFacebookPixel } from "@/hooks/useFacebookPixel";
 // CartProvider moved to individual storefront pages for store-specific cart isolation
 import Index from "./pages/Index";
-import Auth from "./pages/Auth";
+// Legacy Auth import removed - using MerchantAuth and AdminAuth instead
+import MerchantAuth from "./pages/auth/MerchantAuth";
+import AdminAuth from "./pages/auth/AdminAuth";
 import SelectPlan from "./pages/SelectPlan";
 import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -56,7 +58,11 @@ const App = () => {
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/select-plan" element={<SelectPlan />} />
-              <Route path="/auth" element={<Auth />} />
+              {/* Auth Routes - Separate for Admin and Merchant */}
+              <Route path="/auth" element={<Navigate to="/merchant/auth" replace />} />
+              <Route path="/merchant/auth" element={<MerchantAuth />} />
+              <Route path="/admin/auth" element={<AdminAuth />} />
+              {/* Dashboard Routes */}
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/dashboard/themes" element={<ThemeSelector />} />
               <Route path="/dashboard/page-builder" element={<PageBuilder />} />
