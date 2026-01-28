@@ -9,3 +9,5 @@ export { BrandLogosSection } from './BrandLogosSection';
 export { TestimonialsSection } from './TestimonialsSection';
 export { NewsletterSection } from './NewsletterSection';
 export { TrustBadgesSection } from './TrustBadgesSection';
+export { ImageGallerySection } from './ImageGallerySection';
+export { PromoCardsSection } from './PromoCardsSection';

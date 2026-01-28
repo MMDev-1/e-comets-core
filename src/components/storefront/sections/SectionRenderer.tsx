@@ -24,6 +24,8 @@ import {
   TestimonialsSection,
   NewsletterSection,
   TrustBadgesSection,
+  ImageGallerySection,
+  PromoCardsSection,
 } from './common';
 
 interface SectionRendererProps {
@@ -216,6 +218,12 @@ export const SectionRenderer = memo(function SectionRenderer({
           demoContent={demoContent}
         />
       );
+      
+    case 'image-gallery':
+      return <ImageGallerySection settings={section.settings} storeSlug={storeSlug} />;
+      
+    case 'promo-cards':
+      return <PromoCardsSection settings={section.settings} storeSlug={storeSlug} />;
       
     default:
       return null;
