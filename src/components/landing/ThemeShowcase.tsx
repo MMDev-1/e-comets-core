@@ -166,7 +166,8 @@ export function ThemeShowcase() {
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <img 
                     src={activeData.image} 
-                    alt={activeConfig.name}
+                    alt={`${activeConfig.name} theme preview - Professional e-commerce storefront design for ${activeConfig.name.toLowerCase()} businesses`}
+                    loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
@@ -299,7 +300,8 @@ export function ThemeShowcase() {
                 >
                   <img 
                     src={data.image} 
-                    alt={config.name}
+                    alt={`${config.name} - E-COMETS theme for ${config.name.split(' ')[0].toLowerCase()} online stores`}
+                    loading="lazy"
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
