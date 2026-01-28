@@ -278,7 +278,7 @@ export default function Index() {
             ) : (
               <>
                 <Button variant="ghost" asChild className="text-white/60 hover:text-white hover:bg-white/5 hidden sm:flex h-10">
-                  <Link to="/auth">Log in</Link>
+                  <Link to="/merchant/auth?mode=signin">Log in</Link>
                 </Button>
                 <Button asChild className="bg-[hsl(199,100%,50%)] hover:bg-[hsl(199,100%,45%)] text-[hsl(215,50%,6%)] font-medium h-10 px-5 rounded-lg">
                   <Link to="/select-plan">Start Free</Link>

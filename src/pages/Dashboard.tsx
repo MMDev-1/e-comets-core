@@ -52,7 +52,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate('/auth');
+      navigate('/merchant/auth?mode=signin');
     }
   }, [user, authLoading, navigate]);
 

@@ -10,6 +10,7 @@ import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
 import { UnifiedSectionRenderer } from '@/components/storefront/sections';
 import { CartDrawer } from '@/components/storefront/common/CartDrawer';
 import { WishlistDrawer } from '@/components/storefront/common/WishlistDrawer';
+import { TrialExpiredNotice } from '@/components/storefront/common/TrialExpiredNotice';
 import { CartProvider, useCart } from '@/hooks/useCart';
 import { SectionConfig, getDefaultSections } from '@/lib/pageBuilderConfig';
 import { Loader2 } from 'lucide-react';
@@ -21,6 +22,9 @@ interface StoreData {
   slug: string;
   logo_url: string | null;
   settings: unknown;
+  is_active: boolean;
+  subscription_status: string;
+  trial_ends_at: string | null;
 }
 
 interface LivePreviewMessage {
@@ -128,7 +132,7 @@ function StorefrontContent() {
   async function loadStore() {
     const { data: storeData } = await supabase
       .from('stores')
-      .select('id, name, slug, logo_url, settings')
+      .select('id, name, slug, logo_url, settings, is_active, subscription_status, trial_ends_at')
       .eq('slug', storeSlug)
       .single();
 
@@ -215,6 +219,26 @@ function StorefrontContent() {
         </div>
       </div>
     );
+  }
+
+  // Check if store is accessible (not suspended, trial not expired)
+  const isTrialExpired = store.subscription_status === 'trial' && 
+    store.trial_ends_at && 
+    new Date(store.trial_ends_at) < new Date();
+  
+  const isSuspended = !store.is_active;
+  const isCanceled = store.subscription_status === 'canceled';
+
+  if (isTrialExpired) {
+    return <TrialExpiredNotice storeName={store.name} reason="trial_expired" />;
+  }
+
+  if (isSuspended) {
+    return <TrialExpiredNotice storeName={store.name} reason="suspended" />;
+  }
+
+  if (isCanceled) {
+    return <TrialExpiredNotice storeName={store.name} reason="inactive" />;
   }
 
   // Get store description from settings if available
