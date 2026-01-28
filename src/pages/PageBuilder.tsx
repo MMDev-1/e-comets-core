@@ -962,6 +962,79 @@ export default function PageBuilder() {
     setSelectedSection(newSection.id);
   };
 
+  // Populate all available sections for current plan
+  const handlePopulateAllSections = () => {
+    const planOrder = ['starter', 'grow', 'business', 'enterprise'];
+    const currentPlanIndex = planOrder.indexOf(subscription.plan);
+    
+    const allAvailableSections: SectionConfig[] = [];
+    const sectionDefaults: Record<string, Record<string, unknown>> = {
+      'marquee-banner': { text: 'FREE SHIPPING ON ORDERS $75+ ★ LUXURY FRAGRANCES ★ GIFT WRAPPING AVAILABLE' },
+      'hero': { title: 'Discover Your Signature Scent', subtitle: 'Artisan perfumes crafted with rare ingredients', buttonText: 'Shop Collection', buttonLink: '/products' },
+      'hero-split': { title: 'New Arrivals', subtitle: 'Spring 2026 Collection', imagePosition: 'right' },
+      'hero-video': { title: 'The Art of Perfumery' },
+      'hero-slider': { autoPlay: true, interval: 5000 },
+      'category-grid': { columns: 4, title: 'Shop by Category' },
+      'category-carousel': { title: 'Browse Categories' },
+      'product-grid': { limit: 8, columns: 4, title: 'Featured Products' },
+      'product-carousel': { limit: 12, title: 'Trending Fragrances' },
+      'featured-products': { limit: 6, title: 'Bestsellers' },
+      'trending-products': { limit: 6, title: 'Trending Now' },
+      'new-arrivals': { limit: 6, title: 'New Arrivals' },
+      'featured-collection': { title: 'Summer Essentials' },
+      'collection-tabs': { title: 'Shop Collections' },
+      'banner-full': { title: 'Limited Edition', subtitle: 'Exclusive fragrances you won\'t find anywhere else' },
+      'banner-split': { title: 'Two Collections', leftTitle: 'For Him', rightTitle: 'For Her' },
+      'promo-cards': { title: 'Special Offers' },
+      'countdown': { title: 'Flash Sale Ends In', endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() },
+      'testimonials': { title: 'What Our Customers Say' },
+      'reviews-grid': { title: 'Customer Reviews' },
+      'before-after': { title: 'The Transformation' },
+      'trust-badges': { title: 'Why Choose Us' },
+      'brand-logos': { title: 'Featured Brands' },
+      'newsletter': { title: 'Join Our Exclusive List', subtitle: 'Get early access to new releases and special offers' },
+      'instagram-feed': { title: 'Follow Us @OleumPerfumes' },
+      'text-block': { content: 'Our fragrances are crafted with the finest natural ingredients from around the world.' },
+      'rich-content': { title: 'Our Story' },
+      'image-gallery': { title: 'Gallery', columns: 3 },
+      'video-showcase': { title: 'Behind the Scenes' },
+      'announcement-bar': { text: 'New customers get 15% off with code WELCOME15' },
+      'faq-accordion': { title: 'Frequently Asked Questions' },
+      'cta-banner': { title: 'Find Your Perfect Scent', buttonText: 'Take the Quiz', buttonLink: '/quiz' },
+      'team-members': { title: 'Our Master Perfumers' },
+      'stats-counter': { title: 'Our Achievements' },
+      'features-grid': { title: 'Why Oleum Perfumes' },
+      'contact-form': { title: 'Get in Touch' },
+      'map-location': { title: 'Visit Our Boutique' },
+      'icon-boxes': { title: 'Our Promise' },
+    };
+    
+    (Object.entries(sectionRegistry) as [SectionType, typeof sectionRegistry[SectionType]][]).forEach(([type, info]) => {
+      if (!info) return;
+      
+      // Check if section is available for current plan
+      const minPlanIndex = info.minPlan ? planOrder.indexOf(info.minPlan) : 0;
+      if (currentPlanIndex >= minPlanIndex) {
+        allAvailableSections.push({
+          id: `${type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+          type,
+          title: info.name,
+          enabled: true,
+          settings: sectionDefaults[type] || {},
+        });
+      }
+    });
+    
+    setSections(allAvailableSections);
+    pushToHistory(allAvailableSections);
+    sendToPreview(allAvailableSections);
+    setActiveTab('sections');
+    toast({ 
+      title: 'All Sections Added', 
+      description: `Added ${allAvailableSections.length} sections available for ${subscription.plan} plan` 
+    });
+  };
+
   const handleAddFromTemplate = (template: SectionTemplate) => {
     const newSection: SectionConfig = {
       ...template.section,
@@ -1299,6 +1372,26 @@ export default function PageBuilder() {
                       <p className="text-xs text-muted-foreground mt-1">Add sections from the Add tab</p>
                     </div>
                   )}
+
+                  {/* Populate All Button */}
+                  <div className="mt-4 pt-4 border-t">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="w-full"
+                      onClick={handlePopulateAllSections}
+                    >
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      Populate All {subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)} Sections
+                    </Button>
+                    <p className="text-[10px] text-muted-foreground text-center mt-2">
+                      Add all {Object.entries(sectionRegistry).filter(([, info]) => {
+                        const planOrder = ['starter', 'grow', 'business', 'enterprise'];
+                        const minPlanIndex = info?.minPlan ? planOrder.indexOf(info.minPlan) : 0;
+                        return planOrder.indexOf(subscription.plan) >= minPlanIndex;
+                      }).length} sections available for your plan
+                    </p>
+                  </div>
                 </ScrollArea>
               </TabsContent>
 
