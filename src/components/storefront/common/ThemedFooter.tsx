@@ -155,12 +155,6 @@ export function ThemedFooter({ storeName, storeSlug, themeId }: ThemedFooterProp
             <Link to={`/store/${storeSlug}/terms`} className="text-background/50 hover:text-background text-sm transition-colors">
               Terms of Service
             </Link>
-            <a
-              href="/docs/ecomets-documentation.html"
-              className="text-background/50 hover:text-background text-sm transition-colors"
-            >
-              Documentation
-            </a>
           </div>
         </div>
       </div>
