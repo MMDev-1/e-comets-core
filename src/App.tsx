@@ -21,6 +21,7 @@ import TrackOrderStorefront from "./pages/storefront/TrackOrderStorefront";
 import InstagramLanding from "./pages/InstagramLanding";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
+import Documentation from "./pages/Documentation";
 // New storefront pages
 import Storefront from "./pages/storefront/Storefront";
 import CustomPage from "./pages/storefront/CustomPage";
@@ -85,6 +86,7 @@ const App = () => {
               <Route path="/store/:storeSlug/track-order" element={<TrackOrderStorefront />} />
               <Route path="/store/:storeSlug/track-order/:orderNumber" element={<TrackOrderStorefront />} />
               <Route path="/instagram-to-website" element={<InstagramLanding />} />
+              <Route path="/docs/ecomets-documentation" element={<Documentation />} />
               <Route path="/contact" element={<Contact />} />
               {/* Catch-all */}
               <Route path="*" element={<NotFound />} />
