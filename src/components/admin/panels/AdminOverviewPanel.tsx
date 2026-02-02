@@ -55,83 +55,63 @@ export function AdminOverviewPanel() {
     const monthStart = startOfMonth(new Date()).toISOString();
     const monthEnd = endOfMonth(new Date()).toISOString();
 
-    // Fetch stores
-    const { data: stores, count: storeCount } = await supabase
-      .from('stores')
-      .select('*', { count: 'exact' });
+    const [
+      storesResult,
+      orderCountResult,
+      orderTotalsResult,
+      monthlyOrdersResult,
+      todayOrdersResult,
+      pendingPaymentsResult,
+      userCountResult,
+      newUsersTodayResult,
+      activityLogsResult,
+    ] = await Promise.all([
+      supabase.from('stores').select('id, is_active, subscription_status, created_at', { count: 'exact' }),
+      supabase.from('orders').select('id', { count: 'exact', head: true }),
+      supabase.from('orders').select('total'),
+      supabase.from('orders').select('total').gte('created_at', monthStart).lte('created_at', monthEnd),
+      supabase.from('orders').select('id', { count: 'exact', head: true }).gte('created_at', todayStart),
+      supabase
+        .from('subscription_invoices')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'pending')
+        .not('payment_reference', 'is', null),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', todayStart),
+      supabase.from('activity_log').select('*').order('created_at', { ascending: false }).limit(5),
+    ]);
 
-    const activeStores = stores?.filter(s => s.is_active)?.length || 0;
-    const activeSubscriptions = stores?.filter(s => s.subscription_status === 'active')?.length || 0;
-    const trialSubscriptions = stores?.filter(s => s.subscription_status === 'trial')?.length || 0;
+    const stores = storesResult.data || [];
+    const storeCount = storesResult.count || 0;
+    const activeStores = stores.filter((s) => s.is_active)?.length || 0;
+    const activeSubscriptions = stores.filter((s) => s.subscription_status === 'active')?.length || 0;
+    const trialSubscriptions = stores.filter((s) => s.subscription_status === 'trial')?.length || 0;
+    const newStoresToday = stores.filter((s) => new Date(s.created_at) >= new Date(todayStart)).length;
 
-    // Fetch orders
-    const { count: orderCount } = await supabase
-      .from('orders')
-      .select('*', { count: 'exact', head: true });
-
-    const { data: orderTotals } = await supabase
-      .from('orders')
-      .select('total');
-    
-    const totalRevenue = orderTotals?.reduce((sum, o) => sum + (o.total || 0), 0) || 0;
-
-    // Monthly revenue
-    const { data: monthlyOrders } = await supabase
-      .from('orders')
-      .select('total')
-      .gte('created_at', monthStart)
-      .lte('created_at', monthEnd);
-    
-    const monthlyRevenue = monthlyOrders?.reduce((sum, o) => sum + (o.total || 0), 0) || 0;
-
-    // Today's orders
-    const { count: todayOrders } = await supabase
-      .from('orders')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', todayStart);
-
-    // Pending payments (invoices with payment_reference but still pending)
-    const { count: pendingPayments } = await supabase
-      .from('subscription_invoices')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'pending')
-      .not('payment_reference', 'is', null);
-
-    // User count
-    const { count: userCount } = await supabase
-      .from('profiles')
-      .select('*', { count: 'exact', head: true });
-
-    const { count: newUsersToday } = await supabase
-      .from('profiles')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', todayStart);
-
-    const { count: newStoresToday } = await supabase
-      .from('stores')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', todayStart);
-
-    // Recent activity from activity_log
-    const { data: activityLogs } = await supabase
-      .from('activity_log')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(5);
+    const orderTotals = orderTotalsResult.data || [];
+    const totalRevenue = orderTotals.reduce((sum, o) => sum + (o.total || 0), 0);
+    const monthlyOrders = monthlyOrdersResult.data || [];
+    const monthlyRevenue = monthlyOrders.reduce((sum, o) => sum + (o.total || 0), 0);
+    const orderCount = orderCountResult.count || 0;
+    const todayOrders = todayOrdersResult.count || 0;
+    const pendingPayments = pendingPaymentsResult.count || 0;
+    const userCount = userCountResult.count || 0;
+    const newUsersToday = newUsersTodayResult.count || 0;
+    const activityLogs = activityLogsResult.data || [];
 
     setStats({
-      totalUsers: userCount || 0,
-      totalStores: storeCount || 0,
+      totalUsers: userCount,
+      totalStores: storeCount,
       activeStores,
-      totalOrders: orderCount || 0,
+      totalOrders: orderCount,
       totalRevenue,
       monthlyRevenue,
       activeSubscriptions,
       trialSubscriptions,
-      pendingPayments: pendingPayments || 0,
-      newUsersToday: newUsersToday || 0,
-      newStoresToday: newStoresToday || 0,
-      newOrdersToday: todayOrders || 0,
+      pendingPayments,
+      newUsersToday,
+      newStoresToday,
+      newOrdersToday: todayOrders,
     });
 
     // Build alerts
