@@ -31,6 +31,13 @@ export function AdminBillingPanel() {
   const [processing, setProcessing] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('pending');
 
+  const hasPaymentReference = (invoice: Invoice) =>
+    typeof invoice.payment_reference === 'string' && invoice.payment_reference.trim().length > 0;
+
+  const isPendingReview = (invoice: Invoice) =>
+    ['pending', 'submitted', 'pending_verification', 'awaiting_verification'].includes(invoice.status) &&
+    hasPaymentReference(invoice);
+
   useEffect(() => {
     fetchInvoices();
   }, []);
@@ -88,7 +95,7 @@ export function AdminBillingPanel() {
     
     const { error } = await supabase
       .from('subscription_invoices')
-      .update({ status: 'failed', payment_reference: null })
+      .update({ status: 'rejected' })
       .eq('id', invoiceId);
 
     if (error) {
@@ -101,9 +108,9 @@ export function AdminBillingPanel() {
     setProcessing(null);
   }
 
-  const pendingInvoices = invoices.filter(i => i.status === 'pending' && i.payment_reference);
-  const paidInvoices = invoices.filter(i => i.status === 'paid');
-  const allPending = invoices.filter(i => i.status === 'pending');
+  const pendingInvoices = invoices.filter(isPendingReview);
+  const paidInvoices = invoices.filter((i) => i.status === 'paid');
+  const allPending = invoices.filter((i) => i.status === 'pending');
 
   const totalPaid = paidInvoices.reduce((sum, i) => sum + i.amount, 0);
   const totalPending = allPending.reduce((sum, i) => sum + i.amount, 0);
@@ -118,7 +125,7 @@ export function AdminBillingPanel() {
     if (status === 'pending') {
       return <Badge variant="secondary">Pending</Badge>;
     }
-    if (status === 'failed') {
+    if (status === 'failed' || status === 'rejected') {
       return <Badge variant="destructive">Failed</Badge>;
     }
     return <Badge variant="outline">{status}</Badge>;
@@ -277,7 +284,7 @@ export function AdminBillingPanel() {
                         </div>
                       </TableCell>
                       <TableCell className="font-semibold">${inv.amount}</TableCell>
-                      <TableCell>{getStatusBadge(inv.status, !!inv.payment_reference)}</TableCell>
+                      <TableCell>{getStatusBadge(inv.status, hasPaymentReference(inv))}</TableCell>
                       <TableCell className="text-muted-foreground">
                         {inv.payment_reference || '-'}
                       </TableCell>
@@ -285,7 +292,32 @@ export function AdminBillingPanel() {
                         {format(new Date(inv.created_at), 'MMM d, yyyy')}
                       </TableCell>
                       <TableCell>
-                        {inv.status === 'pending' && inv.payment_reference && (
+                        {isPendingReview(inv) && activeTab === 'pending' && (
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              onClick={() => approvePayment(inv.id)}
+                              disabled={processing === inv.id}
+                            >
+                              {processing === inv.id ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <CheckCircle className="h-3 w-3 mr-1" />
+                              )}
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => rejectPayment(inv.id)}
+                              disabled={processing === inv.id}
+                            >
+                              <XCircle className="h-3 w-3 mr-1" />
+                              Reject
+                            </Button>
+                          </div>
+                        )}
+                        {isPendingReview(inv) && activeTab !== 'pending' && (
                           <div className="flex gap-1">
                             <Button 
                               size="icon" 
