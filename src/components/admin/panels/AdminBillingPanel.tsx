@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { 
   CreditCard, DollarSign, Clock, CheckCircle, XCircle, AlertCircle,
   Loader2, Store, ArrowRight
@@ -30,6 +31,7 @@ export function AdminBillingPanel() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('pending');
+  const [reviewInvoice, setReviewInvoice] = useState<Invoice | null>(null);
 
   const hasPaymentReference = (invoice: Invoice) =>
     typeof invoice.payment_reference === 'string' && invoice.payment_reference.trim().length > 0;
@@ -247,6 +249,9 @@ export function AdminBillingPanel() {
       {/* Invoices Table */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
+          <TabsTrigger value="review">
+            Pending Review ({pendingInvoices.length})
+          </TabsTrigger>
           <TabsTrigger value="pending">
             Pending ({allPending.length})
           </TabsTrigger>
@@ -274,7 +279,15 @@ export function AdminBillingPanel() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {(activeTab === 'pending' ? allPending : activeTab === 'paid' ? paidInvoices : invoices).map((inv) => (
+                  {(
+                    activeTab === 'review'
+                      ? pendingInvoices
+                      : activeTab === 'pending'
+                        ? allPending
+                        : activeTab === 'paid'
+                          ? paidInvoices
+                          : invoices
+                  ).map((inv) => (
                     <TableRow key={inv.id}>
                       <TableCell className="font-medium">{inv.invoice_number}</TableCell>
                       <TableCell>
@@ -292,6 +305,38 @@ export function AdminBillingPanel() {
                         {format(new Date(inv.created_at), 'MMM d, yyyy')}
                       </TableCell>
                       <TableCell>
+                        {isPendingReview(inv) && activeTab === 'review' && (
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setReviewInvoice(inv)}
+                            >
+                              Review
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => approvePayment(inv.id)}
+                              disabled={processing === inv.id}
+                            >
+                              {processing === inv.id ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <CheckCircle className="h-3 w-3 mr-1" />
+                              )}
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => rejectPayment(inv.id)}
+                              disabled={processing === inv.id}
+                            >
+                              <XCircle className="h-3 w-3 mr-1" />
+                              Reject
+                            </Button>
+                          </div>
+                        )}
                         {isPendingReview(inv) && activeTab === 'pending' && (
                           <div className="flex items-center gap-2">
                             <Button
@@ -317,7 +362,7 @@ export function AdminBillingPanel() {
                             </Button>
                           </div>
                         )}
-                        {isPendingReview(inv) && activeTab !== 'pending' && (
+                        {isPendingReview(inv) && activeTab !== 'pending' && activeTab !== 'review' && (
                           <div className="flex gap-1">
                             <Button 
                               size="icon" 
@@ -342,7 +387,15 @@ export function AdminBillingPanel() {
                       </TableCell>
                     </TableRow>
                   ))}
-                  {(activeTab === 'pending' ? allPending : activeTab === 'paid' ? paidInvoices : invoices).length === 0 && (
+                  {(
+                    activeTab === 'review'
+                      ? pendingInvoices
+                      : activeTab === 'pending'
+                        ? allPending
+                        : activeTab === 'paid'
+                          ? paidInvoices
+                          : invoices
+                  ).length === 0 && (
                     <TableRow>
                       <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">
                         No invoices found
@@ -355,6 +408,70 @@ export function AdminBillingPanel() {
           </Card>
         </TabsContent>
       </Tabs>
+      <Dialog open={!!reviewInvoice} onOpenChange={(open) => !open && setReviewInvoice(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Review Payment</DialogTitle>
+            <DialogDescription>Verify the submitted payment reference before approving.</DialogDescription>
+          </DialogHeader>
+          {reviewInvoice && (
+            <div className="space-y-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Store</span>
+                <span className="font-medium">{reviewInvoice.store_name || 'Unknown'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Invoice</span>
+                <span className="font-mono">{reviewInvoice.invoice_number}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="font-semibold">${reviewInvoice.amount}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Reference</span>
+                <span className="font-mono">{reviewInvoice.payment_reference}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Submitted</span>
+                <span>{format(new Date(reviewInvoice.created_at), 'MMM d, yyyy')}</span>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReviewInvoice(null)}>
+              Close
+            </Button>
+            {reviewInvoice && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => rejectPayment(reviewInvoice.id)}
+                  disabled={processing === reviewInvoice.id}
+                >
+                  {processing === reviewInvoice.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <XCircle className="h-3 w-3 mr-1" />
+                  )}
+                  Reject
+                </Button>
+                <Button
+                  onClick={() => approvePayment(reviewInvoice.id)}
+                  disabled={processing === reviewInvoice.id}
+                >
+                  {processing === reviewInvoice.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <CheckCircle className="h-3 w-3 mr-1" />
+                  )}
+                  Approve
+                </Button>
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

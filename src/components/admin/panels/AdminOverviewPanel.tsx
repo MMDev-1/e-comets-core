@@ -37,11 +37,24 @@ interface Alert {
   actionUrl?: string;
 }
 
+interface PendingInvoice {
+  id: string;
+  invoice_number: string;
+  amount: number;
+  status: string;
+  payment_reference: string | null;
+  store_id: string;
+  store_name?: string;
+  created_at: string;
+}
+
 export function AdminOverviewPanel() {
   const navigate = useNavigate();
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  const [pendingInvoices, setPendingInvoices] = useState<PendingInvoice[]>([]);
+  const [processingInvoice, setProcessingInvoice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -65,6 +78,7 @@ export function AdminOverviewPanel() {
       userCountResult,
       newUsersTodayResult,
       activityLogsResult,
+      pendingInvoicesResult,
     ] = await Promise.all([
       supabase.from('stores').select('id, is_active, subscription_status, created_at', { count: 'exact' }),
       supabase.from('orders').select('id', { count: 'exact', head: true }),
@@ -79,6 +93,13 @@ export function AdminOverviewPanel() {
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', todayStart),
       supabase.from('activity_log').select('*').order('created_at', { ascending: false }).limit(5),
+      supabase
+        .from('subscription_invoices')
+        .select('id, invoice_number, amount, status, payment_reference, store_id, created_at')
+        .in('status', ['pending', 'submitted', 'pending_verification', 'awaiting_verification'])
+        .not('payment_reference', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(5),
     ]);
 
     const stores = storesResult.data || [];
@@ -98,6 +119,16 @@ export function AdminOverviewPanel() {
     const userCount = userCountResult.count || 0;
     const newUsersToday = newUsersTodayResult.count || 0;
     const activityLogs = activityLogsResult.data || [];
+    const pendingInvoiceRows = pendingInvoicesResult.data || [];
+    const pendingStoreIds = Array.from(new Set(pendingInvoiceRows.map((inv) => inv.store_id)));
+    const { data: pendingStores } = pendingStoreIds.length
+      ? await supabase.from('stores').select('id, name').in('id', pendingStoreIds)
+      : { data: [] };
+    const pendingStoreMap = new Map((pendingStores || []).map((store) => [store.id, store.name]));
+    const enrichedPendingInvoices = pendingInvoiceRows.map((inv) => ({
+      ...inv,
+      store_name: pendingStoreMap.get(inv.store_id) || 'Unknown',
+    }));
 
     setStats({
       totalUsers: userCount,
@@ -136,8 +167,37 @@ export function AdminOverviewPanel() {
     }
     setAlerts(alertList);
     setRecentActivity(activityLogs || []);
+    setPendingInvoices(enrichedPendingInvoices);
     setLoading(false);
   }
+
+  const approvePendingInvoice = async (invoiceId: string) => {
+    setProcessingInvoice(invoiceId);
+    const { error } = await supabase
+      .from('subscription_invoices')
+      .update({ status: 'paid', paid_at: new Date().toISOString() })
+      .eq('id', invoiceId);
+    if (error) {
+      setProcessingInvoice(null);
+      return;
+    }
+    await fetchPlatformData();
+    setProcessingInvoice(null);
+  };
+
+  const rejectPendingInvoice = async (invoiceId: string) => {
+    setProcessingInvoice(invoiceId);
+    const { error } = await supabase
+      .from('subscription_invoices')
+      .update({ status: 'rejected' })
+      .eq('id', invoiceId);
+    if (error) {
+      setProcessingInvoice(null);
+      return;
+    }
+    await fetchPlatformData();
+    setProcessingInvoice(null);
+  };
 
   const statCards = [
     {
@@ -250,6 +310,63 @@ export function AdminOverviewPanel() {
             </Card>
           ))}
         </div>
+      )}
+
+      {/* Pending Payments Review */}
+      {pendingInvoices.length > 0 && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <AlertCircle className="h-5 w-5 text-amber-600" />
+                Pending Payments
+              </CardTitle>
+              <CardDescription>Review submitted payment references from merchants</CardDescription>
+            </div>
+            <Button variant="outline" onClick={() => navigate('/admin/subscriptions')}>
+              View all
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {pendingInvoices.map((invoice) => (
+              <div key={invoice.id} className="flex flex-col gap-3 rounded-lg border p-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <p className="font-medium">{invoice.store_name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {invoice.invoice_number} • Ref: {invoice.payment_reference}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Submitted {format(new Date(invoice.created_at), 'MMM d, h:mm a')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold">${invoice.amount}</span>
+                  <Button
+                    size="sm"
+                    onClick={() => approvePendingInvoice(invoice.id)}
+                    disabled={processingInvoice === invoice.id}
+                  >
+                    {processingInvoice === invoice.id ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <CheckCircle className="h-3 w-3 mr-1" />
+                    )}
+                    Approve
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => rejectPendingInvoice(invoice.id)}
+                    disabled={processingInvoice === invoice.id}
+                  >
+                    <XCircle className="h-3 w-3 mr-1" />
+                    Reject
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
       )}
 
       {/* Stats Grid */}
