@@ -2,6 +2,13 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import {
+  formatLaravelError,
+  laravelGetOrder,
+  laravelPatchOrder,
+  type LaravelOrderRow,
+} from '@/lib/merchantApi';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -79,6 +86,64 @@ const statusColors: Record<string, string> = {
   refunded: 'bg-gray-500/10 text-gray-600 border-gray-500/20',
 };
 
+function num(v: number | string | null | undefined): number {
+  if (v === null || v === undefined) {
+    return 0;
+  }
+  return typeof v === 'string' ? parseFloat(v) || 0 : v;
+}
+
+function mapLaravelOrderDetail(row: LaravelOrderRow): Order {
+  const cust = row.customer
+    ? {
+        id: row.customer.id,
+        first_name: row.customer.first_name,
+        last_name: row.customer.last_name,
+        email: row.customer.email,
+        phone: row.customer.phone,
+      }
+    : null;
+
+  return {
+    id: row.id,
+    order_number: row.order_number,
+    status: row.status as Order['status'],
+    subtotal: num(row.subtotal ?? row.total),
+    discount_amount: num(row.discount_amount),
+    shipping_amount: num(row.shipping_amount),
+    tax_amount: num(row.tax_amount),
+    total: num(row.total),
+    currency: row.currency ?? 'USD',
+    notes: row.notes ?? null,
+    shipping_address: row.shipping_address ?? null,
+    billing_address: row.billing_address ?? null,
+    created_at: row.created_at ?? '',
+    paid_at: row.paid_at,
+    shipped_at: row.shipped_at ?? null,
+    delivered_at: row.delivered_at ?? null,
+    canceled_at: row.canceled_at ?? null,
+    refund_status: row.refund_status ?? null,
+    refund_amount: row.refund_amount != null ? num(row.refund_amount) : null,
+    refund_reason: row.refund_reason ?? null,
+    refunded_at: row.refunded_at ?? null,
+    payment_method: row.payment_method ?? null,
+    customer: cust,
+  };
+}
+
+function mapLaravelLineItems(items: LaravelOrderRow['items']): OrderItem[] {
+  return (items ?? []).map((item, idx) => ({
+    id: item.id ?? `line-${idx}`,
+    name: item.name,
+    quantity: item.quantity,
+    unit_price: num(item.unit_price),
+    total: item.total != null ? num(item.total) : num(item.unit_price) * item.quantity,
+    sku: item.sku,
+  }));
+}
+
+type TimelineEntry = { id: string; status: string; notes: string | null; created_at: string };
+
 export function OrderDetail() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -91,6 +156,7 @@ export function OrderDetail() {
   const { toast } = useToast();
   const [order, setOrder] = useState<Order | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+  const [laravelTimeline, setLaravelTimeline] = useState<TimelineEntry[] | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [storeWhatsApp, setStoreWhatsApp] = useState('');
   const [sendingEmail, setSendingEmail] = useState(false);
@@ -106,6 +172,35 @@ export function OrderDetail() {
 
   async function fetchOrder() {
     if (!store || !orderId) return;
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        const row = await laravelGetOrder(store.id, orderId);
+        setOrder(mapLaravelOrderDetail(row));
+        setOrderItems(mapLaravelLineItems(row.items));
+        setLaravelTimeline(
+          (row.status_history ?? []).map((h) => ({
+            id: h.id,
+            status: h.status,
+            notes: h.notes,
+            created_at: h.created_at ?? '',
+          })),
+        );
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error loading order',
+          description: formatLaravelError(e),
+        });
+        setLoading(false);
+        navigate('/dashboard/orders');
+        return;
+      }
+      setLoading(false);
+      return;
+    }
+
+    setLaravelTimeline(undefined);
 
     const { data: orderData, error: orderError } = await supabase
       .from('orders')
@@ -146,10 +241,25 @@ export function OrderDetail() {
   }
 
   async function updateStatus(newStatus: string) {
-    if (!order) return;
+    if (!order || !store) return;
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelPatchOrder(store.id, order.id, { status: newStatus });
+        await fetchOrder();
+        toast({ title: 'Order status updated' });
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error updating order',
+          description: formatLaravelError(e),
+        });
+      }
+      return;
+    }
 
     const updateData: Record<string, unknown> = { status: newStatus };
-    
+
     if (newStatus === 'shipped') updateData.shipped_at = new Date().toISOString();
     if (newStatus === 'delivered') updateData.delivered_at = new Date().toISOString();
     if (newStatus === 'canceled') updateData.canceled_at = new Date().toISOString();
@@ -164,7 +274,7 @@ export function OrderDetail() {
     } else {
       setOrder({ ...order, status: newStatus as Order['status'] });
       toast({ title: 'Order status updated' });
-      
+
       try {
         await supabase.functions.invoke('send-order-email', {
           body: { orderId: order.id, type: 'status_update', newStatus }
@@ -176,7 +286,25 @@ export function OrderDetail() {
   }
 
   async function markAsPaid() {
-    if (!order) return;
+    if (!order || !store) return;
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelPatchOrder(store.id, order.id, {
+          status: order.status,
+          paid_at: new Date().toISOString(),
+        });
+        await fetchOrder();
+        toast({ title: 'Order marked as paid' });
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error marking order as paid',
+          description: formatLaravelError(e),
+        });
+      }
+      return;
+    }
 
     const { error } = await supabase
       .from('orders')
@@ -230,7 +358,15 @@ export function OrderDetail() {
       toast({ variant: 'destructive', title: 'No email address', description: 'Customer has no email address' });
       return;
     }
-    
+
+    if (isLaravelAuthEnabled()) {
+      toast({
+        title: 'Email notifications',
+        description: 'Status updates trigger platform emails automatically when you change order status.',
+      });
+      return;
+    }
+
     setSendingEmail(true);
     try {
       const { data, error } = await supabase.functions.invoke('send-order-email', {
@@ -483,18 +619,20 @@ export function OrderDetail() {
           <CardTitle className="text-sm font-medium">Order Timeline</CardTitle>
         </CardHeader>
         <CardContent>
-          <OrderTimeline orderId={order.id} />
+          <OrderTimeline orderId={order.id} initialHistory={laravelTimeline} />
         </CardContent>
       </Card>
 
       {/* Shipping Label and Refund */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <ShippingLabel 
-          orderId={order.id} 
-          orderNumber={order.order_number} 
-          shippingAddress={order.shipping_address}
-          storeName={store?.name || 'Store'}
-        />
+      <div className={`grid gap-6 ${isLaravelAuthEnabled() ? 'md:grid-cols-1' : 'md:grid-cols-2'}`}>
+        {!isLaravelAuthEnabled() && (
+          <ShippingLabel
+            orderId={order.id}
+            orderNumber={order.order_number}
+            shippingAddress={order.shipping_address}
+            storeName={store?.name || 'Store'}
+          />
+        )}
         <OrderRefund
           orderId={order.id}
           orderTotal={order.total}

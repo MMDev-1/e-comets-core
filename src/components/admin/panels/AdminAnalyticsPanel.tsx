@@ -12,7 +12,8 @@ import {
   TrendingUp, DollarSign, ShoppingCart, Users, Store, Globe, 
   Monitor, Smartphone, Tablet, Loader2
 } from 'lucide-react';
-import { format, subDays, startOfMonth, eachDayOfInterval } from 'date-fns';
+import { format, subDays, eachDayOfInterval } from 'date-fns';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
 
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
@@ -40,6 +41,48 @@ export function AdminAnalyticsPanel() {
     const startDate = subDays(new Date(), days);
     const dateInterval = eachDayOfInterval({ start: startDate, end: new Date() });
 
+    if (isLaravelAuthEnabled()) {
+      try {
+        const [summaryRes, timeseriesRes] = await Promise.all([
+          laravelApiJson<{
+            data: {
+              plan_distribution: Array<{ plan: string; count: number }>;
+              top_stores: Array<{ name: string; revenue: number; orders: number }>;
+            };
+          }>(`/api/v1/admin/analytics/summary?days=${days}`),
+          laravelApiJson<{
+            data: Array<{ date: string; orders: number; revenue: number }>;
+          }>(`/api/v1/admin/analytics/orders-timeseries?days=${days}`),
+        ]);
+
+        // Build chart data aligned to date interval
+        const tsMap = new Map(timeseriesRes.data.map(d => [d.date, d]));
+        const dataByDate = dateInterval.map(date => {
+          const key = format(date, 'yyyy-MM-dd');
+          const ts = tsMap.get(key);
+          return {
+            date: format(date, 'MMM d'),
+            orders: ts?.orders ?? 0,
+            revenue: ts?.revenue ?? 0,
+            customers: 0,
+          };
+        });
+        setChartData(dataByDate);
+
+        setPlanDistribution(
+          (summaryRes.data.plan_distribution || []).map(p => ({
+            name: p.plan.charAt(0).toUpperCase() + p.plan.slice(1),
+            value: p.count,
+          }))
+        );
+        setTopStores(summaryRes.data.top_stores || []);
+      } catch {
+        // fall through with empty data
+      }
+      setLoading(false);
+      return;
+    }
+
     // Fetch orders for the period
     const { data: orders } = await supabase
       .from('orders')
@@ -49,10 +92,10 @@ export function AdminAnalyticsPanel() {
     // Build chart data
     const dataByDate = dateInterval.map(date => {
       const dateStr = format(date, 'yyyy-MM-dd');
-      const dayOrders = orders?.filter(o => 
+      const dayOrders = orders?.filter(o =>
         format(new Date(o.created_at), 'yyyy-MM-dd') === dateStr
       ) || [];
-      
+
       return {
         date: format(date, 'MMM d'),
         orders: dayOrders.length,
@@ -70,9 +113,9 @@ export function AdminAnalyticsPanel() {
       const plan = s.subscription_plan || 'starter';
       planCounts[plan] = (planCounts[plan] || 0) + 1;
     });
-    setPlanDistribution(Object.entries(planCounts).map(([name, value]) => ({ 
-      name: name.charAt(0).toUpperCase() + name.slice(1), 
-      value 
+    setPlanDistribution(Object.entries(planCounts).map(([name, value]) => ({
+      name: name.charAt(0).toUpperCase() + name.slice(1),
+      value
     })));
 
     // Fetch top stores by revenue
@@ -84,16 +127,16 @@ export function AdminAnalyticsPanel() {
           .select('name')
           .eq('id', order.store_id)
           .maybeSingle();
-        storeRevenue[order.store_id] = { 
-          name: store?.name || 'Unknown', 
-          revenue: 0, 
-          orders: 0 
+        storeRevenue[order.store_id] = {
+          name: store?.name || 'Unknown',
+          revenue: 0,
+          orders: 0
         };
       }
       storeRevenue[order.store_id].revenue += order.total || 0;
       storeRevenue[order.store_id].orders += 1;
     }
-    
+
     const sortedStores = Object.values(storeRevenue)
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 5);

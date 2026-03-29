@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
+import { isLaravelAuthEnabled, laravelApiJson, formatLaravelError } from '@/lib/laravelApi';
 
 interface CartItem {
   id: string;
@@ -23,6 +24,13 @@ interface OrderData {
   notes?: string;
   shippingAddress: Record<string, unknown>;
   discountCode?: string;
+}
+
+interface CustomerData {
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
 }
 
 interface CreateOrderResult {
@@ -57,7 +65,8 @@ export function useSecureCheckout(storeId: string | null) {
 
   const createOrder = useCallback(async (
     cartItems: CartItem[],
-    orderData: OrderData
+    orderData: OrderData,
+    customer?: CustomerData,
   ): Promise<CreateOrderResult> => {
     if (!storeId) {
       return { success: false, error: 'Store not loaded' };
@@ -72,6 +81,48 @@ export function useSecureCheckout(storeId: string | null) {
 
     try {
       const sessionKey = getSessionKey();
+
+      if (isLaravelAuthEnabled()) {
+        try {
+          const items = cartItems.map(item => ({
+            product_id: item.id,
+            variant_id: item.variantId ?? null,
+            quantity: item.quantity,
+          }));
+
+          const res = await laravelApiJson<{ data: { id: string; order_number: string } }>(
+            `/api/v1/storefront/stores/${storeId}/checkout/orders`,
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                items,
+                customer: {
+                  email: customer?.email || `guest_${Date.now()}@guest.local`,
+                  first_name: customer?.firstName ?? null,
+                  last_name: customer?.lastName ?? null,
+                  phone: customer?.phone ?? null,
+                },
+                shipping_address: orderData.shippingAddress,
+                shipping_method_id: orderData.shippingMethodId ?? null,
+                discount_code: orderData.discountCode ?? null,
+                currency: 'USD',
+                notes: orderData.notes ?? null,
+                payment_method: orderData.paymentMethod,
+                idempotency_key: sessionKey,
+              }),
+            },
+          );
+
+          resetSession();
+          return { success: true, orderId: res.data.id };
+        } catch (err) {
+          const msg = formatLaravelError(err);
+          setError(msg);
+          return { success: false, error: msg };
+        } finally {
+          setSubmitting(false);
+        }
+      }
       
       // Generate collision-resistant order number
       const timestamp = Date.now().toString(36).toUpperCase();

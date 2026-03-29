@@ -2,6 +2,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
+import { storefrontGetStore } from '@/lib/laravelStorefront';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,10 +12,10 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Package, Truck, CheckCircle, Clock, Search, MapPin, Calendar, 
+import {
+  Package, Truck, CheckCircle, Clock, Search, MapPin, Calendar,
   CreditCard, XCircle, RefreshCw, ArrowLeft, Phone, Copy,
-  ChevronRight, ShoppingBag, Loader2, CheckCircle2, Box
+  ChevronRight, ShoppingBag, Loader2, CheckCircle2, Box, Mail
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 
@@ -113,6 +115,7 @@ const statusSteps = ['pending', 'confirmed', 'processing', 'shipped', 'delivered
 export default function TrackOrderStorefront() {
   const { storeSlug, orderNumber: urlOrderNumber } = useParams();
   const [orderNumber, setOrderNumber] = useState(urlOrderNumber || '');
+  const [trackEmail, setTrackEmail] = useState('');
   const [order, setOrder] = useState<OrderData | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItemData[]>([]);
   const [statusHistory, setStatusHistory] = useState<StatusHistoryItem[]>([]);
@@ -142,6 +145,15 @@ export default function TrackOrderStorefront() {
   }, [urlOrderNumber, store]);
 
   async function loadStore() {
+    if (isLaravelAuthEnabled()) {
+      try {
+        const s = await storefrontGetStore(storeSlug!);
+        setStore({ id: s.id, name: s.name, slug: s.slug, logo_url: s.logo_url, settings: s.settings ?? {} });
+      } catch { /* not found */ }
+      setLoading(false);
+      return;
+    }
+
     const { data: storeData } = await supabase
       .from('stores')
       .select('id, name, slug, logo_url, settings')
@@ -158,6 +170,41 @@ export default function TrackOrderStorefront() {
 
     setSearching(true);
     setSearched(true);
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        const qs = new URLSearchParams({ email: trackEmail });
+        const res = await laravelApiJson<{
+          data: {
+            id: string;
+            order_number: string;
+            status: string;
+            total: number;
+            subtotal: number;
+            currency: string;
+            created_at: string;
+            paid_at: string | null;
+            shipped_at: string | null;
+            delivered_at: string | null;
+            canceled_at: string | null;
+            shipping_address: unknown;
+            payment_method: string | null;
+            shipping_amount: number;
+            discount_amount: number;
+            items?: Array<{ id: string; name: string; quantity: number; unit_price: number; total: number }>;
+          };
+        }>(`/api/v1/storefront/stores/${store.slug}/orders/track/${numberToSearch}?${qs}`);
+        setOrder(res.data);
+        setOrderItems(res.data.items || []);
+        setStatusHistory([]);
+      } catch {
+        setOrder(null);
+        setOrderItems([]);
+        setStatusHistory([]);
+      }
+      setSearching(false);
+      return;
+    }
 
     const { data: orderData, error: orderError } = await supabase
       .from('orders')
@@ -288,7 +335,20 @@ export default function TrackOrderStorefront() {
             >
               <Card className="mb-8">
                 <CardContent className="pt-6">
-                  <form onSubmit={handleSubmit} className="flex gap-3">
+                  <form onSubmit={handleSubmit} className="flex gap-3 flex-wrap">
+                    {isLaravelAuthEnabled() && (
+                      <div className="relative flex-1 min-w-[200px]">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          type="email"
+                          placeholder="Email used at checkout"
+                          value={trackEmail}
+                          onChange={(e) => setTrackEmail(e.target.value)}
+                          className="pl-10 h-12"
+                          required
+                        />
+                      </div>
+                    )}
                     <div className="relative flex-1">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input

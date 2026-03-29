@@ -1,6 +1,7 @@
 // Admin Stores Panel - Tenant Store Management
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled, laravelApiJson, formatLaravelError } from '@/lib/laravelApi';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,7 +52,45 @@ export function AdminStoresPanel() {
 
   async function fetchStores() {
     setLoading(true);
-    
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        type Row = Record<string, unknown>;
+        type Paginated = { data: Row[]; meta: { current_page: number; last_page: number } };
+        const all: StoreData[] = [];
+        let page = 1;
+        let lastPage = 1;
+        do {
+          const res = await laravelApiJson<Paginated>(`/api/v1/admin/stores?page=${page}&per_page=100`);
+          for (const s of res.data) {
+            const owner = s.owner as { id: string; name: string; email: string } | null | undefined;
+            all.push({
+              id: s.id as string,
+              name: s.name as string,
+              slug: s.slug as string,
+              is_active: Boolean(s.is_active),
+              subscription_status: (s.subscription_status as string) ?? 'trial',
+              subscription_plan: (s.subscription_plan as string) ?? 'starter',
+              created_at: s.created_at as string,
+              owner_id: s.owner_id as string,
+              owner_name: owner?.name,
+              owner_email: owner?.email,
+              product_count: 0,
+              order_count: 0,
+              total_revenue: 0,
+            });
+          }
+          lastPage = res.meta.last_page;
+          page++;
+        } while (page <= lastPage);
+        setStores(all);
+      } catch (e) {
+        toast({ variant: 'destructive', title: 'Error loading stores', description: formatLaravelError(e) });
+      }
+      setLoading(false);
+      return;
+    }
+
     const { data: storesData, error } = await supabase
       .from('stores')
       .select('*')
@@ -109,38 +148,31 @@ export function AdminStoresPanel() {
     setProcessing(true);
 
     try {
-      if (actionType === 'suspend') {
-        await supabase
-          .from('stores')
-          .update({ is_active: false })
-          .eq('id', selectedStore.id);
+      if (isLaravelAuthEnabled() && actionType !== 'delete') {
+        await laravelApiJson(`/api/v1/admin/stores/${selectedStore.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ is_active: actionType === 'activate' }),
+        });
+        toast({ title: actionType === 'suspend' ? 'Store suspended' : 'Store activated' });
+        fetchStores();
+      } else if (actionType === 'suspend') {
+        await supabase.from('stores').update({ is_active: false }).eq('id', selectedStore.id);
+        await supabase.from('activity_log').insert({ action: 'store_suspended', entity_type: 'store', entity_id: selectedStore.id, store_id: selectedStore.id, metadata: { store_name: selectedStore.name } });
         toast({ title: 'Store suspended' });
+        fetchStores();
       } else if (actionType === 'activate') {
-        await supabase
-          .from('stores')
-          .update({ is_active: true })
-          .eq('id', selectedStore.id);
+        await supabase.from('stores').update({ is_active: true }).eq('id', selectedStore.id);
+        await supabase.from('activity_log').insert({ action: 'store_activated', entity_type: 'store', entity_id: selectedStore.id, store_id: selectedStore.id, metadata: { store_name: selectedStore.name } });
         toast({ title: 'Store activated' });
+        fetchStores();
       } else if (actionType === 'delete') {
-        await supabase
-          .from('stores')
-          .delete()
-          .eq('id', selectedStore.id);
+        await supabase.from('stores').delete().eq('id', selectedStore.id);
+        await supabase.from('activity_log').insert({ action: 'store_deleted', entity_type: 'store', entity_id: selectedStore.id, store_id: selectedStore.id, metadata: { store_name: selectedStore.name } });
         toast({ title: 'Store deleted' });
+        fetchStores();
       }
-
-      // Log activity
-      await supabase.from('activity_log').insert({
-        action: actionType === 'suspend' ? 'store_suspended' : actionType === 'activate' ? 'store_activated' : 'store_deleted',
-        entity_type: 'store',
-        entity_id: selectedStore.id,
-        store_id: selectedStore.id,
-        metadata: { store_name: selectedStore.name },
-      });
-
-      fetchStores();
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Action failed' });
+      toast({ variant: 'destructive', title: 'Action failed', description: formatLaravelError(error) });
     } finally {
       setProcessing(false);
       setActionDialogOpen(false);

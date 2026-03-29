@@ -1,7 +1,16 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled, formatLaravelError } from '@/lib/laravelApi';
+import {
+  laravelCreateProduct,
+  laravelGetProduct,
+  laravelListCategories,
+  laravelPatchProduct,
+  laravelSyncProductVariants,
+  type VariantSyncInput,
+} from '@/lib/merchantApi';
 import { useSubscription } from '@/hooks/useSubscription';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -103,6 +112,7 @@ export function ProductForm() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(!!id);
+  const initialLaravelVariantIdsRef = useRef<string[]>([]);
 
   const isEditing = !!id;
   const isAtProductLimit = !isEditing && !subscription.isWithinProductLimit(productCount);
@@ -122,6 +132,19 @@ export function ProductForm() {
 
   async function fetchCategories() {
     if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        const rows = await laravelListCategories(store.id);
+        setCategories(
+          rows
+            .filter((c) => c.is_active)
+            .map((c) => ({ id: c.id, name: c.name, parent_id: c.parent_id })),
+        );
+      } catch {
+        setCategories([]);
+      }
+      return;
+    }
     const { data } = await supabase
       .from('categories')
       .select('id, name, parent_id')
@@ -133,6 +156,10 @@ export function ProductForm() {
 
   async function fetchLabels() {
     if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      setAvailableLabels([]);
+      return;
+    }
     const { data } = await supabase
       .from('product_labels')
       .select('id, name, color, background_color')
@@ -142,9 +169,84 @@ export function ProductForm() {
     setAvailableLabels(data || []);
   }
 
+  function priceFromApi(value: number | string | null | undefined): number | null {
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
+    return typeof value === 'number' ? value : parseFloat(value);
+  }
+
   async function fetchProduct() {
     if (!store || !id) return;
-    
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        const data = await laravelGetProduct(store.id, id);
+        setForm({
+          name: data.name,
+          description: data.description || '',
+          short_description: data.short_description || '',
+          price: String(priceFromApi(data.price) ?? ''),
+          compare_at_price: data.compare_at_price != null ? String(priceFromApi(data.compare_at_price) ?? '') : '',
+          cost_price: data.cost_price != null ? String(priceFromApi(data.cost_price) ?? '') : '',
+          sku: data.sku || '',
+          barcode: data.barcode || '',
+          quantity: String(data.quantity ?? 0),
+          weight: data.weight != null ? String(priceFromApi(data.weight) ?? '') : '',
+          is_active: data.is_active,
+          is_featured: data.is_featured,
+          track_quantity: data.track_quantity ?? true,
+          allow_backorder: data.allow_backorder ?? false,
+          meta_title: data.meta_title || '',
+          meta_description: data.meta_description || '',
+          custom_slug: data.slug || '',
+          tags: (data.tags as string[] | null)?.join(', ') || '',
+          category_id: data.category_id || '',
+          countdown_ends_at: data.countdown_ends_at ? data.countdown_ends_at.split('T')[0] : '',
+          countdown_text: data.countdown_text || '',
+          seo_keywords: (data.seo_keywords as string[] | null)?.join(', ') || '',
+        });
+        setImages(Array.isArray(data.images) ? (data.images as string[]) : []);
+        setInfoSections((data.info_sections as unknown as InfoSection[]) || []);
+        const catIds =
+          data.all_category_ids && data.all_category_ids.length > 0
+            ? data.all_category_ids
+            : data.category_id
+              ? [data.category_id]
+              : [];
+        setSelectedCategories(catIds);
+        setSelectedLabels([]);
+        if (data.variants && data.variants.length > 0) {
+          setVariants(
+            data.variants.map((v) => ({
+              id: v.id,
+              name: v.name,
+              sku: v.sku || '',
+              price: priceFromApi(v.price as number | string | null),
+              compare_at_price: priceFromApi(v.compare_at_price as number | string | null),
+              quantity: v.quantity,
+              is_active: v.is_active,
+              options: (v.options as Record<string, string>) || {},
+              images: (v.images as string[]) || [],
+            })),
+          );
+          initialLaravelVariantIdsRef.current = data.variants.map((v) => v.id);
+        } else {
+          setVariants([]);
+          initialLaravelVariantIdsRef.current = [];
+        }
+        setLoading(false);
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Product not found',
+          description: formatLaravelError(e),
+        });
+        navigate('/dashboard/products');
+      }
+      return;
+    }
+
     const { data, error } = await supabase
       .from('products')
       .select('*')
@@ -222,7 +324,8 @@ export function ProductForm() {
         images: (v.images as string[]) || [],
       })));
     }
-    
+
+    initialLaravelVariantIdsRef.current = [];
     setLoading(false);
   }
 
@@ -232,6 +335,32 @@ export function ProductForm() {
 
     setUploading(true);
     const newImages: string[] = [];
+
+    if (isLaravelAuthEnabled()) {
+      for (const file of Array.from(files)) {
+        if (!file.type.startsWith('image/')) {
+          continue;
+        }
+        if (file.size > 1_500_000) {
+          toast({
+            variant: 'destructive',
+            title: 'Image too large',
+            description: 'Use images under 1.5MB, or paste an image URL in the API until file storage is enabled.',
+          });
+          continue;
+        }
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error('read failed'));
+          reader.readAsDataURL(file);
+        });
+        newImages.push(dataUrl);
+      }
+      setImages([...images, ...newImages]);
+      setUploading(false);
+      return;
+    }
 
     for (const file of Array.from(files)) {
       const fileExt = file.name.split('.').pop();
@@ -336,6 +465,102 @@ export function ProductForm() {
 
     // Auto-generate SKU if not provided
     const productSKU = form.sku.trim() || generateSKU();
+
+    if (isLaravelAuthEnabled()) {
+      const categoryIds =
+        selectedCategories.length > 0
+          ? selectedCategories
+          : form.category_id
+            ? [form.category_id]
+            : [];
+
+      const productPayload: Record<string, unknown> = {
+        name: form.name.trim(),
+        slug: seoSlug,
+        description: form.description || null,
+        short_description: form.short_description || null,
+        price: parseFloat(form.price),
+        compare_at_price: form.compare_at_price ? parseFloat(form.compare_at_price) : null,
+        cost_price: form.cost_price ? parseFloat(form.cost_price) : null,
+        sku: productSKU,
+        barcode: form.barcode || null,
+        quantity: parseInt(form.quantity, 10) || 0,
+        weight: form.weight ? parseFloat(form.weight) : null,
+        is_active: form.is_active,
+        is_featured: form.is_featured,
+        track_quantity: form.track_quantity,
+        allow_backorder: form.allow_backorder,
+        meta_title: form.meta_title || null,
+        meta_description: form.meta_description || null,
+        tags: form.tags ? form.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
+        seo_keywords: form.seo_keywords
+          ? form.seo_keywords.split(',').map((t) => t.trim()).filter(Boolean)
+          : [],
+        images,
+        info_sections: JSON.parse(JSON.stringify(infoSections)),
+        countdown_ends_at: form.countdown_ends_at
+          ? new Date(form.countdown_ends_at).toISOString()
+          : null,
+        countdown_text: form.countdown_text || null,
+      };
+
+      if (categoryIds.length > 0) {
+        productPayload.category_ids = categoryIds;
+      } else if (isEditing) {
+        productPayload.category_ids = [];
+      }
+
+      try {
+        let productId = id;
+        if (isEditing && id) {
+          await laravelPatchProduct(store.id, id, productPayload);
+          toast({ title: 'Product updated' });
+        } else {
+          productId = await laravelCreateProduct(store.id, productPayload);
+          toast({ title: 'Product created' });
+        }
+
+        if (productId) {
+          const variantInputs: VariantSyncInput[] = variants.map((v) => ({
+            id: v.id,
+            name: v.name,
+            sku: v.sku || '',
+            price:
+              v.price === null || v.price === undefined
+                ? null
+                : typeof v.price === 'number'
+                  ? v.price
+                  : parseFloat(String(v.price)),
+            compare_at_price:
+              v.compare_at_price === null || v.compare_at_price === undefined
+                ? null
+                : typeof v.compare_at_price === 'number'
+                  ? v.compare_at_price
+                  : parseFloat(String(v.compare_at_price)),
+            quantity: v.quantity,
+            is_active: v.is_active,
+            options: v.options || {},
+            images: v.images || [],
+          }));
+          await laravelSyncProductVariants(
+            store.id,
+            productId,
+            variantInputs,
+            isEditing ? initialLaravelVariantIdsRef.current : [],
+          );
+        }
+
+        navigate('/dashboard/products');
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: isEditing ? 'Error updating product' : 'Error creating product',
+          description: formatLaravelError(e),
+        });
+      }
+      setSaving(false);
+      return;
+    }
 
     const productData = {
       store_id: store.id,

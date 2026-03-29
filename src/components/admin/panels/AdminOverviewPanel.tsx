@@ -1,17 +1,19 @@
 // Admin Overview Panel - Platform Summary
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled, laravelApiJson, formatLaravelError } from '@/lib/laravelApi';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { 
+import {
   Users, Store, CreditCard, ShoppingCart, TrendingUp, TrendingDown,
   AlertCircle, Bell, ArrowRight, DollarSign, Package, Activity,
-  CheckCircle, Clock, XCircle
+  CheckCircle, Clock, XCircle, Loader2
 } from 'lucide-react';
 import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
+import { useToast } from '@/hooks/use-toast';
 
 interface PlatformStats {
   totalUsers: number;
@@ -42,14 +44,15 @@ interface PendingInvoice {
   invoice_number: string;
   amount: number;
   status: string;
-  payment_reference: string | null;
+  payment_reference?: string;
+  created_at: string;
   store_id: string;
   store_name?: string;
-  created_at: string;
 }
 
 export function AdminOverviewPanel() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
@@ -63,6 +66,58 @@ export function AdminOverviewPanel() {
 
   async function fetchPlatformData() {
     setLoading(true);
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        const res = await laravelApiJson<{ data: Record<string, unknown> }>('/api/v1/admin/overview');
+        const d = res.data;
+        const pendingPayments = (d.pending_invoices_count as number) ?? 0;
+        const trialSubscriptions = (d.trial_subscriptions as number) ?? 0;
+
+        setStats({
+          totalUsers: (d.users_count as number) ?? 0,
+          totalStores: (d.stores_count as number) ?? 0,
+          activeStores: (d.active_stores_count as number) ?? 0,
+          totalOrders: (d.total_orders as number) ?? 0,
+          totalRevenue: (d.total_revenue as number) ?? 0,
+          monthlyRevenue: (d.monthly_revenue as number) ?? 0,
+          activeSubscriptions: (d.active_subscriptions as number) ?? 0,
+          trialSubscriptions,
+          pendingPayments,
+          newUsersToday: (d.new_users_today as number) ?? 0,
+          newStoresToday: (d.new_stores_today as number) ?? 0,
+          newOrdersToday: (d.new_orders_today as number) ?? 0,
+        });
+
+        const alertList: Alert[] = [];
+        if (pendingPayments > 0) {
+          alertList.push({
+            id: 'pending-payments',
+            type: 'warning',
+            title: `${pendingPayments} pending payment${pendingPayments > 1 ? 's' : ''}`,
+            description: 'Payment submissions awaiting verification',
+            action: 'Review',
+            actionUrl: '/admin/subscriptions',
+          });
+        }
+        if (trialSubscriptions > 5) {
+          alertList.push({
+            id: 'trials',
+            type: 'info',
+            title: `${trialSubscriptions} stores on trial`,
+            description: 'Consider outreach to convert trials',
+          });
+        }
+        setAlerts(alertList);
+        setRecentActivity((d.recent_activity as any[]) ?? []);
+        setPendingInvoices((d.pending_invoices as PendingInvoice[]) ?? []);
+      } catch (e) {
+        toast({ variant: 'destructive', title: 'Error loading overview', description: formatLaravelError(e) });
+      }
+      setLoading(false);
+      return;
+    }
+
     const today = new Date();
     const todayStart = new Date(today.setHours(0, 0, 0, 0)).toISOString();
     const monthStart = startOfMonth(new Date()).toISOString();
@@ -95,11 +150,11 @@ export function AdminOverviewPanel() {
       supabase.from('activity_log').select('*').order('created_at', { ascending: false }).limit(5),
       supabase
         .from('subscription_invoices')
-        .select('id, invoice_number, amount, status, payment_reference, store_id, created_at')
-        .in('status', ['pending', 'submitted', 'pending_verification', 'awaiting_verification'])
+        .select('id, invoice_number, amount, status, payment_reference, created_at, store_id')
         .not('payment_reference', 'is', null)
+        .in('status', ['pending', 'submitted', 'pending_verification', 'awaiting_verification'])
         .order('created_at', { ascending: false })
-        .limit(5),
+        .limit(6),
     ]);
 
     const stores = storesResult.data || [];
@@ -119,15 +174,18 @@ export function AdminOverviewPanel() {
     const userCount = userCountResult.count || 0;
     const newUsersToday = newUsersTodayResult.count || 0;
     const activityLogs = activityLogsResult.data || [];
-    const pendingInvoiceRows = pendingInvoicesResult.data || [];
-    const pendingStoreIds = Array.from(new Set(pendingInvoiceRows.map((inv) => inv.store_id)));
-    const { data: pendingStores } = pendingStoreIds.length
+    const rawPendingInvoices = pendingInvoicesResult.data || [];
+
+    const pendingStoreIds = Array.from(new Set(rawPendingInvoices.map((inv) => inv.store_id).filter(Boolean)));
+    const pendingStoresResult = pendingStoreIds.length
       ? await supabase.from('stores').select('id, name').in('id', pendingStoreIds)
       : { data: [] };
-    const pendingStoreMap = new Map((pendingStores || []).map((store) => [store.id, store.name]));
-    const enrichedPendingInvoices = pendingInvoiceRows.map((inv) => ({
+    const pendingStoreMap = new Map(
+      (pendingStoresResult.data || []).map((store) => [store.id, store.name])
+    );
+    const enrichedPendingInvoices = rawPendingInvoices.map((inv) => ({
       ...inv,
-      store_name: pendingStoreMap.get(inv.store_id) || 'Unknown',
+      store_name: pendingStoreMap.get(inv.store_id) || 'Unknown Store',
     }));
 
     setStats({
@@ -171,31 +229,68 @@ export function AdminOverviewPanel() {
     setLoading(false);
   }
 
-  const approvePendingInvoice = async (invoiceId: string) => {
+  const pendingReviewCount = useMemo(
+    () => pendingInvoices.filter((inv) => inv.payment_reference).length,
+    [pendingInvoices]
+  );
+
+  const handleApprovePayment = async (invoiceId: string) => {
     setProcessingInvoice(invoiceId);
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelApiJson(`/api/v1/admin/subscription-invoices/${invoiceId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'paid', paid_at: new Date().toISOString() }),
+        });
+        toast({ title: 'Payment approved' });
+        fetchPlatformData();
+      } catch (e) {
+        toast({ variant: 'destructive', title: 'Failed to approve payment', description: formatLaravelError(e) });
+      }
+      setProcessingInvoice(null);
+      return;
+    }
     const { error } = await supabase
       .from('subscription_invoices')
       .update({ status: 'paid', paid_at: new Date().toISOString() })
       .eq('id', invoiceId);
+
     if (error) {
-      setProcessingInvoice(null);
-      return;
+      toast({ variant: 'destructive', title: 'Failed to approve payment' });
+    } else {
+      toast({ title: 'Payment approved' });
+      fetchPlatformData();
     }
-    await fetchPlatformData();
     setProcessingInvoice(null);
   };
 
-  const rejectPendingInvoice = async (invoiceId: string) => {
+  const handleRejectPayment = async (invoiceId: string) => {
     setProcessingInvoice(invoiceId);
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelApiJson(`/api/v1/admin/subscription-invoices/${invoiceId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'rejected' }),
+        });
+        toast({ title: 'Payment rejected' });
+        fetchPlatformData();
+      } catch (e) {
+        toast({ variant: 'destructive', title: 'Failed to reject payment', description: formatLaravelError(e) });
+      }
+      setProcessingInvoice(null);
+      return;
+    }
     const { error } = await supabase
       .from('subscription_invoices')
       .update({ status: 'rejected' })
       .eq('id', invoiceId);
+
     if (error) {
-      setProcessingInvoice(null);
-      return;
+      toast({ variant: 'destructive', title: 'Failed to reject payment' });
+    } else {
+      toast({ title: 'Payment rejected' });
+      fetchPlatformData();
     }
-    await fetchPlatformData();
     setProcessingInvoice(null);
   };
 
@@ -313,61 +408,65 @@ export function AdminOverviewPanel() {
       )}
 
       {/* Pending Payments Review */}
-      {pendingInvoices.length > 0 && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <AlertCircle className="h-5 w-5 text-amber-600" />
-                Pending Payments
-              </CardTitle>
-              <CardDescription>Review submitted payment references from merchants</CardDescription>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-lg">Pending Payment Reviews</CardTitle>
+            <CardDescription>
+              {pendingReviewCount > 0
+                ? `${pendingReviewCount} submitted payment${pendingReviewCount > 1 ? 's' : ''} awaiting approval`
+                : 'No submitted payments awaiting approval'}
+            </CardDescription>
+          </div>
+          <Button variant="outline" onClick={() => navigate('/admin/subscriptions')}>
+            View All
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {pendingInvoices.length === 0 ? (
+            <div className="text-sm text-muted-foreground">
+              When merchants submit a payment reference, approvals will appear here.
             </div>
-            <Button variant="outline" onClick={() => navigate('/admin/subscriptions')}>
-              View all
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {pendingInvoices.map((invoice) => (
-              <div key={invoice.id} className="flex flex-col gap-3 rounded-lg border p-3 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <p className="font-medium">{invoice.store_name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {invoice.invoice_number} • Ref: {invoice.payment_reference}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Submitted {format(new Date(invoice.created_at), 'MMM d, h:mm a')}
-                  </p>
+          ) : (
+            <div className="space-y-3">
+              {pendingInvoices.map((inv) => (
+                <div key={inv.id} className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <div className="font-medium">{inv.store_name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {inv.invoice_number} • Ref: {inv.payment_reference || '—'} • {format(new Date(inv.created_at), 'MMM d, yyyy')}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="font-semibold">${inv.amount}</div>
+                    <Button
+                      size="sm"
+                      onClick={() => handleApprovePayment(inv.id)}
+                      disabled={processingInvoice === inv.id}
+                    >
+                      {processingInvoice === inv.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                      )}
+                      Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleRejectPayment(inv.id)}
+                      disabled={processingInvoice === inv.id}
+                    >
+                      <XCircle className="h-3 w-3 mr-1" />
+                      Reject
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold">${invoice.amount}</span>
-                  <Button
-                    size="sm"
-                    onClick={() => approvePendingInvoice(invoice.id)}
-                    disabled={processingInvoice === invoice.id}
-                  >
-                    {processingInvoice === invoice.id ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <CheckCircle className="h-3 w-3 mr-1" />
-                    )}
-                    Approve
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => rejectPendingInvoice(invoice.id)}
-                    disabled={processingInvoice === invoice.id}
-                  >
-                    <XCircle className="h-3 w-3 mr-1" />
-                    Reject
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Stats Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

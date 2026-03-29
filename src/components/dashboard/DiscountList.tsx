@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import {
+  formatLaravelError,
+  laravelCreateDiscount,
+  laravelDeleteDiscount,
+  laravelListDiscounts,
+  laravelUpdateDiscount,
+} from '@/lib/merchantApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -90,6 +98,45 @@ export function DiscountList() {
   async function fetchDiscounts() {
     if (!store) return;
 
+    if (isLaravelAuthEnabled()) {
+      try {
+        const rows = await laravelListDiscounts(store.id);
+        setDiscounts(
+          rows.map((d) => ({
+            id: d.id,
+            code: d.code,
+            description: (d.description as string | null) ?? null,
+            discount_type:
+              d.discount_type === 'fixed' ? 'fixed' : ('percentage' as const),
+            discount_value:
+              typeof d.discount_value === 'string'
+                ? parseFloat(d.discount_value)
+                : Number(d.discount_value),
+            minimum_order:
+              d.minimum_order != null
+                ? typeof d.minimum_order === 'string'
+                  ? parseFloat(d.minimum_order)
+                  : Number(d.minimum_order)
+                : null,
+            max_uses: (d.max_uses as number | null) ?? null,
+            used_count: Number(d.used_count ?? 0),
+            starts_at: (d.starts_at as string | null) ?? null,
+            ends_at: (d.ends_at as string | null) ?? null,
+            is_active: Boolean(d.is_active),
+            created_at: (d.created_at as string) ?? '',
+          })),
+        );
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error loading discounts',
+          description: formatLaravelError(e),
+        });
+      }
+      setLoading(false);
+      return;
+    }
+
     const { data, error } = await supabase
       .from('discount_codes')
       .select('*')
@@ -154,6 +201,35 @@ export function DiscountList() {
       is_active: form.is_active,
     };
 
+    if (isLaravelAuthEnabled()) {
+      const apiBody: Record<string, unknown> = {
+        code: data.code,
+        description: data.description,
+        discount_type: form.discount_type === 'percentage' ? 'percentage' : 'fixed',
+        discount_value: data.discount_value,
+        minimum_order: data.minimum_order,
+        max_uses: data.max_uses,
+        starts_at: data.starts_at,
+        ends_at: data.ends_at,
+        is_active: data.is_active,
+      };
+      try {
+        if (editingDiscount) {
+          await laravelUpdateDiscount(store.id, editingDiscount.id, apiBody);
+        } else {
+          await laravelCreateDiscount(store.id, apiBody);
+        }
+        toast({ title: editingDiscount ? 'Discount updated' : 'Discount created' });
+        setDialogOpen(false);
+        resetForm();
+        fetchDiscounts();
+      } catch (e) {
+        toast({ variant: 'destructive', title: 'Error', description: formatLaravelError(e) });
+      }
+      setSaving(false);
+      return;
+    }
+
     let error;
     if (editingDiscount) {
       ({ error } = await supabase.from('discount_codes').update(data).eq('id', editingDiscount.id));
@@ -173,6 +249,16 @@ export function DiscountList() {
   }
 
   async function toggleActive(id: string, current: boolean) {
+    if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelUpdateDiscount(store.id, id, { is_active: !current });
+        setDiscounts(discounts.map((d) => (d.id === id ? { ...d, is_active: !current } : d)));
+      } catch (e) {
+        toast({ variant: 'destructive', title: 'Error', description: formatLaravelError(e) });
+      }
+      return;
+    }
     const { error } = await supabase.from('discount_codes').update({ is_active: !current }).eq('id', id);
     if (!error) {
       setDiscounts(discounts.map(d => d.id === id ? { ...d, is_active: !current } : d));
@@ -180,7 +266,19 @@ export function DiscountList() {
   }
 
   async function confirmDelete() {
-    if (!deletingId) return;
+    if (!deletingId || !store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelDeleteDiscount(store.id, deletingId);
+        setDiscounts(discounts.filter((d) => d.id !== deletingId));
+        toast({ title: 'Discount deleted' });
+      } catch (e) {
+        toast({ variant: 'destructive', title: 'Error', description: formatLaravelError(e) });
+      }
+      setDeleteDialogOpen(false);
+      setDeletingId(null);
+      return;
+    }
     const { error } = await supabase.from('discount_codes').delete().eq('id', deletingId);
     if (error) {
       toast({ variant: 'destructive', title: 'Error', description: error.message });

@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import { formatLaravelError, laravelCreateStore } from '@/lib/laravelAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -50,6 +52,14 @@ export default function MerchantAuth() {
   }, [user, navigate]);
 
   const handleGoogleSignIn = async () => {
+    if (isLaravelAuthEnabled()) {
+      toast({
+        variant: 'destructive',
+        title: 'Google sign-in unavailable',
+        description: 'Use email and password while connected to the Laravel API.',
+      });
+      return;
+    }
     setIsGoogleLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -81,12 +91,15 @@ export default function MerchantAuth() {
     const { error } = await signIn(email, password);
 
     if (error) {
+      const invalidCreds =
+        error.message === 'Invalid login credentials' ||
+        error.message.toLowerCase().includes('credentials');
       toast({
         variant: 'destructive',
         title: 'Sign in failed',
-        description: error.message === 'Invalid login credentials' 
+        description: invalidCreds
           ? 'Invalid email or password. Please try again.'
-          : error.message
+          : error.message,
       });
     }
 
@@ -96,11 +109,12 @@ export default function MerchantAuth() {
   const handleAccountStep = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (password.length < 6) {
+    const minLen = isLaravelAuthEnabled() ? 8 : 6;
+    if (password.length < minLen) {
       toast({
         variant: 'destructive',
         title: 'Password too short',
-        description: 'Password must be at least 6 characters.'
+        description: `Password must be at least ${minLen} characters.`,
       });
       return;
     }
@@ -126,7 +140,8 @@ export default function MerchantAuth() {
     const { error, session } = await signUp(email, password, fullName);
 
     if (error) {
-      if (error.message.includes('already registered')) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes('already registered') || msg.includes('already been taken')) {
         toast({
           variant: 'destructive',
           title: 'Account exists',
@@ -154,8 +169,19 @@ export default function MerchantAuth() {
       source: source,
     });
 
-    // Store phone number in profile if provided
-    if (phone && session?.user) {
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelCreateStore({ name: storeName.trim() });
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Store creation failed',
+          description: formatLaravelError(e),
+        });
+        setIsLoading(false);
+        return;
+      }
+    } else if (phone && session?.user) {
       await supabase.from('profiles').upsert({
         user_id: session.user.id,
         email: email,
@@ -163,7 +189,7 @@ export default function MerchantAuth() {
         full_name: fullName,
       });
     }
-    
+
     // Auto sign-in after registration if no session yet
     if (!session) {
       await signIn(email, password);
@@ -329,8 +355,8 @@ export default function MerchantAuth() {
                 </div>
               )}
 
-              {/* Google Sign In - Only for account step */}
-              {step === 'account' && (
+              {/* Google Sign In — Supabase OAuth only (not wired for Laravel Sanctum yet) */}
+              {step === 'account' && !isLaravelAuthEnabled() && (
                 <>
                   <Button
                     type="button"

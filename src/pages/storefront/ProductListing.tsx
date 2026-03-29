@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import { storefrontGetStore, storefrontGetProducts, storefrontGetCategories } from '@/lib/laravelStorefront';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Product, Category } from '@/themes/types';
 import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
@@ -83,6 +85,50 @@ function ProductListingContent() {
   }, [store, themeId]);
 
   async function loadData() {
+    if (isLaravelAuthEnabled()) {
+      try {
+        const [s, cats, productsRes] = await Promise.all([
+          storefrontGetStore(storeSlug!),
+          storefrontGetCategories(storeSlug!),
+          storefrontGetProducts(storeSlug!, { per_page: 100, category: categorySlug }),
+        ]);
+
+        setStore({ id: s.id, name: s.name, slug: s.slug, logo_url: s.logo_url, settings: s.settings ?? {} });
+
+        const mappedCats = cats.map(c => ({
+          id: c.id, name: c.name, slug: c.slug,
+          image: c.image_url ?? undefined, description: c.description ?? undefined,
+        }));
+        setCategories(mappedCats);
+        if (categorySlug) {
+          const cat = mappedCats.find(c => c.slug === categorySlug);
+          if (cat) setCurrentCategory({ id: cat.id, name: cat.name, slug: cat.slug });
+        }
+
+        const mappedProducts = productsRes.data.map(p => ({
+          id: p.id, name: p.name, slug: p.slug, price: p.price,
+          compareAtPrice: p.compare_at_price ?? undefined,
+          images: Array.isArray(p.images) ? p.images : [],
+          tags: p.tags ?? [], category: p.category_id ?? undefined,
+          shortDescription: p.short_description ?? undefined,
+        }));
+
+        if (mappedProducts.length > 0) {
+          setProducts(mappedProducts);
+          const prices = mappedProducts.map(p => p.price);
+          const max = Math.ceil(Math.max(...prices) / 50) * 50 + 50;
+          setMaxPrice(max);
+          setPriceRange([0, max]);
+        } else {
+          setProducts([]);
+        }
+      } catch {
+        // store not found
+      }
+      setLoading(false);
+      return;
+    }
+
     const { data: storeData } = await supabase
       .from('stores')
       .select('id, name, slug, logo_url, settings')
@@ -145,7 +191,7 @@ function ProductListingContent() {
         shortDescription: p.short_description || undefined,
       }));
       setProducts(mappedProducts);
-      
+
       // Set price range based on products
       const prices = productsData.map(p => p.price);
       const max = Math.ceil(Math.max(...prices) / 50) * 50 + 50;
@@ -158,7 +204,7 @@ function ProductListingContent() {
         .select('id', { count: 'exact', head: true })
         .eq('store_id', storeData.id)
         .eq('is_active', true);
-      
+
       if (count && count > 0) {
         // Store has products, but not in this category - show empty state, no demos
         setProducts([]);

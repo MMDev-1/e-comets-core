@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useStore } from '@/hooks/useStore';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { DashboardOverview } from '@/components/dashboard/DashboardOverview';
@@ -42,6 +44,7 @@ import { Loader2 } from 'lucide-react';
 
 export default function Dashboard() {
   const { user, loading: authLoading } = useAuth();
+  const { stores, loading: storeLoading } = useStore();
   const navigate = useNavigate();
   const location = useLocation();
   const [hasStore, setHasStore] = useState<boolean | null>(null);
@@ -59,7 +62,24 @@ export default function Dashboard() {
   useEffect(() => {
     async function checkStoreAndRole() {
       if (!user) return;
-      
+
+      if (isLaravelAuthEnabled()) {
+        const roles =
+          (user.user_metadata as { laravel_roles?: string[] } | undefined)?.laravel_roles ?? [];
+        if (roles.includes('admin')) {
+          setIsAdmin(true);
+          setLoading(false);
+          navigate('/admin');
+          return;
+        }
+        setIsAdmin(false);
+        if (!storeLoading) {
+          setHasStore(stores.length > 0);
+          setLoading(false);
+        }
+        return;
+      }
+
       const { data: adminRole } = await supabase
         .from('user_roles')
         .select('role')
@@ -74,20 +94,20 @@ export default function Dashboard() {
         return;
       }
 
-      const { data: stores } = await supabase
+      const { data: storesData } = await supabase
         .from('stores')
         .select('id')
         .eq('owner_id', user.id)
         .limit(1);
 
-      setHasStore(stores && stores.length > 0);
+      setHasStore(!!storesData && storesData.length > 0);
       setLoading(false);
     }
 
     if (user) {
-      checkStoreAndRole();
+      void checkStoreAndRole();
     }
-  }, [user, navigate]);
+  }, [user, navigate, storeLoading, stores.length]);
 
   if (authLoading || loading) {
     return (

@@ -2,6 +2,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import { storefrontGetOrder } from '@/lib/laravelStorefront';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -76,6 +78,33 @@ export default function OrderConfirmation() {
   }, [order, themeId]);
 
   async function fetchOrder() {
+    if (isLaravelAuthEnabled()) {
+      try {
+        const o = await storefrontGetOrder(storeSlug!, orderId!);
+        setOrder({
+          id: o.id,
+          order_number: o.order_number,
+          status: o.status,
+          total: o.total,
+          subtotal: o.subtotal,
+          shipping_amount: o.shipping_amount,
+          discount_amount: o.discount_amount,
+          tax_amount: o.tax_amount,
+          currency: o.currency,
+          created_at: o.created_at,
+          shipping_address: o.shipping_address,
+          payment_method: o.payment_method,
+          shipping_method_id: o.shipping_method_id,
+          store: o.store,
+        });
+        setOrderItems(o.items || []);
+      } catch {
+        // order not found
+      }
+      setLoading(false);
+      return;
+    }
+
     const { data: orderData, error } = await supabase
       .from('orders')
       .select(`
@@ -108,7 +137,7 @@ export default function OrderConfirmation() {
         .select('id, name, estimated_days_min, estimated_days_max')
         .eq('id', orderData.shipping_method_id)
         .single();
-      
+
       if (shippingData) setShippingMethod(shippingData);
     }
 

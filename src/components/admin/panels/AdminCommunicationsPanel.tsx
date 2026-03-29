@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Mail, Send, Users, Search, RefreshCw } from 'lucide-react';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
 
 interface AdminUser {
   id: string;
@@ -90,6 +91,21 @@ export function AdminCommunicationsPanel() {
   async function fetchUsers() {
     setLoading(true);
     try {
+      if (isLaravelAuthEnabled()) {
+        const res = await laravelApiJson<{
+          data: Array<{ id: string; name: string; email: string; roles: string[] }>;
+        }>('/api/v1/admin/users?per_page=100');
+
+        const mapped = res.data.map((u) => ({
+          id: u.id,
+          email: u.email,
+          full_name: u.name || null,
+          roles: Array.isArray(u.roles) ? u.roles : [],
+        }));
+        setUsers(mapped);
+        return;
+      }
+
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
         toast({ variant: 'destructive', title: 'Not authenticated' });
@@ -172,13 +188,34 @@ export function AdminCommunicationsPanel() {
       toast({ variant: 'destructive', title: 'Subject and message are required' });
       return;
     }
-    if (selectedUserIds.size === 0) {
+    if (!isLaravelAuthEnabled() && selectedUserIds.size === 0) {
       toast({ variant: 'destructive', title: 'Select at least one recipient' });
       return;
     }
 
     setSending(true);
     try {
+      if (isLaravelAuthEnabled()) {
+        const audience = roleFilter === 'merchants' ? 'merchants' : 'all_users';
+        const res = await laravelApiJson<{ data: { queued: number; audience: string } }>(
+          '/api/v1/admin/communications/broadcast',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              subject,
+              body: message,
+              audience,
+            }),
+          },
+        );
+        toast({
+          title: 'Broadcast queued',
+          description: `Queued ${res.data.queued} emails (${res.data.audience}).`,
+        });
+        setSelectedUserIds(new Set());
+        return;
+      }
+
       const recipients = users
         .filter((u) => selectedUserIds.has(u.id))
         .map((u) => u.email)

@@ -1,6 +1,14 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import {
+  formatLaravelError,
+  laravelGetCustomer,
+  laravelListCustomers,
+  laravelListOrders,
+  type LaravelCustomerRow,
+} from '@/lib/merchantApi';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -109,6 +117,27 @@ interface Order {
   discount_amount: number;
   created_at: string;
   items_count?: number;
+}
+
+function mapLaravelCustomerRow(row: LaravelCustomerRow): Customer {
+  const spent =
+    typeof row.total_spent === 'string' ? parseFloat(row.total_spent) || 0 : row.total_spent ?? 0;
+  const orders =
+    typeof row.total_orders === 'string' ? parseInt(String(row.total_orders), 10) : row.total_orders ?? 0;
+  return {
+    id: row.id,
+    email: row.email,
+    first_name: row.first_name,
+    last_name: row.last_name,
+    phone: row.phone ?? null,
+    notes: row.notes ?? null,
+    accepts_marketing: row.accepts_marketing ?? false,
+    total_orders: orders,
+    total_spent: spent,
+    created_at: row.created_at ?? '',
+    updated_at: row.updated_at ?? row.created_at ?? '',
+    tags: Array.isArray(row.tags) ? row.tags : [],
+  };
 }
 
 interface Address {
@@ -289,6 +318,21 @@ export function CustomerList() {
     if (!store) return;
     setLoading(true);
 
+    if (isLaravelAuthEnabled()) {
+      try {
+        const rows = await laravelListCustomers(store.id);
+        setCustomers(rows.map(mapLaravelCustomerRow));
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error loading customers',
+          description: formatLaravelError(e),
+        });
+      }
+      setLoading(false);
+      return;
+    }
+
     const { data, error } = await supabase
       .from('customers')
       .select('*')
@@ -305,6 +349,11 @@ export function CustomerList() {
 
   async function fetchSegments() {
     if (!store) return;
+
+    if (isLaravelAuthEnabled()) {
+      setSegments([]);
+      return;
+    }
 
     const { data, error } = await supabase
       .from('customer_segments')
@@ -323,6 +372,42 @@ export function CustomerList() {
     setCustomerAddresses([]);
     setCustomerActivities([]);
     setCustomerSegments([]);
+
+    if (!store) {
+      setLoadingDetails(false);
+      return;
+    }
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelGetCustomer(store.id, customerId);
+        const allOrders = await laravelListOrders(store.id);
+        const forCustomer = allOrders.filter((o) => o.customer_id === customerId);
+        const num = (v: number | string | null | undefined) =>
+          v === null || v === undefined ? 0 : typeof v === 'string' ? parseFloat(v) || 0 : v;
+        setCustomerOrders(
+          forCustomer.map((o) => ({
+            id: o.id,
+            order_number: o.order_number,
+            status: o.status,
+            total: num(o.total),
+            subtotal: num(o.subtotal ?? o.total),
+            shipping_amount: num(o.shipping_amount),
+            discount_amount: num(o.discount_amount),
+            created_at: o.created_at ?? '',
+            items_count: o.items?.length ?? 0,
+          })),
+        );
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error loading customer',
+          description: formatLaravelError(e),
+        });
+      }
+      setLoadingDetails(false);
+      return;
+    }
 
     // Fetch orders, addresses, activities, and segment assignments in parallel
     const [ordersRes, addressesRes, activitiesRes, segmentsRes] = await Promise.all([
@@ -382,7 +467,10 @@ export function CustomerList() {
     metadata?: any
   ) => {
     if (!store) return;
-    
+    if (isLaravelAuthEnabled()) {
+      return;
+    }
+
     await supabase.from('customer_activities').insert({
       customer_id: customerId,
       store_id: store.id,
@@ -668,7 +756,16 @@ export function CustomerList() {
 
   async function runAutoAssignment(segment: CustomerSegment) {
     if (!store) return;
-    
+
+    if (isLaravelAuthEnabled()) {
+      toast({
+        variant: 'destructive',
+        title: 'Not available',
+        description: 'Customer segments are not synced with Laravel yet.',
+      });
+      return;
+    }
+
     const conditions = Array.isArray(segment.conditions) ? segment.conditions as SegmentCondition[] : [];
     if (conditions.length === 0) {
       toast({ variant: 'destructive', title: 'No conditions defined', description: 'Add conditions to auto-assign customers' });
@@ -765,6 +862,15 @@ export function CustomerList() {
       return;
     }
 
+    if (isLaravelAuthEnabled()) {
+      toast({
+        variant: 'destructive',
+        title: 'Not available',
+        description: 'Creating and editing customers from the dashboard requires a future API update.',
+      });
+      return;
+    }
+
     setSaving(true);
     const data = {
       store_id: store.id,
@@ -805,6 +911,15 @@ export function CustomerList() {
   async function handleSegmentSave() {
     if (!store || !segmentForm.name.trim()) {
       toast({ variant: 'destructive', title: 'Segment name is required' });
+      return;
+    }
+
+    if (isLaravelAuthEnabled()) {
+      toast({
+        variant: 'destructive',
+        title: 'Not available',
+        description: 'Customer segments are not synced with Laravel yet.',
+      });
       return;
     }
 
@@ -865,7 +980,16 @@ export function CustomerList() {
 
   async function handleDelete(id: string) {
     if (!confirm('Are you sure you want to delete this customer? This action cannot be undone and will remove all associated data.')) return;
-    
+
+    if (isLaravelAuthEnabled()) {
+      toast({
+        variant: 'destructive',
+        title: 'Not available',
+        description: 'Deleting customers is not exposed on the Laravel API yet.',
+      });
+      return;
+    }
+
     setDeleting(id);
     const { error } = await supabase.from('customers').delete().eq('id', id);
     
@@ -881,7 +1005,16 @@ export function CustomerList() {
 
   async function handleDeleteSegment(id: string) {
     if (!confirm('Are you sure you want to delete this segment? Customers will be unassigned from it.')) return;
-    
+
+    if (isLaravelAuthEnabled()) {
+      toast({
+        variant: 'destructive',
+        title: 'Not available',
+        description: 'Customer segments are not synced with Laravel yet.',
+      });
+      return;
+    }
+
     setDeleting(id);
     const { error } = await supabase.from('customer_segments').delete().eq('id', id);
     
@@ -896,7 +1029,16 @@ export function CustomerList() {
 
   async function toggleSegmentAssignment(segmentId: string) {
     if (!selectedCustomer) return;
-    
+
+    if (isLaravelAuthEnabled()) {
+      toast({
+        variant: 'destructive',
+        title: 'Not available',
+        description: 'Customer segments are not synced with Laravel yet.',
+      });
+      return;
+    }
+
     const isAssigned = customerSegments.includes(segmentId);
     
     if (isAssigned) {

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { format, formatDistanceToNow, subDays } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
 
 interface ActivityLog {
   id: string;
@@ -71,6 +72,37 @@ export function AdminActivityPanel() {
   async function fetchLogs() {
     setLoading(true);
     const startDate = subDays(new Date(), parseInt(dateFilter)).toISOString();
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        const qs = new URLSearchParams({ per_page: '200', from: startDate });
+        if (categoryFilter !== 'all') qs.set('entity_type', categoryFilter);
+        const res = await laravelApiJson<{
+          data: Array<{
+            id: string;
+            action: string;
+            entity_type: string;
+            entity_id: string | null;
+            actor_id: string | null;
+            actor_role: string | null;
+            store_id: string | null;
+            store?: { name: string } | null;
+            metadata: unknown;
+            ip_address: unknown;
+            user_agent: string | null;
+            created_at: string | null;
+          }>;
+        }>(`/api/v1/admin/activity?${qs}`);
+        setLogs(res.data.map(l => ({
+          ...l,
+          store_name: (l.store as { name: string } | null | undefined)?.name,
+        })));
+      } catch {
+        toast({ variant: 'destructive', title: 'Error loading activity logs' });
+      }
+      setLoading(false);
+      return;
+    }
 
     const { data, error } = await supabase
       .from('activity_log')

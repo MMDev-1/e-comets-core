@@ -2,6 +2,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import { storefrontGetStore, storefrontGetProduct, storefrontGetProducts, storefrontGetCategories } from '@/lib/laravelStorefront';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Product, Category, ProductVariant } from '@/themes/types';
 import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
@@ -65,7 +67,73 @@ function ProductDetailContent() {
 
   async function loadData() {
     setLoading(true);
-    
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        const [s, cats, p] = await Promise.all([
+          storefrontGetStore(storeSlug!),
+          storefrontGetCategories(storeSlug!),
+          storefrontGetProduct(storeSlug!, productSlug!),
+        ]);
+
+        setStore({
+          id: s.id,
+          name: s.name,
+          slug: s.slug,
+          logo_url: s.logo_url,
+          settings: s.settings ?? {},
+        });
+
+        setCategories(cats.map(c => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+          image: c.image_url ?? undefined,
+        })));
+
+        setProduct({
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          price: p.price,
+          compareAtPrice: p.compare_at_price ?? undefined,
+          images: Array.isArray(p.images) ? p.images : [],
+          description: p.description ?? undefined,
+          shortDescription: p.short_description ?? undefined,
+          tags: p.tags ?? [],
+          category: p.category_id ?? undefined,
+        });
+
+        if (p.variants && p.variants.length > 0) {
+          setVariants(p.variants.map(v => ({
+            id: v.id,
+            name: v.name,
+            price: v.price ?? undefined,
+            sku: v.sku ?? undefined,
+            quantity: v.quantity,
+            options: v.options ?? undefined,
+            image: v.image_url ?? undefined,
+          })));
+        }
+
+        // Related products: fetch and exclude current
+        const related = await storefrontGetProducts(storeSlug!, { per_page: 5 });
+        const filtered = related.data.filter(r => r.id !== p.id).slice(0, 4);
+        setRelatedProducts(filtered.map(r => ({
+          id: r.id,
+          name: r.name,
+          slug: r.slug,
+          price: r.price,
+          compareAtPrice: r.compare_at_price ?? undefined,
+          images: Array.isArray(r.images) ? r.images : [],
+        })));
+      } catch {
+        // product/store not found
+      }
+      setLoading(false);
+      return;
+    }
+
     const { data: storeData } = await supabase
       .from('stores')
       .select('id, name, slug, logo_url, settings')

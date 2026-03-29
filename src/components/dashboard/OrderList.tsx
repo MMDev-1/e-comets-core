@@ -2,6 +2,13 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import {
+  formatLaravelError,
+  laravelListOrders,
+  laravelPatchOrder,
+  type LaravelOrderRow,
+} from '@/lib/merchantApi';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -52,6 +59,53 @@ interface Order {
   order_items: OrderItem[];
 }
 
+function orderAmount(value: number | string | undefined): number {
+  if (value === undefined) {
+    return 0;
+  }
+  return typeof value === 'string' ? parseFloat(value) || 0 : value;
+}
+
+function customerFromLaravelOrder(o: LaravelOrderRow): Order['customer'] {
+  if (o.customer) {
+    return {
+      first_name: o.customer.first_name,
+      last_name: o.customer.last_name,
+      email: o.customer.email,
+      phone: o.customer.phone,
+    };
+  }
+  const addr = o.shipping_address;
+  if (addr && typeof addr === 'object') {
+    const email = typeof addr.email === 'string' ? addr.email : '';
+    const first = typeof addr.first_name === 'string' ? addr.first_name : null;
+    const last = typeof addr.last_name === 'string' ? addr.last_name : null;
+    const phone = typeof addr.phone === 'string' ? addr.phone : null;
+    if (email || first || last) {
+      return { first_name: first, last_name: last, email: email || '—', phone };
+    }
+  }
+  return null;
+}
+
+function mapLaravelOrderToRow(o: LaravelOrderRow): Order {
+  return {
+    id: o.id,
+    order_number: o.order_number,
+    status: o.status as Order['status'],
+    total: orderAmount(o.total),
+    created_at: o.created_at ?? '',
+    paid_at: o.paid_at,
+    customer: customerFromLaravelOrder(o),
+    order_items: (o.items ?? []).map((item) => ({
+      name: item.name,
+      quantity: item.quantity,
+      unit_price: orderAmount(item.unit_price),
+      sku: item.sku,
+    })),
+  };
+}
+
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
   confirmed: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
@@ -82,6 +136,21 @@ export function OrderList() {
   async function fetchOrders() {
     if (!store) return;
 
+    if (isLaravelAuthEnabled()) {
+      try {
+        const rows = await laravelListOrders(store.id);
+        setOrders(rows.map(mapLaravelOrderToRow));
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error loading orders',
+          description: formatLaravelError(e),
+        });
+      }
+      setLoading(false);
+      return;
+    }
+
     const { data, error } = await supabase
       .from('orders')
       .select(`
@@ -101,8 +170,27 @@ export function OrderList() {
   }
 
   async function updateStatus(orderId: string, newStatus: string) {
+    if (!store) return;
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelPatchOrder(store.id, orderId, { status: newStatus });
+        setOrders(
+          orders.map((o) => (o.id === orderId ? { ...o, status: newStatus as Order['status'] } : o)),
+        );
+        toast({ title: 'Order updated' });
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error updating order',
+          description: formatLaravelError(e),
+        });
+      }
+      return;
+    }
+
     const updateData: Record<string, unknown> = { status: newStatus };
-    
+
     if (newStatus === 'shipped') updateData.shipped_at = new Date().toISOString();
     if (newStatus === 'delivered') updateData.delivered_at = new Date().toISOString();
     if (newStatus === 'canceled') updateData.canceled_at = new Date().toISOString();
@@ -117,8 +205,7 @@ export function OrderList() {
     } else {
       setOrders(orders.map(o => o.id === orderId ? { ...o, status: newStatus as Order['status'] } : o));
       toast({ title: 'Order updated' });
-      
-      // Send status update email
+
       try {
         await supabase.functions.invoke('send-order-email', {
           body: { orderId, type: 'status_update', newStatus }
@@ -149,11 +236,35 @@ export function OrderList() {
   };
 
   async function bulkUpdateStatus(newStatus: string) {
-    if (selectedOrders.size === 0) return;
-    
+    if (selectedOrders.size === 0 || !store) return;
+
     setBulkUpdating(true);
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        for (const id of selectedOrders) {
+          await laravelPatchOrder(store.id, id, { status: newStatus });
+        }
+        setOrders(
+          orders.map((o) =>
+            selectedOrders.has(o.id) ? { ...o, status: newStatus as Order['status'] } : o,
+          ),
+        );
+        toast({ title: `${selectedOrders.size} orders updated to ${newStatus}` });
+        setSelectedOrders(new Set());
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error updating orders',
+          description: formatLaravelError(e),
+        });
+      }
+      setBulkUpdating(false);
+      return;
+    }
+
     const updateData: Record<string, unknown> = { status: newStatus };
-    
+
     if (newStatus === 'shipped') updateData.shipped_at = new Date().toISOString();
     if (newStatus === 'delivered') updateData.delivered_at = new Date().toISOString();
     if (newStatus === 'canceled') updateData.canceled_at = new Date().toISOString();
@@ -276,8 +387,10 @@ export function OrderList() {
   }
 
   const filteredOrders = orders.filter(order => {
-    const matchesSearch = order.order_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.customer?.email.toLowerCase().includes(searchQuery.toLowerCase());
+    const q = searchQuery.toLowerCase();
+    const matchesSearch =
+      order.order_number.toLowerCase().includes(q) ||
+      (order.customer?.email?.toLowerCase().includes(q) ?? false);
     const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
     return matchesSearch && matchesStatus;
   });

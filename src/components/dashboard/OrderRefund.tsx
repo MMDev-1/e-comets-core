@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import { formatLaravelError, laravelPatchOrder } from '@/lib/merchantApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,6 +54,7 @@ export function OrderRefund({
   refundedAt,
   onRefundComplete,
 }: OrderRefundProps) {
+  const { store } = useStore();
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -77,6 +81,35 @@ export function OrderRefund({
 
     const status = refundAmt >= orderTotal ? 'full' : 'partial';
 
+    if (isLaravelAuthEnabled()) {
+      if (!store) {
+        toast({ variant: 'destructive', title: 'Store not loaded' });
+        setProcessing(false);
+        return;
+      }
+      try {
+        await laravelPatchOrder(store.id, orderId, {
+          status: 'refunded',
+          status_note: form.reason.trim(),
+          refund_status: status,
+          refund_amount: refundAmt,
+          refund_reason: form.reason.trim(),
+          refunded_at: new Date().toISOString(),
+        });
+        toast({ title: 'Refund processed successfully' });
+        setDialogOpen(false);
+        onRefundComplete();
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error processing refund',
+          description: formatLaravelError(e),
+        });
+      }
+      setProcessing(false);
+      return;
+    }
+
     const { error } = await supabase
       .from('orders')
       .update({
@@ -92,8 +125,7 @@ export function OrderRefund({
       toast({ variant: 'destructive', title: 'Error processing refund', description: error.message });
     } else {
       toast({ title: 'Refund processed successfully' });
-      
-      // Send refund notification email
+
       try {
         await supabase.functions.invoke('send-order-email', {
           body: { orderId, type: 'refund', refundAmount: refundAmt, refundReason: form.reason.trim() }
@@ -101,7 +133,7 @@ export function OrderRefund({
       } catch (emailError) {
         console.error('Failed to send refund email:', emailError);
       }
-      
+
       setDialogOpen(false);
       onRefundComplete();
     }

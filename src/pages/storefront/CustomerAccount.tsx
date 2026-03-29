@@ -2,6 +2,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import { storefrontGetStore } from '@/lib/laravelStorefront';
 import { ThemeProvider, applyTheme, getThemeOrDefault } from '@/themes';
 import { ThemeId } from '@/themes/types';
 import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
@@ -58,6 +60,15 @@ function CustomerAccountContent() {
   }, [store, user]);
 
   async function loadStore() {
+    if (isLaravelAuthEnabled()) {
+      try {
+        const s = await storefrontGetStore(storeSlug!);
+        setStore({ id: s.id, name: s.name, slug: s.slug, logo_url: s.logo_url, settings: s.settings ?? {}, owner_id: null });
+      } catch { /* not found */ }
+      setLoading(false);
+      return;
+    }
+
     const { data: storeData } = await supabase
       .from('stores')
       .select('id, name, slug, logo_url, settings, owner_id')
@@ -70,6 +81,18 @@ function CustomerAccountContent() {
 
   async function loadCustomer() {
     if (!store || !user) return;
+
+    if (isLaravelAuthEnabled()) {
+      // In Laravel mode: use user data from auth as customer profile
+      setCustomer({
+        id: user.id,
+        first_name: (user.user_metadata?.first_name as string) || (user.user_metadata?.name as string)?.split(' ')[0] || '',
+        last_name: (user.user_metadata?.last_name as string) || '',
+        email: user.email || '',
+        accepts_marketing: false,
+      });
+      return;
+    }
 
     const { data: customerData } = await supabase
       .from('customers')

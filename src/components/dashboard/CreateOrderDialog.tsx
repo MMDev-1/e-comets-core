@@ -1,6 +1,13 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import {
+  formatLaravelError,
+  laravelCreateManualOrder,
+  laravelListCustomers,
+  laravelListProducts,
+} from '@/lib/merchantApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -63,6 +70,40 @@ export function CreateOrderDialog({ open, onOpenChange, onSuccess }: CreateOrder
 
   async function fetchData() {
     if (!store) return;
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        const [custRows, prodRows] = await Promise.all([
+          laravelListCustomers(store.id),
+          laravelListProducts(store.id),
+        ]);
+        setCustomers(
+          custRows.map((c) => ({
+            id: c.id,
+            email: c.email,
+            first_name: c.first_name,
+            last_name: c.last_name,
+          })),
+        );
+        setProducts(
+          prodRows
+            .filter((p) => p.is_active)
+            .map((p) => ({
+              id: p.id,
+              name: p.name,
+              price: typeof p.price === 'string' ? parseFloat(p.price) || 0 : p.price,
+              sku: (p.sku as string | null) ?? null,
+            })),
+        );
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Failed to load data',
+          description: formatLaravelError(e),
+        });
+      }
+      return;
+    }
 
     const [customersRes, productsRes] = await Promise.all([
       supabase.from('customers').select('id, email, first_name, last_name').eq('store_id', store.id),
@@ -128,39 +169,55 @@ export function CreateOrderDialog({ open, onOpenChange, onSuccess }: CreateOrder
 
     setLoading(true);
     try {
-      // Create order
-      const { data: order, error: orderError } = await supabase
-        .from('orders')
-        .insert({
-          store_id: store.id,
-          order_number: generateOrderNumber(),
+      if (isLaravelAuthEnabled()) {
+        const created = await laravelCreateManualOrder(store.id, {
           customer_id: selectedCustomer || null,
-          status: 'pending',
-          subtotal,
-          total,
           notes: notes || null,
-        })
-        .select()
-        .single();
+          items: orderItems.map((item) => ({
+            product_id: item.product_id,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+            name: item.name,
+            sku: item.sku,
+          })),
+        });
+        toast({
+          title: 'Order created',
+          description: `Order ${created.order_number} has been created.`,
+        });
+      } else {
+        const { data: order, error: orderError } = await supabase
+          .from('orders')
+          .insert({
+            store_id: store.id,
+            order_number: generateOrderNumber(),
+            customer_id: selectedCustomer || null,
+            status: 'pending',
+            subtotal,
+            total,
+            notes: notes || null,
+          })
+          .select()
+          .single();
 
-      if (orderError) throw orderError;
+        if (orderError) throw orderError;
 
-      // Create order items
-      const { error: itemsError } = await supabase
-        .from('order_items')
-        .insert(orderItems.map(item => ({
-          order_id: order.id,
-          product_id: item.product_id,
-          name: item.name,
-          quantity: item.quantity,
-          unit_price: item.unit_price,
-          total: item.unit_price * item.quantity,
-          sku: item.sku,
-        })));
+        const { error: itemsError } = await supabase
+          .from('order_items')
+          .insert(orderItems.map(item => ({
+            order_id: order.id,
+            product_id: item.product_id,
+            name: item.name,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+            total: item.unit_price * item.quantity,
+            sku: item.sku,
+          })));
 
-      if (itemsError) throw itemsError;
+        if (itemsError) throw itemsError;
 
-      toast({ title: 'Order created', description: `Order ${order.order_number} has been created.` });
+        toast({ title: 'Order created', description: `Order ${order.order_number} has been created.` });
+      }
       
       // Reset form
       setSelectedCustomer('');
@@ -168,8 +225,12 @@ export function CreateOrderDialog({ open, onOpenChange, onSuccess }: CreateOrder
       setNotes('');
       onSuccess();
       onOpenChange(false);
-    } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Error', description: error.message });
+    } catch (error: unknown) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: formatLaravelError(error),
+      });
     } finally {
       setLoading(false);
     }

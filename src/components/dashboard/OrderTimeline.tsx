@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
 import { format } from 'date-fns';
 import { 
   CheckCircle2, 
@@ -21,6 +22,8 @@ interface StatusHistoryItem {
 
 interface OrderTimelineProps {
   orderId: string;
+  /** When set (e.g. Laravel order detail), skip Supabase fetch. */
+  initialHistory?: StatusHistoryItem[];
 }
 
 const statusConfig: Record<string, { icon: React.ElementType; color: string; label: string }> = {
@@ -33,13 +36,23 @@ const statusConfig: Record<string, { icon: React.ElementType; color: string; lab
   refunded: { icon: RefreshCcw, color: 'text-gray-500', label: 'Refunded' },
 };
 
-export function OrderTimeline({ orderId }: OrderTimelineProps) {
+export function OrderTimeline({ orderId, initialHistory }: OrderTimelineProps) {
   const [history, setHistory] = useState<StatusHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (initialHistory !== undefined) {
+      setHistory(initialHistory);
+      setLoading(false);
+      return;
+    }
+    if (isLaravelAuthEnabled()) {
+      setHistory([]);
+      setLoading(false);
+      return;
+    }
     fetchHistory();
-  }, [orderId]);
+  }, [orderId, initialHistory]);
 
   async function fetchHistory() {
     const { data, error } = await supabase

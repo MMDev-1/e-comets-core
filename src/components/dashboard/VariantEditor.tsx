@@ -10,6 +10,7 @@ import { Plus, Pencil, Trash2, Package, Image as ImageIcon } from 'lucide-react'
 import { VariantImageUploader } from './VariantImageUploader';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
 import { useToast } from '@/hooks/use-toast';
 
 export interface ProductVariant {
@@ -123,6 +124,23 @@ export function VariantEditor({ variants, onChange, basePrice }: VariantEditorPr
 
   async function handleImageUpload(file: File): Promise<string | null> {
     if (!store) return null;
+
+    if (isLaravelAuthEnabled()) {
+      if (!file.type.startsWith('image/') || file.size > 1_500_000) {
+        toast({
+          variant: 'destructive',
+          title: 'Image too large',
+          description: 'Use images under 1.5MB until merchant file storage is enabled.',
+        });
+        return null;
+      }
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('read failed'));
+        reader.readAsDataURL(file);
+      });
+    }
 
     const fileExt = file.name.split('.').pop();
     const fileName = `${store.id}/variants/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;

@@ -15,6 +15,7 @@ import {
   Loader2, Save, Zap, Database, Clock
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { isLaravelAuthEnabled, laravelApiJson, formatLaravelError } from '@/lib/laravelApi';
 
 interface PlanConfig {
   starter: { products: number; ai_requests: number; price: number };
@@ -61,6 +62,25 @@ export function AdminConfigPanel() {
   async function fetchConfig() {
     setLoading(true);
 
+    if (isLaravelAuthEnabled()) {
+      try {
+        const res = await laravelApiJson<{ data: Record<string, unknown> }>('/api/v1/admin/platform-settings');
+        const s = res.data;
+        setPlatformSettings({
+          platformName: (s.platform_name as string) || 'E-ComETS',
+          supportEmail: (s.support_email as string) || 'support@e-comets.com',
+          maintenanceMode: Boolean(s.maintenance_mode),
+          newRegistrations: s.new_registrations !== false,
+          requireEmailVerification: Boolean(s.require_email_verification),
+          defaultTrialDays: Number(s.default_trial_days) || 14,
+        });
+      } catch {
+        // use defaults
+      }
+      setLoading(false);
+      return;
+    }
+
     // Fetch feature flags
     const { data: flags } = await supabase
       .from('feature_flags')
@@ -87,10 +107,31 @@ export function AdminConfigPanel() {
 
   async function saveSettings() {
     setSaving(true);
-    
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelApiJson('/api/v1/admin/platform-settings', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            platform_name: platformSettings.platformName,
+            support_email: platformSettings.supportEmail,
+            maintenance_mode: platformSettings.maintenanceMode,
+            new_registrations: platformSettings.newRegistrations,
+            require_email_verification: platformSettings.requireEmailVerification,
+            default_trial_days: platformSettings.defaultTrialDays,
+          }),
+        });
+        toast({ title: 'Settings saved successfully' });
+      } catch (e) {
+        toast({ variant: 'destructive', title: 'Failed to save settings', description: formatLaravelError(e) });
+      }
+      setSaving(false);
+      return;
+    }
+
     // In a real app, you would save to system_config table
     await new Promise(resolve => setTimeout(resolve, 1000));
-    
+
     toast({ title: 'Settings saved successfully' });
     setSaving(false);
   }

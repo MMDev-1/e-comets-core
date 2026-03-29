@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
 
 interface CartItem {
   id: string;
@@ -64,6 +65,35 @@ export function useCheckoutValidation() {
     setValidating(true);
 
     try {
+      if (isLaravelAuthEnabled()) {
+        const items = cartItems.map(item => ({
+          product_id: item.id,
+          variant_id: item.variantId ?? null,
+          quantity: item.quantity,
+        }));
+
+        const response = await laravelApiJson<{ valid: boolean; errors: string[]; calculation: CheckoutCalculation | null }>(
+          `/api/v1/storefront/stores/${storeId}/checkout/calculate`,
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              items,
+              shipping_method_id: options?.shippingMethodId ?? null,
+              discount_code: options?.discountCode ?? null,
+              currency: options?.currency || 'USD',
+            }),
+          },
+        );
+
+        const result: ValidateCheckoutResult = {
+          valid: response.valid,
+          errors: response.errors || [],
+          calculation: response.calculation || null,
+        };
+        setLastValidation(result);
+        return result;
+      }
+
       const items = cartItems.map(item => ({
         productId: item.id,
         variantId: item.variantId,

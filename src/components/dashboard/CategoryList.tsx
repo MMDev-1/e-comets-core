@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import {
+  formatLaravelError,
+  laravelCreateCategory,
+  laravelDeleteCategory,
+  laravelListCategories,
+  laravelUpdateCategory,
+} from '@/lib/merchantApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -98,7 +106,22 @@ export function CategoryList() {
 
   async function fetchCategories() {
     if (!store) return;
-    
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        const rows = await laravelListCategories(store.id);
+        setCategories(rows as Category[]);
+      } catch (e) {
+        toast({
+          title: 'Error',
+          description: formatLaravelError(e),
+          variant: 'destructive',
+        });
+      }
+      setLoading(false);
+      return;
+    }
+
     const { data, error } = await supabase
       .from('categories')
       .select('*')
@@ -152,10 +175,27 @@ export function CategoryList() {
 
   async function uploadFile(file: File, folder: string) {
     if (!store) return null;
-    
+
+    if (isLaravelAuthEnabled()) {
+      if (!file.type.startsWith('image/') || file.size > 1_500_000) {
+        toast({
+          title: 'Error',
+          description: 'Use images under 1.5MB until merchant file storage is enabled.',
+          variant: 'destructive',
+        });
+        return null;
+      }
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('read failed'));
+        reader.readAsDataURL(file);
+      });
+    }
+
     const fileExt = file.name.split('.').pop();
     const fileName = `${store.id}/${folder}-${Date.now()}.${fileExt}`;
-    
+
     const { error: uploadError } = await supabase.storage
       .from('product-images')
       .upload(fileName, file);
@@ -213,6 +253,43 @@ export function CategoryList() {
       meta_description: autoMetaDescription,
     };
 
+    if (isLaravelAuthEnabled()) {
+      const apiBody: Record<string, unknown> = {
+        name: categoryData.name,
+        slug: categoryData.slug,
+        description: categoryData.description,
+        image_url: null,
+        is_active: categoryData.is_active,
+        sort_order: categoryData.sort_order,
+        parent_id: parentId,
+        show_in_mega_menu: categoryData.show_in_mega_menu,
+        icon: categoryData.icon,
+        wallpaper_url: categoryData.wallpaper_url,
+        meta_title: categoryData.meta_title,
+        meta_description: categoryData.meta_description,
+      };
+      try {
+        if (editingCategory) {
+          await laravelUpdateCategory(store.id, editingCategory.id, apiBody);
+          toast({ title: 'Success', description: 'Category updated' });
+        } else {
+          await laravelCreateCategory(store.id, apiBody);
+          toast({ title: 'Success', description: 'Category created' });
+        }
+        fetchCategories();
+        setDialogOpen(false);
+        resetForm();
+      } catch (e) {
+        toast({
+          title: 'Error',
+          description: formatLaravelError(e),
+          variant: 'destructive',
+        });
+      }
+      setSaving(false);
+      return;
+    }
+
     if (editingCategory) {
       const { error } = await supabase
         .from('categories')
@@ -246,6 +323,22 @@ export function CategoryList() {
 
   async function handleDelete(id: string) {
     if (!confirm('Are you sure you want to delete this category?')) return;
+    if (!store) return;
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelDeleteCategory(store.id, id);
+        toast({ title: 'Success', description: 'Category deleted' });
+        fetchCategories();
+      } catch (e) {
+        toast({
+          title: 'Error',
+          description: formatLaravelError(e),
+          variant: 'destructive',
+        });
+      }
+      return;
+    }
 
     const { error } = await supabase
       .from('categories')
@@ -261,6 +354,22 @@ export function CategoryList() {
   }
 
   async function toggleMegaMenu(category: Category) {
+    if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelUpdateCategory(store.id, category.id, {
+          show_in_mega_menu: !category.show_in_mega_menu,
+        });
+        fetchCategories();
+      } catch (e) {
+        toast({
+          title: 'Error',
+          description: formatLaravelError(e),
+          variant: 'destructive',
+        });
+      }
+      return;
+    }
     const { error } = await supabase
       .from('categories')
       .update({ show_in_mega_menu: !category.show_in_mega_menu })
@@ -274,6 +383,20 @@ export function CategoryList() {
   }
 
   async function toggleActive(category: Category) {
+    if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelUpdateCategory(store.id, category.id, { is_active: !category.is_active });
+        fetchCategories();
+      } catch (e) {
+        toast({
+          title: 'Error',
+          description: formatLaravelError(e),
+          variant: 'destructive',
+        });
+      }
+      return;
+    }
     const { error } = await supabase
       .from('categories')
       .update({ is_active: !category.is_active })
@@ -287,6 +410,24 @@ export function CategoryList() {
   }
 
   async function handleReorder(categoryId: string, newParentId: string | null, newSortOrder: number) {
+    if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelUpdateCategory(store.id, categoryId, {
+          parent_id: newParentId,
+          sort_order: newSortOrder,
+        });
+        toast({ title: 'Success', description: 'Category reordered' });
+        fetchCategories();
+      } catch (e) {
+        toast({
+          title: 'Error',
+          description: formatLaravelError(e),
+          variant: 'destructive',
+        });
+      }
+      return;
+    }
     const { error } = await supabase
       .from('categories')
       .update({ parent_id: newParentId, sort_order: newSortOrder })
@@ -318,7 +459,20 @@ export function CategoryList() {
 
     for (const category of categories) {
       const { metaTitle, metaDescription } = generateSEOForCategory(category.name, category.description);
-      
+
+      if (isLaravelAuthEnabled()) {
+        try {
+          await laravelUpdateCategory(store.id, category.id, {
+            meta_title: metaTitle,
+            meta_description: metaDescription,
+          });
+          successCount++;
+        } catch {
+          errorCount++;
+        }
+        continue;
+      }
+
       const { error } = await supabase
         .from('categories')
         .update({ 

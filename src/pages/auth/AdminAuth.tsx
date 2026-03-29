@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,7 +19,7 @@ export default function AdminAuth() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { user, signIn } = useAuth();
+  const { user, signIn, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -30,7 +31,18 @@ export default function AdminAuth() {
 
   const checkAdminRole = async () => {
     if (!user) return;
-    
+
+    if (isLaravelAuthEnabled()) {
+      const roles = (user.user_metadata as { laravel_roles?: string[] } | undefined)?.laravel_roles ?? [];
+      if (roles.includes('admin')) {
+        navigate('/admin');
+      } else {
+        await signOut();
+        setError('This account does not have admin access.');
+      }
+      return;
+    }
+
     const { data: roleData } = await supabase
       .from('user_roles')
       .select('role')
@@ -41,7 +53,6 @@ export default function AdminAuth() {
     if (roleData) {
       navigate('/admin');
     } else {
-      // Not an admin - sign out and show error
       await supabase.auth.signOut();
       setError('This account does not have admin access.');
     }
@@ -55,9 +66,10 @@ export default function AdminAuth() {
     const { error: signInError } = await signIn(email, password);
 
     if (signInError) {
-      setError(signInError.message === 'Invalid login credentials' 
-        ? 'Invalid email or password.'
-        : signInError.message);
+      const invalidCreds =
+        signInError.message === 'Invalid login credentials' ||
+        signInError.message.toLowerCase().includes('credentials');
+      setError(invalidCreds ? 'Invalid email or password.' : signInError.message);
       setIsLoading(false);
       return;
     }

@@ -1,6 +1,15 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import {
+  formatLaravelError,
+  laravelCreateShippingMethod,
+  laravelDeleteShippingMethod,
+  laravelListShippingMethods,
+  laravelPatchStore,
+  laravelUpdateShippingMethod,
+} from '@/lib/merchantApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -119,6 +128,31 @@ export function ShippingMethods() {
 
   async function fetchMethods() {
     if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        const rows = await laravelListShippingMethods(store.id);
+        setMethods(
+          rows.map((m, idx) => ({
+            id: m.id,
+            name: m.name,
+            description: (m.description as string | null) ?? null,
+            price: typeof m.price === 'string' ? parseFloat(m.price) || 0 : Number(m.price),
+            estimated_days_min: (m.estimated_days_min as number | null) ?? null,
+            estimated_days_max: (m.estimated_days_max as number | null) ?? null,
+            is_active: Boolean(m.is_active),
+            sort_order: (m.sort_order as number | null) ?? idx,
+          })),
+        );
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error loading shipping methods',
+          description: formatLaravelError(e),
+        });
+      }
+      setLoading(false);
+      return;
+    }
     const { data, error } = await supabase
       .from('shipping_methods')
       .select('*')
@@ -181,6 +215,37 @@ export function ShippingMethods() {
       is_active: form.is_active,
     };
 
+    if (isLaravelAuthEnabled()) {
+      const apiBody: Record<string, unknown> = {
+        name: payload.name,
+        description: payload.description,
+        price: payload.price,
+        estimated_days_min: payload.estimated_days_min,
+        estimated_days_max: payload.estimated_days_max,
+        is_active: payload.is_active,
+      };
+      try {
+        if (editingMethod) {
+          await laravelUpdateShippingMethod(store.id, editingMethod.id, apiBody);
+          toast({ title: 'Shipping method updated' });
+        } else {
+          apiBody.sort_order = methods.length;
+          await laravelCreateShippingMethod(store.id, apiBody);
+          toast({ title: 'Shipping method created' });
+        }
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: editingMethod ? 'Error updating method' : 'Error creating method',
+          description: formatLaravelError(e),
+        });
+      }
+      setSaving(false);
+      setDialogOpen(false);
+      fetchMethods();
+      return;
+    }
+
     if (editingMethod) {
       const { error } = await supabase.from('shipping_methods').update(payload).eq('id', editingMethod.id);
       if (error) toast({ variant: 'destructive', title: 'Error updating method' });
@@ -197,7 +262,22 @@ export function ShippingMethods() {
   }
 
   async function handleDelete() {
-    if (!deleteId) return;
+    if (!deleteId || !store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelDeleteShippingMethod(store.id, deleteId);
+        toast({ title: 'Shipping method deleted' });
+        fetchMethods();
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error deleting method',
+          description: formatLaravelError(e),
+        });
+      }
+      setDeleteId(null);
+      return;
+    }
     const { error } = await supabase.from('shipping_methods').delete().eq('id', deleteId);
     if (error) toast({ variant: 'destructive', title: 'Error deleting method' });
     else {
@@ -208,6 +288,16 @@ export function ShippingMethods() {
   }
 
   async function toggleActive(method: ShippingMethod) {
+    if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelUpdateShippingMethod(store.id, method.id, { is_active: !method.is_active });
+        fetchMethods();
+      } catch (e) {
+        toast({ variant: 'destructive', title: 'Error updating method', description: formatLaravelError(e) });
+      }
+      return;
+    }
     const { error } = await supabase
       .from('shipping_methods')
       .update({ is_active: !method.is_active })
@@ -219,13 +309,29 @@ export function ShippingMethods() {
   async function saveFreeShippingSettings() {
     if (!store) return;
     setSavingSettings(true);
-    
+
     const updatedSettings = {
       ...storeSettings,
       freeShippingEnabled,
       freeShippingThreshold: parseFloat(freeShippingThreshold) || 100,
       defaultShippingCost: parseFloat(defaultShippingCost) || 9.99,
     };
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelPatchStore(store.id, { settings: updatedSettings });
+        toast({ title: 'Free shipping settings saved!' });
+        refetchStore();
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error saving settings',
+          description: formatLaravelError(e),
+        });
+      }
+      setSavingSettings(false);
+      return;
+    }
 
     const { error } = await supabase
       .from('stores')

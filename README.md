@@ -44,6 +44,34 @@ npm run dev
 - Click on "New codespace" to launch a new Codespace environment.
 - Edit files directly within the Codespace and commit and push your changes once you're done.
 
+## Laravel API + Vite (canonical product direction)
+
+The **merchant/admin/storefront product** is the **Vite + React** app in the repo root (`src/`). The **Laravel 12** JSON API lives in `api/` (`/api/v1/*`, Sanctum). Enable Laravel auth and API calls from Vite with env vars (see [`.env.example`](.env.example) in the repo root):
+
+- `VITE_API_URL` — e.g. `http://127.0.0.1:8000` (no trailing slash).
+- `VITE_USE_LARAVEL_AUTH=true` — use Sanctum login/register/logout instead of Supabase Auth for the Vite app (Google OAuth on merchant auth is disabled in this mode until wired to Laravel).
+
+With `VITE_USE_LARAVEL_AUTH=false` (default), the Vite app keeps using Supabase for auth while you migrate data features slice by slice.
+
+**All platform documentation:** **[docs/E-COMETS.md](docs/E-COMETS.md)** — Laravel APIs, Supabase Edge parity, Vite integration, admin/merchant, routes, jobs.
+
+### Optional: Next.js app (`web/`)
+
+A **Next.js 15** reference client exists under `web/` (API smoke tests / alternate UI). It is **not** required for the Vite + Laravel path.
+
+### Smoke path — Vite + Laravel API
+
+1. **API** — `cd api && cp .env.example .env && php artisan key:generate && php artisan migrate && php artisan serve` (optional: `php artisan queue:work` when `QUEUE_CONNECTION=database`).
+2. **Vite** — copy [`.env.example`](.env.example) to `.env`, set `VITE_API_URL` and `VITE_USE_LARAVEL_AUTH=true`, then `npm install && npm run dev` (Vite dev server defaults to port **8080**; ensure `api/config/cors.php` allows that origin if you tighten CORS).
+3. **Merchant** — `/merchant/auth`: sign up (creates user + first store via API) or sign in. **`useStore`** loads stores from `GET /api/v1/merchant/stores` when `VITE_USE_LARAVEL_AUTH` is on; other dashboard pages still call Supabase until migrated.
+4. **Platform admin** — Create an admin with `POST /api/v1/auth/register` including `"role": "admin"`, then sign in at `/admin/auth` with Laravel auth enabled.
+
+### Smoke path — Next.js + Laravel (optional)
+
+1. **API** — same as above.
+2. **Web** — `cd web`, configure `NEXT_PUBLIC_API_URL`, `npm install && npm run dev`.
+3. Follow merchant/storefront/admin flows under `/merchant/*`, `/store/*`, `/admin/*` in the Next app.
+
 ## What technologies are used for this project?
 
 This project is built with:
@@ -53,6 +81,8 @@ This project is built with:
 - React
 - shadcn-ui
 - Tailwind CSS
+
+**Additional:** Laravel API (`api/`), optional Next.js (`web/`) — see above.
 
 ## How can I deploy this project?
 

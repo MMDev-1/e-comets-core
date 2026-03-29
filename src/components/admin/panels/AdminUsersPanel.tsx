@@ -15,6 +15,7 @@ import {
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
 
 interface UserData {
   id: string;
@@ -49,6 +50,42 @@ export function AdminUsersPanel() {
     setLoading(true);
 
     try {
+      if (isLaravelAuthEnabled()) {
+        const res = await laravelApiJson<{
+          data: Array<{
+            id: string;
+            name: string;
+            email: string;
+            created_at: string | null;
+            roles: string[];
+          }>;
+        }>('/api/v1/admin/users?per_page=100');
+
+        const enrichedUsers = res.data.map((u) => {
+          const roles = Array.isArray(u.roles) ? u.roles : [];
+          const role = roles.includes('admin')
+            ? 'admin'
+            : roles.includes('merchant')
+              ? 'merchant'
+              : roles[0];
+          return {
+            id: u.id,
+            email: u.email,
+            full_name: u.name,
+            created_at: u.created_at ?? '',
+            role,
+            store_count: roles.includes('merchant') ? 1 : 0,
+            order_count: 0,
+            total_spent: 0,
+          };
+        });
+
+        setUsers(enrichedUsers);
+        setMerchants(enrichedUsers.filter((u) => u.role === 'merchant'));
+        setAdmins(enrichedUsers.filter((u) => u.role === 'admin'));
+        return;
+      }
+
       // Fetch all users via edge function
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
@@ -87,6 +124,16 @@ export function AdminUsersPanel() {
 
   async function confirmDeleteUser() {
     if (!userToDelete) return;
+    if (isLaravelAuthEnabled()) {
+      toast({
+        variant: 'destructive',
+        title: 'Not available',
+        description: 'User deletion is not wired to the Laravel API in this UI yet.',
+      });
+      setDeleteConfirmOpen(false);
+      setUserToDelete(null);
+      return;
+    }
     setDeleting(true);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -117,6 +164,14 @@ export function AdminUsersPanel() {
   }
 
   async function grantAdminRole(userId: string) {
+    if (isLaravelAuthEnabled()) {
+      toast({
+        variant: 'destructive',
+        title: 'Not available',
+        description: 'Grant admin role from the Laravel admin API or Next admin UI for now.',
+      });
+      return;
+    }
     const { error } = await supabase.from('user_roles').insert({
       user_id: userId,
       role: 'admin',
@@ -131,6 +186,14 @@ export function AdminUsersPanel() {
   }
 
   async function revokeAdminRole(userId: string) {
+    if (isLaravelAuthEnabled()) {
+      toast({
+        variant: 'destructive',
+        title: 'Not available',
+        description: 'Revoke admin role from the Laravel admin API or Next admin UI for now.',
+      });
+      return;
+    }
     const { error } = await supabase
       .from('user_roles')
       .delete()

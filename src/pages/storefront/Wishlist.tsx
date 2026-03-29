@@ -2,6 +2,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import { storefrontGetStore } from '@/lib/laravelStorefront';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Category } from '@/themes/types';
 import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
@@ -32,6 +34,15 @@ export default function Wishlist() {
   }, [store]);
 
   async function loadStore() {
+    if (isLaravelAuthEnabled()) {
+      try {
+        const s = await storefrontGetStore(storeSlug!);
+        setStore({ id: s.id, name: s.name, slug: s.slug, logo_url: s.logo_url, settings: s.settings ?? {} });
+      } catch { /* not found */ }
+      setLoading(false);
+      return;
+    }
+
     const { data: storeData } = await supabase
       .from('stores')
       .select('id, name, slug, logo_url, settings')

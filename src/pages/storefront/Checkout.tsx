@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
+import { storefrontGetStore } from '@/lib/laravelStorefront';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -112,6 +114,31 @@ function CheckoutContent() {
     setCouponError('');
 
     try {
+      if (isLaravelAuthEnabled()) {
+        const res = await laravelApiJson<{
+          valid: boolean;
+          error?: string;
+          discount_type?: string;
+          discount_value?: number;
+          minimum_order?: number | null;
+        }>(`/api/v1/storefront/stores/${store.id}/discounts/validate`, {
+          method: 'POST',
+          body: JSON.stringify({ code: couponCode.trim().toUpperCase() }),
+        });
+        if (res.valid && res.discount_type && res.discount_value != null) {
+          setAppliedCoupon({
+            code: couponCode.trim().toUpperCase(),
+            discountType: res.discount_type,
+            discountValue: res.discount_value,
+            minimumOrder: res.minimum_order,
+          });
+          setCouponCode('');
+        } else {
+          setCouponError(res.error || 'Invalid coupon code');
+        }
+        return;
+      }
+
       const { data, error } = await supabase.rpc('validate_discount_code', {
         _store_id: store.id,
         _code: couponCode.trim().toUpperCase(),
@@ -154,6 +181,15 @@ function CheckoutContent() {
   }, [store, themeId]);
 
   async function loadStore() {
+    if (isLaravelAuthEnabled()) {
+      try {
+        const s = await storefrontGetStore(storeSlug!);
+        setStore({ id: s.id, name: s.name, slug: s.slug, logo_url: s.logo_url, settings: s.settings ?? {} });
+      } catch { /* not found */ }
+      setLoading(false);
+      return;
+    }
+
     const { data: storeData } = await supabase
       .from('stores')
       .select('id, name, slug, logo_url, settings')
@@ -249,7 +285,13 @@ function CheckoutContent() {
             country: 'Lebanon',
           },
           discountCode: appliedCoupon?.code,
-        }
+        },
+        {
+          email: formData.email || `guest_${Date.now()}@guest.local`,
+          firstName,
+          lastName,
+          phone: formData.phone,
+        },
       );
 
       if (!result.success) {
@@ -283,7 +325,8 @@ function CheckoutContent() {
       const orderId = result.orderId!;
 
       // Create or update guest customer record (for merchant visibility)
-      if (formData.email || formData.phone) {
+      // In Laravel mode, PlaceOrderAction handles customer creation server-side
+      if (!isLaravelAuthEnabled() && (formData.email || formData.phone)) {
         try {
           const nameParts = formData.fullName.trim().split(' ');
           const guestFirstName = nameParts[0] || '';
@@ -392,14 +435,13 @@ function CheckoutContent() {
       }
 
       // Send order confirmation email (if customer provided email)
-      if (formData.email) {
+      // In Laravel mode, the server sends the email automatically via PlaceOrderAction
+      if (!isLaravelAuthEnabled() && formData.email) {
         try {
           await supabase.functions.invoke('send-order-email', {
             body: { orderId, type: 'confirmation' },
           });
-          console.log('Order confirmation email sent');
         } catch (emailError) {
-          // Don't block the order if email fails
           console.warn('Failed to send confirmation email:', emailError);
         }
       }

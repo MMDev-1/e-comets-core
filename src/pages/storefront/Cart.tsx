@@ -2,6 +2,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
+import { storefrontGetStore } from '@/lib/laravelStorefront';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
 import { ThemedFooter } from '@/components/storefront/common/ThemedFooter';
@@ -47,6 +49,15 @@ function CartContent() {
   }, [store, themeId]);
 
   async function loadStore() {
+    if (isLaravelAuthEnabled()) {
+      try {
+        const s = await storefrontGetStore(storeSlug!);
+        setStore({ id: s.id, name: s.name, slug: s.slug, logo_url: s.logo_url, settings: s.settings ?? {} });
+      } catch { /* not found */ }
+      setLoading(false);
+      return;
+    }
+
     const { data: storeData } = await supabase
       .from('stores')
       .select('id, name, slug, logo_url, settings')
@@ -61,10 +72,43 @@ function CartContent() {
 
   const handleApplyPromo = async () => {
     if (!promoCode.trim() || !store) return;
-    
+
     setPromoLoading(true);
     setPromoError('');
-    
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        const res = await laravelApiJson<{
+          valid: boolean;
+          error?: string;
+          discount_type?: string;
+          discount_value?: number;
+          minimum_order?: number | null;
+        }>(`/api/v1/storefront/stores/${store.id}/discounts/validate`, {
+          method: 'POST',
+          body: JSON.stringify({ code: promoCode.toUpperCase() }),
+        });
+        if (res.valid && res.discount_type && res.discount_value != null) {
+          if (res.minimum_order && cartTotal < res.minimum_order) {
+            setPromoError(`Minimum order of $${res.minimum_order} required`);
+          } else {
+            setAppliedPromo({
+              code: promoCode.toUpperCase(),
+              discount: res.discount_value,
+              type: res.discount_type as 'percentage' | 'fixed',
+            });
+            toast({ title: 'Promo applied!', description: `You saved ${res.discount_value}${res.discount_type === 'percentage' ? '%' : '$'}` });
+          }
+        } else {
+          setPromoError(res.error || 'Invalid promo code');
+        }
+      } catch {
+        setPromoError('Invalid promo code');
+      }
+      setPromoLoading(false);
+      return;
+    }
+
     const { data: discount } = await supabase
       .from('discount_codes')
       .select('*')
@@ -77,7 +121,7 @@ function CartContent() {
       const now = new Date();
       const startsAt = discount.starts_at ? new Date(discount.starts_at) : null;
       const endsAt = discount.ends_at ? new Date(discount.ends_at) : null;
-      
+
       if (startsAt && now < startsAt) {
         setPromoError('This code is not yet active');
       } else if (endsAt && now > endsAt) {

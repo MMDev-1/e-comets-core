@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import { storefrontGetStore, storefrontGetProducts, storefrontGetCategories } from '@/lib/laravelStorefront';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Category, Product } from '@/themes/types';
 import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
@@ -130,6 +132,56 @@ function StorefrontContent() {
   }, [store, theme, storeSettings, liveThemeColors, applyLiveColors]);
 
   async function loadStore() {
+    if (isLaravelAuthEnabled()) {
+      try {
+        const [s, productsRes, cats] = await Promise.all([
+          storefrontGetStore(storeSlug!),
+          storefrontGetProducts(storeSlug!, { per_page: 20 }),
+          storefrontGetCategories(storeSlug!),
+        ]);
+
+        setStore({
+          id: s.id,
+          name: s.name,
+          slug: s.slug,
+          logo_url: s.logo_url,
+          settings: s.settings ?? {},
+          is_active: s.is_active,
+          subscription_status: s.subscription_status ?? 'trial',
+          trial_ends_at: s.trial_ends_at,
+        });
+
+        const mappedProducts = productsRes.data.map(p => ({
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          price: p.price,
+          compareAtPrice: p.compare_at_price ?? undefined,
+          images: Array.isArray(p.images) ? p.images : [],
+          description: p.description ?? undefined,
+          shortDescription: p.short_description ?? undefined,
+          tags: p.tags ?? [],
+          isFeatured: p.is_featured,
+        }));
+        setHasRealProducts(mappedProducts.length > 0);
+        setProducts(mappedProducts);
+
+        const mappedCats = cats.map(c => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+          image: c.image_url ?? undefined,
+          description: c.description ?? undefined,
+        }));
+        setHasRealCategories(mappedCats.length > 0);
+        setCategories(mappedCats);
+      } catch {
+        // store not found or API unreachable
+      }
+      setLoading(false);
+      return;
+    }
+
     const { data: storeData } = await supabase
       .from('stores')
       .select('id, name, slug, logo_url, settings, is_active, subscription_status, trial_ends_at')
@@ -154,7 +206,7 @@ function StorefrontContent() {
     // Only set hasRealProducts to true if we actually have products
     const hasProducts = productsData && productsData.length > 0;
     setHasRealProducts(hasProducts);
-    
+
     if (hasProducts) {
       setProducts(productsData.map(p => ({
         id: p.id,
@@ -184,7 +236,7 @@ function StorefrontContent() {
     // Only set hasRealCategories to true if we actually have categories
     const hasCategories = categoriesData && categoriesData.length > 0;
     setHasRealCategories(hasCategories);
-    
+
     if (hasCategories) {
       setCategories(categoriesData.map(c => ({
         id: c.id,

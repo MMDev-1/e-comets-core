@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -59,6 +60,55 @@ export function DashboardOverview() {
     async function fetchStats() {
       if (!user) return;
 
+      if (isLaravelAuthEnabled()) {
+        try {
+          const storesRes = await laravelApiJson<{ data: Array<{ id: string; name: string; settings: Record<string, unknown> | null; custom_domain?: string | null }> }>('/api/v1/merchant/stores');
+          const store = storesRes.data[0];
+          if (!store) return;
+
+          setStoreId(store.id);
+          setStoreName(store.name);
+
+          const [productsRes, categoriesRes, ordersRes, customersRes, shippingRes] = await Promise.all([
+            laravelApiJson<{ meta: { total: number } }>(`/api/v1/merchant/stores/${store.id}/products?per_page=1`),
+            laravelApiJson<{ meta: { total: number } }>(`/api/v1/merchant/stores/${store.id}/categories?per_page=1`),
+            laravelApiJson<{ data: Array<{ id: string; total: number; status: string; paid_at: string | null }>; meta: { total: number } }>(`/api/v1/merchant/stores/${store.id}/orders?per_page=100`),
+            laravelApiJson<{ meta: { total: number } }>(`/api/v1/merchant/stores/${store.id}/customers?per_page=1`),
+            laravelApiJson<{ meta: { total: number } }>(`/api/v1/merchant/stores/${store.id}/shipping-methods?per_page=1`),
+          ]);
+
+          const orders = ordersRes.data || [];
+          const paidOrders = orders.filter(o => o.paid_at !== null && o.status !== 'canceled' && o.status !== 'refunded');
+          const activeOrders = orders.filter(o => o.status !== 'canceled' && o.status !== 'refunded');
+          const paidRevenue = paidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+          const totalRevenue = activeOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+          const settings = store.settings as Record<string, unknown> | null;
+          const hasTheme = !!(settings?.sections && Array.isArray(settings.sections) && settings.sections.length > 0);
+
+          setStats({
+            totalProducts: productsRes.meta?.total ?? 0,
+            totalCategories: categoriesRes.meta?.total ?? 0,
+            totalOrders: ordersRes.meta?.total ?? activeOrders.length,
+            totalCustomers: customersRes.meta?.total ?? 0,
+            paidRevenue,
+            totalRevenue,
+            paidOrders: paidOrders.length,
+            unpaidOrders: activeOrders.filter(o => o.paid_at === null).length,
+          });
+
+          setSetupData({
+            hasShipping: (shippingRes.meta?.total ?? 0) > 0,
+            hasPayments: false, // no payment_methods endpoint in Laravel yet
+            hasTheme,
+            hasDomain: !!store.custom_domain,
+          });
+        } catch {
+          // leave stats at default zeros
+        }
+        return;
+      }
+
       // Get store info
       const { data: store } = await supabase
         .from('stores')
@@ -86,20 +136,15 @@ export function DashboardOverview() {
       ]);
 
       const orders = ordersRes.data || [];
-      
-      // Calculate paid revenue (from paid orders, not canceled/refunded)
-      const paidOrders = orders.filter(o => 
-        o.paid_at !== null && 
-        o.status !== 'canceled' && 
+
+      const paidOrders = orders.filter(o =>
+        o.paid_at !== null &&
+        o.status !== 'canceled' &&
         o.status !== 'refunded'
       );
       const paidRevenue = paidOrders.reduce((sum, order) => sum + Number(order.total || 0), 0);
-      
-      // Calculate total revenue (all orders except canceled/refunded)
       const activeOrders = orders.filter(o => o.status !== 'canceled' && o.status !== 'refunded');
       const totalRevenue = activeOrders.reduce((sum, order) => sum + Number(order.total || 0), 0);
-      
-      // Count paid vs unpaid orders
       const paidCount = paidOrders.length;
       const unpaidCount = activeOrders.filter(o => o.paid_at === null).length;
 
@@ -118,7 +163,7 @@ export function DashboardOverview() {
         hasShipping: (shippingRes.count || 0) > 0,
         hasPayments: (paymentsRes.count || 0) > 0,
         hasTheme,
-        hasDomain: false // Custom domain check would require additional logic
+        hasDomain: false
       });
     }
 

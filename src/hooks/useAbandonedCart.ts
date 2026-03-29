@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled, laravelApiFetch, getApiBaseUrl } from '@/lib/laravelApi';
 import { useCart } from './useCart';
 
 interface UseAbandonedCartProps {
@@ -34,14 +35,39 @@ export function useAbandonedCart({
   // Debounced sync to avoid too many DB calls
   const syncCart = useCallback(async () => {
     if (!storeId || cartItems.length === 0 || !customerEmail) return;
-    
+
     // Debounce: only sync every 5 seconds
     const now = Date.now();
     if (now - lastSyncRef.current < 5000) return;
     lastSyncRef.current = now;
 
     const sessionId = getSessionId();
-    
+
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelApiFetch(`/api/v1/storefront/stores/${storeId}/abandoned-carts`, {
+          method: 'POST',
+          body: JSON.stringify({
+            customer_email: customerEmail,
+            customer_name: customerName || null,
+            cart_items: cartItems.map(item => ({
+              id: item.id,
+              name: item.name,
+              price: item.price,
+              quantity: item.quantity,
+              image: item.image,
+            })),
+            cart_total: cartTotal,
+            currency,
+            session_id: sessionId,
+          }),
+        });
+      } catch {
+        // non-blocking
+      }
+      return;
+    }
+
     try {
       // Check if we already have an abandoned cart for this session
       const { data: existingCart } = await supabase
@@ -71,20 +97,18 @@ export function useAbandonedCart({
       };
 
       if (existingCart) {
-        // Update existing cart
         await supabase
           .from('abandoned_carts')
           .update(cartData)
           .eq('id', existingCart.id);
         abandonedCartIdRef.current = existingCart.id;
       } else {
-        // Create new cart
         const { data: newCart } = await supabase
           .from('abandoned_carts')
           .insert(cartData)
           .select('id')
           .single();
-        
+
         if (newCart) {
           abandonedCartIdRef.current = newCart.id;
         }
@@ -95,16 +119,19 @@ export function useAbandonedCart({
   }, [storeId, cartItems, cartTotal, customerEmail, customerName, currency]);
 
   // Mark cart as recovered when order is placed
-  const markAsRecovered = useCallback(async (orderId?: string) => {
+  // In Laravel mode the server handles this via PlaceOrderAction - just a no-op here
+  const markAsRecovered = useCallback(async (_orderId?: string) => {
+    if (isLaravelAuthEnabled()) return;
+
     const sessionId = getSessionId();
-    
+
     try {
       await supabase
         .from('abandoned_carts')
-        .update({ 
+        .update({
           recovered_at: new Date().toISOString(),
           is_active: false,
-          order_id: orderId || null,
+          order_id: _orderId || null,
         })
         .eq('store_id', storeId)
         .eq('session_id', sessionId)
@@ -137,16 +164,32 @@ export function useAbandonedCart({
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (customerEmail && cartItems.length > 0) {
-        // Use sendBeacon for reliable sync on page close
         const sessionId = getSessionId();
-        navigator.sendBeacon?.(
-          `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/abandoned_carts?store_id=eq.${storeId}&session_id=eq.${sessionId}`,
-          JSON.stringify({
-            cart_items: cartItems,
-            cart_total: cartTotal,
-            updated_at: new Date().toISOString(),
-          })
-        );
+        if (isLaravelAuthEnabled()) {
+          const base = getApiBaseUrl();
+          if (base) {
+            navigator.sendBeacon?.(
+              `${base}/api/v1/storefront/stores/${storeId}/abandoned-carts`,
+              JSON.stringify({
+                customer_email: customerEmail,
+                customer_name: customerName || null,
+                cart_items: cartItems,
+                cart_total: cartTotal,
+                currency,
+                session_id: sessionId,
+              }),
+            );
+          }
+        } else {
+          navigator.sendBeacon?.(
+            `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/abandoned_carts?store_id=eq.${storeId}&session_id=eq.${sessionId}`,
+            JSON.stringify({
+              cart_items: cartItems,
+              cart_total: cartTotal,
+              updated_at: new Date().toISOString(),
+            }),
+          );
+        }
       }
     };
 

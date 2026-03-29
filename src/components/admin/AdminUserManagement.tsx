@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
 import { 
   Loader2, Shield, UserPlus, Trash2, Search, AlertTriangle, Crown, Users, Store,
   Mail, Phone, Calendar, Clock, Eye, UserCheck, UserX, Download, RefreshCw,
@@ -86,6 +87,18 @@ export function AdminUserManagement() {
   async function checkAdminAndFetch() {
     if (!user) return;
 
+    if (isLaravelAuthEnabled()) {
+      const roles = (user.user_metadata as { laravel_roles?: string[] } | undefined)?.laravel_roles ?? [];
+      if (!roles.includes('admin')) {
+        setIsAdmin(false);
+        setLoading(false);
+        return;
+      }
+      setIsAdmin(true);
+      await fetchData();
+      return;
+    }
+
     const { data: roleData } = await supabase
       .from('user_roles')
       .select('role')
@@ -107,6 +120,42 @@ export function AdminUserManagement() {
     setLoading(true);
     
     try {
+      if (isLaravelAuthEnabled()) {
+        const res = await laravelApiJson<{
+          data: Array<{
+            id: string;
+            name: string;
+            email: string;
+            created_at: string | null;
+            roles: string[];
+          }>;
+        }>('/api/v1/admin/users?per_page=100');
+
+        const mapped: UserData[] = res.data.map((u) => {
+          const roles = Array.isArray(u.roles) ? u.roles : [];
+          return {
+            id: u.id,
+            email: u.email,
+            full_name: u.name,
+            phone: null,
+            avatar_url: null,
+            created_at: u.created_at ?? new Date().toISOString(),
+            last_sign_in_at: null,
+            email_confirmed_at: null,
+            roles,
+            stores: [],
+            stores_count: 0,
+            products_count: 0,
+            orders_count: 0,
+            customer_orders_count: 0,
+            total_revenue: 0,
+            has_profile: true,
+          };
+        });
+        setAllUsers(mapped);
+        return;
+      }
+
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
         toast({ title: 'Error', description: 'Not authenticated', variant: 'destructive' });

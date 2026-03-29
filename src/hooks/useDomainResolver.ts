@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled, laravelApiJson } from '@/lib/laravelApi';
 
 const PLATFORM_DOMAIN = 'e-comets.com';
 // Main platform domains that should NOT resolve to any store
@@ -56,10 +57,22 @@ export function useDomainResolver(storeSlug?: string): DomainResolution {
       }
 
       // 1. Check if we're on a custom domain
-      if (!currentHost.includes('localhost') && 
-          !currentHost.includes('lovableproject.com') && 
+      if (!currentHost.includes('localhost') &&
+          !currentHost.includes('lovableproject.com') &&
           !currentHost.endsWith(PLATFORM_DOMAIN)) {
-        
+
+        if (isLaravelAuthEnabled()) {
+          try {
+            const res = await laravelApiJson<{ store: ResolvedStore | null }>(
+              `/api/v1/storefront/resolve-domain?host=${encodeURIComponent(currentHost)}`,
+            );
+            if (res.store) {
+              setResolution({ store: res.store, loading: false, error: null, shouldRedirect: false, redirectUrl: null, resolvedVia: 'custom_domain' });
+              return;
+            }
+          } catch { /* fall through */ }
+        }
+
         // Try to find store by custom domain
         const { data: storeByDomain, error } = await supabase
           .from('stores')
@@ -85,8 +98,25 @@ export function useDomainResolver(storeSlug?: string): DomainResolution {
       // 2. Check if we're on a subdomain of the platform domain
       if (currentHost.endsWith(PLATFORM_DOMAIN)) {
         const subdomain = currentHost.replace(`.${PLATFORM_DOMAIN}`, '');
-        
+
         if (subdomain && subdomain !== 'www') {
+          if (isLaravelAuthEnabled()) {
+            try {
+              const res = await laravelApiJson<{ store: ResolvedStore | null }>(
+                `/api/v1/storefront/resolve-domain?host=${encodeURIComponent(currentHost)}`,
+              );
+              if (res.store) {
+                const s = res.store;
+                if (s.domain_verified && s.custom_domain && s.redirect_to_custom_domain) {
+                  setResolution({ store: s, loading: false, error: null, shouldRedirect: true, redirectUrl: `https://${s.custom_domain}${currentPath}`, resolvedVia: 'subdomain' });
+                } else {
+                  setResolution({ store: s, loading: false, error: null, shouldRedirect: false, redirectUrl: null, resolvedVia: 'subdomain' });
+                }
+                return;
+              }
+            } catch { /* fall through */ }
+          }
+
           const { data: storeBySubdomain, error } = await supabase
             .from('stores')
             .select('id, slug, subdomain, custom_domain, domain_verified, redirect_to_custom_domain')
@@ -125,6 +155,19 @@ export function useDomainResolver(storeSlug?: string): DomainResolution {
 
       // 3. Fall back to slug-based resolution (development mode)
       if (storeSlug) {
+        if (isLaravelAuthEnabled()) {
+          try {
+            const res = await laravelApiJson<{ store: ResolvedStore | null }>(
+              `/api/v1/storefront/resolve-domain?host=${encodeURIComponent(storeSlug)}`,
+            );
+            // slug fallback: try the slug as a host param — may not match, so also check stores/{slug}
+            if (res.store) {
+              setResolution({ store: res.store, loading: false, error: null, shouldRedirect: false, redirectUrl: null, resolvedVia: 'slug' });
+              return;
+            }
+          } catch { /* fall through */ }
+        }
+
         const { data: storeBySlug, error } = await supabase
           .from('stores')
           .select('id, slug, subdomain, custom_domain, domain_verified, redirect_to_custom_domain')

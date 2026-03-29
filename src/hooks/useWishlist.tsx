@@ -1,5 +1,6 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
 import { useAuth } from './useAuth';
 import { useToast } from './use-toast';
 
@@ -36,6 +37,9 @@ export function WishlistProvider({ children, storeId }: { children: ReactNode; s
         setWishlistItems([]);
         return;
       }
+
+      // Laravel mode: no wishlists endpoint yet — wishlist is local-only
+      if (isLaravelAuthEnabled()) return;
 
       const { data } = await supabase
         .from('customers')
@@ -76,6 +80,8 @@ export function WishlistProvider({ children, storeId }: { children: ReactNode; s
   };
 
   const addToWishlist = async (productId: string, storeId: string) => {
+    if (isLaravelAuthEnabled()) return; // wishlist not yet implemented in Laravel
+
     if (!customerId) {
       toast({
         title: 'Sign in required',
@@ -102,6 +108,7 @@ export function WishlistProvider({ children, storeId }: { children: ReactNode; s
   };
 
   const removeFromWishlist = async (productId: string) => {
+    if (isLaravelAuthEnabled()) return;
     if (!customerId) return;
 
     setLoading(true);

@@ -2,6 +2,14 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useStore } from '@/hooks/useStore';
+import { isLaravelAuthEnabled } from '@/lib/laravelApi';
+import {
+  formatLaravelError,
+  laravelDeleteProduct,
+  laravelListCategories,
+  laravelListProducts,
+  laravelPatchProduct,
+} from '@/lib/merchantApi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -45,6 +53,17 @@ interface Category {
   name: string;
 }
 
+function priceNum(value: number | string): number {
+  return typeof value === 'string' ? parseFloat(value) || 0 : value;
+}
+
+function parseImageList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw.filter((item): item is string => typeof item === 'string');
+}
+
 export function ProductList() {
   const { store } = useStore();
   const { toast } = useToast();
@@ -65,6 +84,38 @@ export function ProductList() {
   async function fetchProducts() {
     if (!store) return;
 
+    if (isLaravelAuthEnabled()) {
+      try {
+        const rows = await laravelListProducts(store.id);
+        setProducts(
+          rows.map((p) => ({
+            id: p.id,
+            name: p.name,
+            slug: p.slug,
+            price: priceNum(p.price),
+            compare_at_price:
+              p.compare_at_price != null && p.compare_at_price !== ''
+                ? priceNum(p.compare_at_price as number | string)
+                : null,
+            quantity: p.quantity,
+            is_active: p.is_active,
+            is_featured: p.is_featured,
+            images: parseImageList(p.images),
+            created_at: p.created_at ?? '',
+            category_id: p.category_id ?? null,
+          })),
+        );
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error loading products',
+          description: formatLaravelError(e),
+        });
+      }
+      setLoading(false);
+      return;
+    }
+
     const { data, error } = await supabase
       .from('products')
       .select('id, name, slug, price, compare_at_price, quantity, is_active, is_featured, images, created_at, category_id')
@@ -81,6 +132,17 @@ export function ProductList() {
 
   async function fetchCategories() {
     if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        const rows = await laravelListCategories(store.id);
+        setCategories(
+          rows.filter((c) => c.is_active).map((c) => ({ id: c.id, name: c.name })),
+        );
+      } catch {
+        setCategories([]);
+      }
+      return;
+    }
     const { data } = await supabase
       .from('categories')
       .select('id, name')
@@ -91,8 +153,23 @@ export function ProductList() {
   }
 
   async function deleteProduct(id: string) {
+    if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelDeleteProduct(store.id, id);
+        setProducts(products.filter((p) => p.id !== id));
+        toast({ title: 'Product deleted' });
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error deleting product',
+          description: formatLaravelError(e),
+        });
+      }
+      return;
+    }
     const { error } = await supabase.from('products').delete().eq('id', id);
-    
+
     if (error) {
       toast({ variant: 'destructive', title: 'Error deleting product', description: error.message });
     } else {
@@ -102,6 +179,20 @@ export function ProductList() {
   }
 
   async function toggleActive(id: string, currentStatus: boolean) {
+    if (!store) return;
+    if (isLaravelAuthEnabled()) {
+      try {
+        await laravelPatchProduct(store.id, id, { is_active: !currentStatus });
+        setProducts(products.map((p) => (p.id === id ? { ...p, is_active: !currentStatus } : p)));
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Error updating product',
+          description: formatLaravelError(e),
+        });
+      }
+      return;
+    }
     const { error } = await supabase
       .from('products')
       .update({ is_active: !currentStatus })
