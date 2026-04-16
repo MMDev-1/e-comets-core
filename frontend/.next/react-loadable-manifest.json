@@ -1,0 +1,38 @@
+{
+  "app/(auth)/merchant/auth/page.tsx -> @/pages/auth/MerchantAuth": {
+    "id": "app/(auth)/merchant/auth/page.tsx -> @/pages/auth/MerchantAuth",
+    "files": [
+      "static/chunks/_app-pages-browser_pages_auth_MerchantAuth_tsx.js"
+    ]
+  },
+  "app/not-found.tsx -> @/pages/NotFound": {
+    "id": "app/not-found.tsx -> @/pages/NotFound",
+    "files": [
+      "static/chunks/_app-pages-browser_pages_NotFound_tsx.js"
+    ]
+  },
+  "app/page.tsx -> @/pages/Index": {
+    "id": "app/page.tsx -> @/pages/Index",
+    "files": [
+      "static/chunks/_app-pages-browser_pages_Index_tsx.js"
+    ]
+  },
+  "app/providers.tsx -> laravel-echo": {
+    "id": "app/providers.tsx -> laravel-echo",
+    "files": [
+      "static/chunks/_app-pages-browser_node_modules_laravel-echo_dist_echo_js.js"
+    ]
+  },
+  "app/providers.tsx -> pusher-js": {
+    "id": "app/providers.tsx -> pusher-js",
+    "files": [
+      "static/chunks/_app-pages-browser_node_modules_pusher-js_dist_web_pusher_js.js"
+    ]
+  },
+  "app/select-plan/page.tsx -> @/pages/SelectPlan": {
+    "id": "app/select-plan/page.tsx -> @/pages/SelectPlan",
+    "files": [
+      "static/chunks/_app-pages-browser_pages_SelectPlan_tsx.js"
+    ]
+  }
+}

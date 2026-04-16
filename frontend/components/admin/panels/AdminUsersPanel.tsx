@@ -1,0 +1,319 @@
+// Admin Users Panel - User & Merchant Management
+import { useState, useEffect } from 'react';
+import { api } from '@/lib/api';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  Search, MoreHorizontal, Users, UserCheck, Shield, Mail, Phone, Trash2,
+  Loader2, Store, CreditCard, ShoppingBag
+} from 'lucide-react';
+import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+
+interface UserData {
+  id: string;
+  email: string;
+  full_name?: string;
+  phone?: string | null;
+  avatar_url?: string;
+  created_at: string;
+  role?: string;
+  store_count?: number;
+  order_count?: number;
+  total_spent?: number;
+}
+
+export function AdminUsersPanel() {
+  const { toast } = useToast();
+  const [users, setUsers] = useState<UserData[]>([]);
+  const [merchants, setMerchants] = useState<UserData[]>([]);
+  const [admins, setAdmins] = useState<UserData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState('all');
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<UserData | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  async function fetchUsers() {
+    setLoading(true);
+
+    try {
+      const data = await api.get<{ users: UserData[] }>('/admin/users');
+      const allUsers = data?.users || [];
+
+      setUsers(allUsers);
+      setMerchants(allUsers.filter((u: UserData) => u.store_count && u.store_count > 0));
+      setAdmins(allUsers.filter((u: UserData) => u.role === 'admin'));
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      toast({ variant: 'destructive', title: 'Error loading users' });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function confirmDeleteUser() {
+    if (!userToDelete) return;
+    setDeleting(true);
+    try {
+      await api.delete(`/admin/users/${userToDelete.id}`);
+      toast({ title: 'User deleted', description: `${userToDelete.email} was removed` });
+      fetchUsers();
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Delete failed', description: error?.message || 'Unable to delete user' });
+    } finally {
+      setDeleting(false);
+      setDeleteConfirmOpen(false);
+      setUserToDelete(null);
+    }
+  }
+
+  async function grantAdminRole(userId: string) {
+    try {
+      await api.post('/admin/invite', { user_id: userId, role: 'admin' });
+      toast({ title: 'Admin role granted' });
+      fetchUsers();
+    } catch {
+      toast({ variant: 'destructive', title: 'Failed to grant admin role' });
+    }
+  }
+
+  async function revokeAdminRole(userId: string) {
+    try {
+      await api.delete(`/admin/users/${userId}/roles/admin`);
+      toast({ title: 'Admin role revoked' });
+      fetchUsers();
+    } catch {
+      toast({ variant: 'destructive', title: 'Failed to revoke admin role' });
+    }
+  }
+
+  const filteredUsers = (activeTab === 'all' ? users : activeTab === 'merchants' ? merchants : admins)
+    .filter(user => 
+      user.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      user.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Users className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{users.length}</p>
+                <p className="text-xs text-muted-foreground">Total Users</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-purple-100 dark:bg-purple-900/20 flex items-center justify-center">
+                <UserCheck className="h-5 w-5 text-purple-600" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{merchants.length}</p>
+                <p className="text-xs text-muted-foreground">Merchants</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-amber-100 dark:bg-amber-900/20 flex items-center justify-center">
+                <Shield className="h-5 w-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{admins.length}</p>
+                <p className="text-xs text-muted-foreground">Admins</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tabs & Search */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <TabsList>
+            <TabsTrigger value="all">All Users ({users.length})</TabsTrigger>
+            <TabsTrigger value="merchants">Merchants ({merchants.length})</TabsTrigger>
+            <TabsTrigger value="admins">Admins ({admins.length})</TabsTrigger>
+          </TabsList>
+          <div className="relative w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search users..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+        </div>
+
+        <TabsContent value={activeTab} className="mt-4">
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>User</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead className="text-center">Stores</TableHead>
+                    <TableHead className="text-center">Orders</TableHead>
+                    <TableHead>Joined</TableHead>
+                    <TableHead className="w-10"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredUsers.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center text-sm font-medium">
+                            {user.full_name?.charAt(0) || user.email?.charAt(0)?.toUpperCase() || '?'}
+                          </div>
+                          <div>
+                            <p className="font-medium">{user.full_name || 'No name'}</p>
+                            <a href={`mailto:${user.email}`} className="text-xs text-muted-foreground hover:text-primary">
+                              {user.email}
+                            </a>
+                            {user.phone && (
+                              <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                                <Phone className="h-3 w-3" />
+                                <span>{user.phone}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {user.role === 'admin' ? (
+                          <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
+                            <Shield className="h-3 w-3 mr-1" />
+                            Admin
+                          </Badge>
+                        ) : user.store_count && user.store_count > 0 ? (
+                          <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400">
+                            <Store className="h-3 w-3 mr-1" />
+                            Merchant
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">User</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="outline">{user.store_count || 0}</Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="outline">{user.order_count || 0}</Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {format(new Date(user.created_at), 'MMM d, yyyy')}
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>
+                              <Mail className="h-4 w-4 mr-2" />
+                              Send Email
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            {user.role === 'admin' ? (
+                              <DropdownMenuItem 
+                                onClick={() => revokeAdminRole(user.id)}
+                                className="text-amber-600"
+                              >
+                                <Shield className="h-4 w-4 mr-2" />
+                                Revoke Admin
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem 
+                                onClick={() => grantAdminRole(user.id)}
+                                className="text-amber-600"
+                              >
+                                <Shield className="h-4 w-4 mr-2" />
+                                Make Admin
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setUserToDelete(user);
+                                setDeleteConfirmOpen(true);
+                              }}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete User
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {filteredUsers.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
+                        No users found
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete User</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete <strong>{userToDelete?.email}</strong> and remove access.
+              Users with stores cannot be deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteUser} disabled={deleting} className="bg-destructive hover:bg-destructive/90">
+              {deleting ? 'Deleting...' : 'Delete User'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

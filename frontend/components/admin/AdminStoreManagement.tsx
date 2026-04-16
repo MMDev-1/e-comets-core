@@ -1,0 +1,493 @@
+import { useState, useEffect } from 'react';
+import { api } from '@/lib/api';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { 
+  Store, 
+  Search, 
+  Eye, 
+  Ban, 
+  CheckCircle, 
+  Loader2, 
+  ExternalLink,
+  Trash2,
+  AlertTriangle,
+  Globe,
+  Shield,
+  ShieldCheck,
+  ShieldX,
+  Clock,
+  Link2
+} from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { format } from 'date-fns';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+interface DomainInfo {
+  domain: string;
+  status: string;
+  ssl_provisioned: boolean | null;
+  primary_domain: boolean | null;
+}
+
+interface StoreData {
+  id: string;
+  name: string;
+  slug: string;
+  subdomain: string | null;
+  custom_domain: string | null;
+  domain_verified: boolean | null;
+  is_active: boolean;
+  subscription_status: string;
+  subscription_plan: string;
+  theme: string;
+  created_at: string;
+  trial_ends_at: string | null;
+  owner_email?: string;
+  owner_name?: string;
+  owner_phone?: string;
+  products_count?: number;
+  orders_count?: number;
+  domain_info?: DomainInfo | null;
+}
+
+export function AdminStoreManagement() {
+  const { toast } = useToast();
+  const [stores, setStores] = useState<StoreData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [storeToDelete, setStoreToDelete] = useState<StoreData | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    fetchStores();
+  }, []);
+
+  async function fetchStores() {
+    setLoading(true);
+    try {
+      const data = await api.get<StoreData[]>('/admin/stores');
+      setStores(data || []);
+    } catch (error) {
+      // silently fail, show empty state
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function toggleStoreStatus(storeId: string, currentStatus: boolean) {
+    try {
+      await api.put(`/admin/stores/${storeId}`, { is_active: !currentStatus });
+      toast({ title: currentStatus ? 'Store suspended' : 'Store activated' });
+      fetchStores();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to update store status', variant: 'destructive' });
+    }
+  }
+
+  async function deleteStore() {
+    if (!storeToDelete) return;
+
+    setDeleting(true);
+    try {
+      await api.delete(`/admin/stores/${storeToDelete.id}`);
+      toast({ title: 'Store deleted successfully' });
+      fetchStores();
+    } catch (err: any) {
+      console.error('Delete store exception:', err);
+      toast({
+        title: 'Error',
+        description: `Failed to delete store${err?.message ? `: ${err.message}` : ''}`,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleting(false);
+      setDeleteDialogOpen(false);
+      setStoreToDelete(null);
+    }
+  }
+
+  const filteredStores = stores.filter(store =>
+    store.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    store.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    store.owner_email?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'active':
+        return <Badge className="bg-green-500 hover:bg-green-600">Active</Badge>;
+      case 'trial':
+        return <Badge className="bg-blue-500 hover:bg-blue-600">Trial</Badge>;
+      case 'past_due':
+        return <Badge className="bg-orange-500 hover:bg-orange-600">Past Due</Badge>;
+      case 'canceled':
+        return <Badge variant="destructive">Canceled</Badge>;
+      case 'paused':
+        return <Badge variant="secondary">Paused</Badge>;
+      default:
+        return <Badge variant="secondary">{status}</Badge>;
+    }
+  };
+
+  const getPlanBadge = (plan: string) => {
+    switch (plan) {
+      case 'enterprise':
+        return <Badge className="bg-purple-500 hover:bg-purple-600">Enterprise</Badge>;
+      case 'business':
+        return <Badge className="bg-amber-500 hover:bg-amber-600">Business</Badge>;
+      case 'grow':
+        return <Badge className="bg-emerald-500 hover:bg-emerald-600">Grow</Badge>;
+      default:
+        return <Badge variant="outline">Starter</Badge>;
+    }
+  };
+
+  const getDomainStatusBadge = (store: StoreData) => {
+    const { custom_domain, domain_verified, domain_info } = store;
+    
+    if (!custom_domain && !domain_info?.domain) {
+      return (
+        <div className="flex items-center gap-1.5 text-muted-foreground">
+          <Globe className="h-3.5 w-3.5" />
+          <span className="text-xs">Subdomain only</span>
+        </div>
+      );
+    }
+
+    const domainStatus = domain_info?.status || (domain_verified ? 'verified' : 'pending');
+    
+    switch (domainStatus) {
+      case 'verified':
+      case 'active':
+        return (
+          <Badge variant="outline" className="border-green-500 text-green-600">
+            <CheckCircle className="h-3 w-3 mr-1" />
+            Verified
+          </Badge>
+        );
+      case 'pending':
+        return (
+          <Badge variant="outline" className="border-amber-500 text-amber-600">
+            <Clock className="h-3 w-3 mr-1" />
+            Pending
+          </Badge>
+        );
+      case 'failed':
+        return (
+          <Badge variant="destructive">
+            <AlertTriangle className="h-3 w-3 mr-1" />
+            Failed
+          </Badge>
+        );
+      default:
+        return (
+          <Badge variant="secondary">
+            {domainStatus}
+          </Badge>
+        );
+    }
+  };
+
+  const getSSLStatusIcon = (store: StoreData) => {
+    const sslProvisioned = store.domain_info?.ssl_provisioned;
+    
+    if (!store.custom_domain && !store.domain_info?.domain) {
+      return null;
+    }
+
+    if (sslProvisioned === true) {
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="inline-flex">
+              <ShieldCheck className="h-4 w-4 text-green-500" />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>SSL Certificate Active</TooltipContent>
+        </Tooltip>
+      );
+    } else if (sslProvisioned === false) {
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="inline-flex">
+              <ShieldX className="h-4 w-4 text-destructive" />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>SSL Not Provisioned</TooltipContent>
+        </Tooltip>
+      );
+    } else {
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="inline-flex">
+              <Shield className="h-4 w-4 text-muted-foreground" />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>SSL Status Unknown</TooltipContent>
+        </Tooltip>
+      );
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
+          <Store className="h-6 w-6 text-muted-foreground" />
+          Store Management
+        </h2>
+        <p className="text-muted-foreground">View and manage all stores on the platform</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">{stores.length}</div>
+            <p className="text-sm text-muted-foreground">Total Stores</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">
+              {stores.filter(s => s.is_active).length}
+            </div>
+            <p className="text-sm text-muted-foreground">Active</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">
+              {stores.filter(s => s.subscription_status === 'trial').length}
+            </div>
+            <p className="text-sm text-muted-foreground">On Trial</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">
+              {stores.filter(s => !s.is_active).length}
+            </div>
+            <p className="text-sm text-muted-foreground">Suspended</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold flex items-center gap-1">
+              <Globe className="h-5 w-5 text-muted-foreground" />
+              {stores.filter(s => s.custom_domain || s.domain_info?.domain).length}
+            </div>
+            <p className="text-sm text-muted-foreground">Custom Domains</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold flex items-center gap-1">
+              <ShieldCheck className="h-5 w-5 text-green-500" />
+              {stores.filter(s => s.domain_info?.ssl_provisioned === true).length}
+            </div>
+            <p className="text-sm text-muted-foreground">SSL Active</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Stores Table */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>All Stores</CardTitle>
+              <CardDescription>Manage store statuses and view details</CardDescription>
+            </div>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search stores..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 w-64"
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Store</TableHead>
+                <TableHead>Owner</TableHead>
+                <TableHead>Plan</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Domain</TableHead>
+                <TableHead>Products</TableHead>
+                <TableHead>Orders</TableHead>
+                <TableHead>Created</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredStores.map((store) => (
+                <TableRow key={store.id}>
+                  <TableCell>
+                    <div>
+                      <p className="font-medium">{store.name}</p>
+                      <p className="text-xs text-muted-foreground">/{store.slug}</p>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-medium">{store.owner_name || 'No name'}</p>
+                      <p className="text-xs text-muted-foreground">{store.owner_email}</p>
+                      {store.owner_phone && (
+                        <p className="text-xs text-muted-foreground">{store.owner_phone}</p>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>{getPlanBadge(store.subscription_plan)}</TableCell>
+                  <TableCell>
+                    <div className="space-y-1">
+                      {store.is_active ? (
+                        <Badge variant="outline" className="border-green-500 text-green-600">
+                          <CheckCircle className="h-3 w-3 mr-1" />
+                          Active
+                        </Badge>
+                      ) : (
+                        <Badge variant="destructive">
+                          <Ban className="h-3 w-3 mr-1" />
+                          Suspended
+                        </Badge>
+                      )}
+                      <div>{getStatusBadge(store.subscription_status)}</div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <TooltipProvider>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          {getDomainStatusBadge(store)}
+                          {getSSLStatusIcon(store)}
+                        </div>
+                        {(store.custom_domain || store.domain_info?.domain) && (
+                          <p className="text-xs text-muted-foreground truncate max-w-32">
+                            {store.custom_domain || store.domain_info?.domain}
+                          </p>
+                        )}
+                        {store.subdomain && !store.custom_domain && !store.domain_info?.domain && (
+                          <p className="text-xs text-muted-foreground">
+                            {store.subdomain}.ecomets.com
+                          </p>
+                        )}
+                      </div>
+                    </TooltipProvider>
+                  </TableCell>
+                  <TableCell className="text-center">{store.products_count}</TableCell>
+                  <TableCell className="text-center">{store.orders_count}</TableCell>
+                  <TableCell>{format(new Date(store.created_at), 'MMM d, yyyy')}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => window.open(`/store/${store.slug}`, '_blank')}
+                        title="View Store"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => toggleStoreStatus(store.id, store.is_active)}
+                        title={store.is_active ? 'Suspend Store' : 'Activate Store'}
+                      >
+                        {store.is_active ? (
+                          <Ban className="h-4 w-4 text-orange-500" />
+                        ) : (
+                          <CheckCircle className="h-4 w-4 text-green-500" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          setStoreToDelete(store);
+                          setDeleteDialogOpen(true);
+                        }}
+                        title="Delete Store"
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {filteredStores.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    No stores found
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+              Delete Store
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{storeToDelete?.name}"? This will permanently delete:
+              <ul className="list-disc pl-6 mt-2 space-y-1">
+                <li>All products ({storeToDelete?.products_count})</li>
+                <li>All orders ({storeToDelete?.orders_count})</li>
+                <li>All categories and settings</li>
+              </ul>
+              <p className="mt-2 font-medium text-destructive">This action cannot be undone.</p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={deleteStore}
+              className="bg-destructive hover:bg-destructive/90"
+              disabled={deleting}
+            >
+              {deleting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Delete Store
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

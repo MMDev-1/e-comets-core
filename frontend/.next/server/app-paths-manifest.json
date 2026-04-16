@@ -1,0 +1,6 @@
+{
+  "/page": "app/page.js",
+  "/(auth)/merchant/auth/page": "app/(auth)/merchant/auth/page.js",
+  "/select-plan/page": "app/select-plan/page.js",
+  "/store/[storeSlug]/page": "app/store/[storeSlug]/page.js"
+}
