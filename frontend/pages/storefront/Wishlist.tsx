@@ -15,7 +15,7 @@ import { useCart } from '@/hooks/useCart';
 import { Loader2, Heart } from 'lucide-react';
 
 export default function Wishlist() {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
   const [store, setStore] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [cartOpen, setCartOpen] = useState(false);

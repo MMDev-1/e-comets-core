@@ -113,7 +113,7 @@ const statusConfig: Record<string, {
 const statusSteps = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'];
 
 export default function TrackOrderStorefront() {
-  const { storeSlug, orderNumber: urlOrderNumber } = useParams();
+  const { storeSlug, orderNumber: urlOrderNumber } = useParams() as any;
   const [orderNumber, setOrderNumber] = useState(urlOrderNumber || '');
   const [order, setOrder] = useState<OrderData | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItemData[]>([]);

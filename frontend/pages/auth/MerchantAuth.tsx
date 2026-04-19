@@ -25,9 +25,9 @@ type AuthStep = 'account' | 'store' | 'complete';
 
 export default function MerchantAuth() {
   const searchParams = useSearchParams();
-  const selectedPlan = (searchParams.get('plan') as PlanId) || 'grow';
-  const source = searchParams.get('source') || 'landing';
-  const initialMode = searchParams.get('mode') === 'signin' ? 'signin' : 'signup';
+  const selectedPlan = (searchParams?.get('plan') as PlanId) || 'grow';
+  const source = searchParams?.get('source') || 'landing';
+  const initialMode = searchParams?.get('mode') === 'signin' ? 'signin' : 'signup';
   
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
   const [step, setStep] = useState<AuthStep>('account');
@@ -184,7 +184,7 @@ export default function MerchantAuth() {
         >
           {/* Logo */}
           <div className="flex items-center gap-3 mb-8">
-            <img src={ecometsLogo} alt="E-COMETS" className="h-10 w-10 rounded-lg" />
+            <img src={ecometsLogo as unknown as string} alt="E-COMETS" className="h-10 w-10 rounded-lg" />
             <span className="font-semibold text-xl text-white">E-COMETS</span>
           </div>
 

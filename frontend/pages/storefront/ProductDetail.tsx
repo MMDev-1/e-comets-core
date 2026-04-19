@@ -44,7 +44,7 @@ export interface ProductDetailInitialData {
 }
 
 function ProductDetailContent({ initialData }: { initialData?: ProductDetailInitialData }) {
-  const { storeSlug, productSlug } = useParams();
+  const { storeSlug, productSlug } = useParams() as any;
   const [store, setStore] = useState<any>(initialData?.store ?? null);
   const [product, setProduct] = useState<Product | null>(initialData?.product ?? null);
   const [variants, setVariants] = useState<ProductVariant[]>(initialData?.variants ?? []);
@@ -778,7 +778,7 @@ function ProductDetailContent({ initialData }: { initialData?: ProductDetailInit
 }
 
 export default function ProductDetail({ initialData }: { initialData?: ProductDetailInitialData }) {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
 
   return (
     <CartProvider storeSlug={storeSlug}>

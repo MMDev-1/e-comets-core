@@ -123,7 +123,7 @@ export function SuperAdminDashboard() {
 
   useEffect(() => {
     const matched = ROUTE_TO_TAB.find((route) =>
-      route.path === '/admin' ? pathname === '/admin' : pathname.startsWith(route.path)
+      route.path === '/admin' ? pathname === '/admin' : (pathname ?? '').startsWith(route.path)
     );
     if (matched && matched.tab !== activeTab) {
       setActiveTab(matched.tab);
@@ -149,7 +149,7 @@ export function SuperAdminDashboard() {
         <div>
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl overflow-hidden border border-muted">
-              <img src={ecometsLogo} alt="E-ComETS" className="h-full w-full object-cover" />
+              <img src={ecometsLogo as unknown as string} alt="E-ComETS" className="h-full w-full object-cover" />
             </div>
             E-ComETS Control Center
           </h1>

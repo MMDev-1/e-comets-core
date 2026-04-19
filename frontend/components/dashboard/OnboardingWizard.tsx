@@ -354,7 +354,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
         {/* Left Sidebar - Progress Tracker */}
         <div className="hidden lg:flex w-72 bg-muted/30 border-r flex-col p-6">
           <div className="flex items-center gap-3 mb-8">
-            <img src={ecometsLogo} alt="E-COMETS" className="h-10 w-10 rounded-lg" />
+            <img src={ecometsLogo as unknown as string} alt="E-COMETS" className="h-10 w-10 rounded-lg" />
             <span className="font-semibold text-lg">E-COMETS</span>
           </div>
 
@@ -436,7 +436,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
           <div className="lg:hidden p-4 border-b">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <img src={ecometsLogo} alt="E-COMETS" className="h-8 w-8 rounded-lg" />
+                <img src={ecometsLogo as unknown as string} alt="E-COMETS" className="h-8 w-8 rounded-lg" />
                 <span className="font-semibold">E-COMETS</span>
               </div>
               <Badge variant="outline">

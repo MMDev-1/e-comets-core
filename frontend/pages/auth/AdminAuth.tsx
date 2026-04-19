@@ -76,7 +76,7 @@ export default function AdminAuth() {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-6">
-            <img src={ecometsLogo} alt="E-COMETS" className="h-12 w-12 rounded-lg" />
+            <img src={ecometsLogo as unknown as string} alt="E-COMETS" className="h-12 w-12 rounded-lg" />
           </div>
           
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 mb-4">

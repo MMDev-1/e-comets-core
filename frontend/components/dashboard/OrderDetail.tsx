@@ -85,7 +85,7 @@ export function OrderDetail({ orderId: orderIdProp }: { orderId?: string }) {
   const router = useRouter();
 
   // Extract order ID from prop (preferred) or path: /dashboard/orders/:orderId
-  const pathParts = pathname.split('/');
+  const pathParts = (pathname ?? '').split('/');
   const orderId = orderIdProp ?? pathParts[3];
   
   const { store } = useStore();

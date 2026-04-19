@@ -1,7 +1,8 @@
 'use client';
 // Custom Page Renderer for Non-Homepage Pages
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, Link, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { useParams, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Category, Product } from '@/themes/types';
@@ -32,9 +33,9 @@ interface LivePreviewMessage {
 }
 
 function CustomPageContent() {
-  const { storeSlug, pageSlug } = useParams();
+  const { storeSlug, pageSlug } = useParams() as any;
   const searchParams = useSearchParams();
-  const isPreviewMode = searchParams.get('preview') === 'true';
+  const isPreviewMode = searchParams?.get('preview') === 'true';
   
   const [store, setStore] = useState<StoreData | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -289,7 +290,7 @@ function CustomPageContent() {
 }
 
 export default function CustomPage() {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
   
   return (
     <CartProvider storeSlug={storeSlug}>

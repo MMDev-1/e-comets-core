@@ -2,7 +2,8 @@
 // Unified Storefront - Renders Any Theme with Live Preview Support
 // Renovated architecture with unified theme components
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, Link, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { useParams, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { Category, Product } from '@/themes/types';
@@ -44,9 +45,9 @@ export interface StorefrontInitialData {
 }
 
 function StorefrontContent({ initialData }: { initialData?: StorefrontInitialData }) {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
   const searchParams = useSearchParams();
-  const isPreviewMode = searchParams.get('preview') === 'true';
+  const isPreviewMode = searchParams?.get('preview') === 'true';
 
   const [store, setStore] = useState<StoreData | null>(initialData?.store ?? null);
   const [products, setProducts] = useState<Product[]>(initialData?.products ?? []);
@@ -283,7 +284,7 @@ function StorefrontContent({ initialData }: { initialData?: StorefrontInitialDat
 }
 
 export default function Storefront({ initialData }: { initialData?: StorefrontInitialData }) {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
 
   return (
     <CartProvider storeSlug={storeSlug}>

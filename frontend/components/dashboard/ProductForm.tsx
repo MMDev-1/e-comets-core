@@ -87,7 +87,7 @@ export function ProductForm() {
   const router = useRouter();
 
   // Extract product ID from path: /dashboard/products/:id
-  const pathParts = pathname.split('/');
+  const pathParts = (pathname ?? '').split('/');
   const id = pathParts[3] !== 'new' ? pathParts[3] : undefined;
   const { store, productCount, refreshProductCount } = useStore();
   const subscription = useSubscription(store);

@@ -44,7 +44,7 @@ import { Loader2 } from 'lucide-react';
 export default function Dashboard() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const location = usePathname();
+  const location = usePathname() ?? '';
   const [hasStore, setHasStore] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);

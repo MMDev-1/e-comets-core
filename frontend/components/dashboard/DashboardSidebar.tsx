@@ -155,7 +155,7 @@ export function DashboardSidebar() {
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
-          <img src={ecometsLogo} alt="E-COMETS" className="h-8 w-8 rounded-md object-cover" />
+          <img src={ecometsLogo as unknown as string} alt="E-COMETS" className="h-8 w-8 rounded-md object-cover" />
           {!collapsed && (
             <div className="flex flex-col">
               <span className="font-semibold text-sidebar-foreground text-sm">E-COMETS</span>

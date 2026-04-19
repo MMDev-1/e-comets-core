@@ -29,7 +29,7 @@ const planColors: Record<PlanId, string> = {
 export default function SelectPlan() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const source = searchParams.get('source') || 'landing';
+  const source = searchParams?.get('source') || 'landing';
   const [selectedPlan, setSelectedPlan] = useState<PlanId>('grow');
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'yearly'>('monthly');
 
@@ -47,7 +47,7 @@ export default function SelectPlan() {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-[hsl(215,50%,6%)]/90 backdrop-blur-lg border-b border-white/5">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
-            <img src={ecometsLogo} alt="E-COMETS" className="h-9 w-9 rounded-lg" />
+            <img src={ecometsLogo as unknown as string} alt="E-COMETS" className="h-9 w-9 rounded-lg" />
             <span className="font-semibold text-lg text-white tracking-tight">E-COMETS</span>
           </Link>
           

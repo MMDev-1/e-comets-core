@@ -49,7 +49,7 @@ export interface ProductListingInitialData {
 }
 
 function ProductListingContent({ initialData }: { initialData?: ProductListingInitialData }) {
-  const { storeSlug, categorySlug } = useParams();
+  const { storeSlug, categorySlug } = useParams() as any;
   const searchParams = useSearchParams();
   const [store, setStore] = useState<any>(initialData?.store ?? null);
   const [products, setProducts] = useState<Product[]>(initialData?.products ?? []);
@@ -61,12 +61,12 @@ function ProductListingContent({ initialData }: { initialData?: ProductListingIn
   const { cartItems, addToCart } = useCart();
 
   // Filter state
-  const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'newest');
+  const [sortBy, setSortBy] = useState(searchParams?.get('sort') || 'newest');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000]);
   const [maxPrice, setMaxPrice] = useState(1000);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
+  const [searchQuery, setSearchQuery] = useState(searchParams?.get('search') || '');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [gridCols, setGridCols] = useState<2 | 3 | 4>(4);
 
@@ -772,7 +772,7 @@ function FilterPanel({
 }
 
 export default function ProductListing({ initialData }: { initialData?: ProductListingInitialData }) {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
 
   return (
     <CartProvider storeSlug={storeSlug}>

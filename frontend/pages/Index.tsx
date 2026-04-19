@@ -255,7 +255,7 @@ export default function Index() {
       >
         <nav className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between" aria-label="Main navigation">
           <Link href="/" className="flex items-center gap-3" aria-label="E-COMETS Homepage">
-            <img src={ecometsLogo} alt="E-COMETS logo - AI-powered e-commerce platform" className="h-9 w-9 rounded-lg" />
+            <img src={ecometsLogo as unknown as string} alt="E-COMETS logo - AI-powered e-commerce platform" className="h-9 w-9 rounded-lg" />
             <span className="font-semibold text-lg text-white tracking-tight">E-COMETS</span>
           </Link>
           
@@ -882,7 +882,7 @@ export default function Index() {
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-3">
-              <img src={ecometsLogo} alt="E-COMETS logo" className="h-8 w-8 rounded-lg" />
+              <img src={ecometsLogo as unknown as string} alt="E-COMETS logo" className="h-8 w-8 rounded-lg" />
               <span className="font-medium text-white">E-COMETS</span>
             </div>
             <nav className="flex items-center gap-6 md:gap-8 text-sm text-white/40 flex-wrap justify-center" aria-label="Footer navigation">

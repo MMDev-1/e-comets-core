@@ -144,7 +144,7 @@ export function useGoogleAnalytics(): {
 
   // Track page views on route change
   useEffect(() => {
-    const search = searchParams.toString();
+    const search = searchParams?.toString() ?? '';
     trackPageView(pathname + (search ? `?${search}` : ''));
   }, [pathname, searchParams]);
 

@@ -20,7 +20,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit as any,
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
@@ -45,14 +45,14 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
 
   const addLink = () => {
     if (linkUrl) {
-      editor.chain().focus().extendMarkRange('link').setLink({ href: linkUrl }).run();
+      (editor.chain().focus().extendMarkRange('link') as any).setLink({ href: linkUrl }).run();
     }
     setLinkUrl('');
     setLinkOpen(false);
   };
 
   const removeLink = () => {
-    editor.chain().focus().unsetLink().run();
+    (editor.chain().focus() as any).unsetLink().run();
     setLinkOpen(false);
   };
 

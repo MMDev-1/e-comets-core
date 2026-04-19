@@ -262,7 +262,7 @@ export function DashboardOverview() {
               return (
                 <Link 
                   key={step.id} 
-                  to={step.link}
+                  href={step.link}
                   className={`flex items-center gap-3 p-2 rounded-lg transition-colors hover:bg-muted/50 ${
                     isCompleted ? 'opacity-60' : ''
                   }`}

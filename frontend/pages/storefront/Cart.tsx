@@ -1,7 +1,8 @@
 'use client';
 // Premium Cart Page - Clean, Modern Design
 import { useState, useEffect } from 'react';
-import { useParams, Link, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { ThemeProvider, applyTheme, getThemeOrDefault, ThemeId } from '@/themes';
 import { ThemeAwareHeader } from '@/components/storefront/headers/ThemeAwareHeader';
@@ -21,7 +22,7 @@ import {
 } from 'lucide-react';
 
 function CartContent() {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
   const router = useRouter();
   const { toast } = useToast();
   const [store, setStore] = useState<any>(null);
@@ -435,7 +436,7 @@ function CartContent() {
 }
 
 export default function Cart() {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
   
   return (
     <CartProvider storeSlug={storeSlug}>

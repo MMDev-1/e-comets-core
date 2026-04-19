@@ -29,7 +29,7 @@ import { OrderHistory } from '@/components/storefront/account/OrderHistory';
 import { AddressBook } from '@/components/storefront/account/AddressBook';
 
 function CustomerAccountContent() {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
   const { user, signOut } = useAuth();
   const [store, setStore] = useState<any>(null);
   const [customer, setCustomer] = useState<any>(null);
@@ -264,7 +264,7 @@ function CustomerAccountContent() {
 }
 
 export default function CustomerAccount() {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
   
   return (
     <CartProvider storeSlug={storeSlug}>

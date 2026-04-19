@@ -4,20 +4,23 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
+import type { ComponentPropsWithoutRef } from 'react';
+import type { LinkProps } from 'next/link';
 
-interface NavLinkCompatProps extends React.ComponentPropsWithoutRef<typeof Link> {
-  to?: string;
-  href?: string;
-  className?: string;
-  activeClassName?: string;
-  pendingClassName?: string;
-  end?: boolean;
-  children?: React.ReactNode;
-}
+// Omit 'href' from Link props so we can make it optional and add 'to' compat
+type NavLinkCompatProps = Omit<ComponentPropsWithoutRef<'a'>, 'href'> &
+  Omit<LinkProps, 'href'> & {
+    href?: string;
+    to?: string;
+    activeClassName?: string;
+    pendingClassName?: string;
+    end?: boolean;
+    children?: React.ReactNode;
+  };
 
 const NavLink = forwardRef<HTMLAnchorElement, NavLinkCompatProps>(
   ({ className, activeClassName, to, href, end, children, ...props }, ref) => {
-    const pathname = usePathname();
+    const pathname = usePathname() ?? '';
     const target = (href ?? to ?? '/') as string;
     const isActive = end
       ? pathname === target
@@ -28,7 +31,7 @@ const NavLink = forwardRef<HTMLAnchorElement, NavLinkCompatProps>(
         ref={ref}
         href={target}
         className={cn(className, isActive && activeClassName)}
-        {...props}
+        {...(props as any)}
       >
         {children}
       </Link>

@@ -328,9 +328,9 @@ export const SplitBanner = memo(function SplitBanner({
           : `/store/${storeSlug}${banner.link}`;
         
         return (
-          <Link 
+          <Link
             key={index}
-            to={link}
+            href={link}
             className="relative aspect-[4/5] md:aspect-[4/3] lg:aspect-[16/9] overflow-hidden group"
           >
             <img 

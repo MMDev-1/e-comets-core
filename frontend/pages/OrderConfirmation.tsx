@@ -36,7 +36,7 @@ interface OrderItemData {
 }
 
 export default function OrderConfirmation() {
-  const { storeSlug, orderId } = useParams();
+  const { storeSlug, orderId } = useParams() as any;
   const [order, setOrder] = useState<OrderData | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItemData[]>([]);
   const [loading, setLoading] = useState(true);

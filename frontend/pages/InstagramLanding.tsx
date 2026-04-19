@@ -118,7 +118,7 @@ export default function InstagramLanding() {
       >
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
-            <img src={ecometsLogo} alt="E-COMETS" className="h-9 w-9 rounded-lg" />
+            <img src={ecometsLogo as unknown as string} alt="E-COMETS" className="h-9 w-9 rounded-lg" />
             <span className="font-semibold text-lg text-white tracking-tight">E-COMETS</span>
           </Link>
           
@@ -406,7 +406,7 @@ export default function InstagramLanding() {
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-3">
-              <img src={ecometsLogo} alt="E-COMETS" className="h-8 w-8 rounded-lg" />
+              <img src={ecometsLogo as unknown as string} alt="E-COMETS" className="h-8 w-8 rounded-lg" />
               <span className="font-medium text-white">E-COMETS</span>
             </div>
             <div className="flex items-center gap-8 text-sm text-[hsl(210,20%,50%)]">

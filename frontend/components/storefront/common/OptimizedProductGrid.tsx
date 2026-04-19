@@ -90,7 +90,7 @@ export const OptimizedProductGrid = memo(function OptimizedProductGrid({
             </div>
             {showViewAll && (
               <Link 
-                to={link}
+                href={link}
                 className="hidden sm:flex items-center gap-1.5 text-sm font-medium hover:underline underline-offset-4"
               >
                 View All
@@ -122,7 +122,7 @@ export const OptimizedProductGrid = memo(function OptimizedProductGrid({
         {showViewAll && (
           <div className="mt-8 text-center sm:hidden">
             <Link 
-              to={link}
+              href={link}
               className="inline-flex items-center gap-1.5 text-sm font-medium hover:underline underline-offset-4"
             >
               View All Products

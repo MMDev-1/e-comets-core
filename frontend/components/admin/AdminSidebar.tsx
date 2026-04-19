@@ -82,7 +82,7 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { signOut } = useAuth();
-  const currentPath = pathname;
+  const currentPath = pathname ?? '';
 
   // Track which groups are open
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {

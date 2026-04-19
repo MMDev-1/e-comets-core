@@ -11,12 +11,6 @@
       "static/chunks/_app-pages-browser_pages_NotFound_tsx.js"
     ]
   },
-  "app/page.tsx -> @/pages/Index": {
-    "id": "app/page.tsx -> @/pages/Index",
-    "files": [
-      "static/chunks/_app-pages-browser_pages_Index_tsx.js"
-    ]
-  },
   "app/providers.tsx -> laravel-echo": {
     "id": "app/providers.tsx -> laravel-echo",
     "files": [
@@ -27,12 +21,6 @@
     "id": "app/providers.tsx -> pusher-js",
     "files": [
       "static/chunks/_app-pages-browser_node_modules_pusher-js_dist_web_pusher_js.js"
-    ]
-  },
-  "app/select-plan/page.tsx -> @/pages/SelectPlan": {
-    "id": "app/select-plan/page.tsx -> @/pages/SelectPlan",
-    "files": [
-      "static/chunks/_app-pages-browser_pages_SelectPlan_tsx.js"
     ]
   }
 }

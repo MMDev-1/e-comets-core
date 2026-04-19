@@ -42,7 +42,7 @@ const LEBANON_REGIONS = [
 ];
 
 function CheckoutContent() {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
   const router = useRouter();
   const { toast } = useToast();
   const checkoutState: CheckoutState = {};
@@ -762,7 +762,7 @@ function CheckoutContent() {
 }
 
 export default function Checkout() {
-  const { storeSlug } = useParams();
+  const { storeSlug } = useParams() as any;
   return (
     <CartProvider storeSlug={storeSlug}>
       <CheckoutContent />

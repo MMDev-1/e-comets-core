@@ -229,7 +229,7 @@ export function StoreSetup({ onComplete }: StoreSetupProps) {
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
             <img 
-              src={ecometsLogo} 
+              src={ecometsLogo as unknown as string} 
               alt="E-COMETS" 
               className="h-12 w-auto rounded-lg"
             />
